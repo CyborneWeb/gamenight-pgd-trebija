@@ -1,0 +1,153 @@
+import React, { useState } from 'react';
+import { STRINGS, formatNumberSl } from '../strings.sl.js';
+import { FlameIcon } from './Header.jsx';
+
+export function Leaderboard({
+  summary,
+  games,
+  compact = false,
+  defaultShowPerGame = false,
+  registerRowEl = null,
+  AnimatedNumber = null,
+  reducedMotion = false,
+}) {
+  const [showPerGame, setShowPerGame] = useState(defaultShowPerGame);
+  const { rows } = summary;
+
+  if (!rows || rows.length === 0) {
+    return (
+      <div className="leaderboard-card">
+        <h3 className="leaderboard-title">{STRINGS.leaderboard.title}</h3>
+        <p className="empty-state">{STRINGS.leaderboard.empty}</p>
+      </div>
+    );
+  }
+
+  const hasAnyPlayed = summary.totalPlayedMatches > 0;
+  const renderPoints = (val) =>
+    AnimatedNumber ? (
+      <AnimatedNumber value={val} reducedMotion={reducedMotion} format={formatNumberSl} />
+    ) : (
+      formatNumberSl(val)
+    );
+
+  return (
+    <div className={`leaderboard-card ${compact ? 'leaderboard-compact' : ''}`}>
+      <div className="leaderboard-header">
+        <h3 className="leaderboard-title">{STRINGS.leaderboard.title}</h3>
+        {games.length > 0 && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-xs no-print"
+            onClick={() => setShowPerGame((v) => !v)}
+          >
+            {showPerGame ? STRINGS.leaderboard.hidePerGame : STRINGS.leaderboard.showPerGame}
+          </button>
+        )}
+      </div>
+
+      <div className="table-scroll">
+        <table className="lb-table">
+          <thead>
+            <tr>
+              <th className="col-rank">{STRINGS.leaderboard.rank}</th>
+              <th className="col-group">{STRINGS.leaderboard.group}</th>
+              <th className="col-num" title={STRINGS.leaderboard.winsFull}>
+                {STRINGS.leaderboard.wins}
+              </th>
+              <th className="col-num" title={STRINGS.leaderboard.drawsFull}>
+                {STRINGS.leaderboard.draws}
+              </th>
+              <th className="col-num" title={STRINGS.leaderboard.lossesFull}>
+                {STRINGS.leaderboard.losses}
+              </th>
+              <th className="col-pts">{STRINGS.leaderboard.points}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const isLeader = hasAnyPlayed && row.rank === 1;
+              return (
+                <tr
+                  key={row.groupId}
+                  ref={registerRowEl ? (el) => registerRowEl(row.groupId, el) : undefined}
+                  className={`lb-row ${isLeader ? 'lb-row-leader' : ''} ${
+                    row.isWinner ? 'lb-row-winner' : ''
+                  }`}
+                >
+                  <td className="col-rank">
+                    <span className={`rank-badge ${isLeader ? 'rank-first' : ''}`}>
+                      {row.rank}
+                    </span>
+                  </td>
+                  <td className="col-group">
+                    <div className="lb-group-cell">
+                      {isLeader && (
+                        <FlameIcon
+                          className={`leader-flame ${!reducedMotion ? 'leader-pulse' : ''}`}
+                        />
+                      )}
+                      <span className="lb-group-name">{row.name}</span>
+                      {row.isWinner && (
+                        <span className="mini-badge badge-gold">
+                          {STRINGS.leaderboard.winnerBadge}
+                        </span>
+                      )}
+                      {!row.isWinner && row.isTiedForFirst && (
+                        <span className="mini-badge badge-tie">
+                          {STRINGS.leaderboard.tieBadge}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="col-num">{row.wins}</td>
+                  <td className="col-num">{row.draws}</td>
+                  <td className="col-num">{row.losses}</td>
+                  <td className="col-pts">
+                    <strong>{renderPoints(row.points)}</strong>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {showPerGame && games.length > 0 && (
+        <div className="per-game-section">
+          <h4 className="per-game-title">{STRINGS.leaderboard.perGameTitle}</h4>
+          <div className="table-scroll">
+            <table className="lb-table lb-per-game-table">
+              <thead>
+                <tr>
+                  <th className="col-group">{STRINGS.leaderboard.group}</th>
+                  {games.map((g) => (
+                    <th key={g.id} className="col-num">
+                      {g.name}
+                    </th>
+                  ))}
+                  <th className="col-pts">{STRINGS.leaderboard.totalColumn}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.groupId}>
+                    <td className="col-group">{row.name}</td>
+                    {games.map((g) => (
+                      <td key={g.id} className="col-num">
+                        {formatNumberSl(row.perGame[g.id] ?? 0)}
+                      </td>
+                    ))}
+                    <td className="col-pts">
+                      <strong>{formatNumberSl(row.points)}</strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
