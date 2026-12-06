@@ -4,12 +4,14 @@ import { normalizeName, nameKey } from '../logic/tournament.js';
 
 export function MembersStep({
   members,
+  groupsCount = 0,
   locked,
   readOnly,
   onAddMember,
   onEditMember,
   onRemoveMember,
   onSortMembers,
+  onOpenLateArrival = null,
   onNext,
 }) {
   const [input, setInput] = useState('');
@@ -93,7 +95,18 @@ export function MembersStep({
       </div>
 
       {!readOnly && locked && (
-        <div className="notice notice-warning">{STRINGS.members.lockedNotice}</div>
+        <div className="notice notice-warning notice-flex">
+          <span>{STRINGS.members.lockedNotice}</span>
+          {groupsCount > 0 && onOpenLateArrival && (
+            <button
+              type="button"
+              className="btn btn-accent btn-sm"
+              onClick={onOpenLateArrival}
+            >
+              + {STRINGS.groups.lateArrivalButton}
+            </button>
+          )}
+        </div>
       )}
 
       {canEdit && (

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
 import { Leaderboard } from './Leaderboard.jsx';
 import { MatchGrid } from './TournamentStep.jsx';
-import { FlameIcon } from './Header.jsx';
+import { StationLogo } from './Header.jsx';
 
 export function ResultsStep({
   groups,
@@ -70,7 +70,7 @@ export function ResultsStep({
       {winnerRow && (
         <div className="winner-banner">
           <div className="winner-banner-emblem">
-            <FlameIcon animated={!reducedMotion} />
+            <StationLogo className="winner-logo" decorative />
           </div>
           <div className="winner-banner-content">
             <span className="winner-eyebrow">{STRINGS.results.winnerBannerTitle}</span>

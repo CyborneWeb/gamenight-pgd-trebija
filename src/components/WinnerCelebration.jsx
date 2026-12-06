@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { STRINGS } from '../strings.sl.js';
-import { FlameIcon } from './Header.jsx';
+import { StationLogo } from './Header.jsx';
 
 const PALETTE = ['#ef4444', '#f97316', '#fbbf24', '#fef08a', '#ffffff', '#22c55e'];
 
@@ -119,8 +119,8 @@ export function WinnerCelebration({
       {!reducedMotion && <canvas ref={canvasRef} className="celebration-canvas" />}
 
       <div className="celebration-card">
-        <div style={{ marginBottom: '0.5rem' }}>
-          <FlameIcon animated={!reducedMotion} />
+        <div className="celebration-logo-wrap">
+          <StationLogo className="celebration-logo" decorative />
         </div>
         <div className="celebration-eyebrow">{STRINGS.celebration.eyebrow}</div>
         <h2 id="celebration-winner-title" className="celebration-winner-name">

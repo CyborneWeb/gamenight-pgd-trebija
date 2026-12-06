@@ -9,6 +9,8 @@ import {
   computeTournamentSummary,
   pickTieBreakerGame,
   moveMemberToGroup,
+  getPriorityGroupsForLateMember,
+  addLateMemberToGroup,
   sortByNameSl,
 } from './tournament.js';
 import { formatCount, pluralWord, PLURALS } from '../strings.sl.js';
@@ -248,5 +250,68 @@ describe('Leaderboard ranking and tie detection', () => {
 
     const fallback = pickTieBreakerGame(games, ['game1', 'game2'], () => 0);
     expect(fallback.id).toBe('game1');
+  });
+});
+
+describe('Late-arriving member assignment', () => {
+  function lockedTournamentState() {
+    const state = createInitialState();
+    state.groupSize = 4;
+    state.locked = true;
+    state.members = makeMembers(10);
+    state.groups = [
+      { id: 'g1', name: 'Skupina 1', memberIds: ['m_1', 'm_2', 'm_3', 'm_4'] },
+      { id: 'g2', name: 'Skupina 2', memberIds: ['m_5', 'm_6', 'm_7', 'm_8'] },
+      { id: 'g3', name: 'Skupina 3', memberIds: ['m_9', 'm_10'] },
+    ];
+    state.games = [{ id: 'game1', name: 'Pikado' }];
+    state.results = { game1: { [matchKey('g1', 'g2')]: 'g1' } };
+    return state;
+  }
+
+  it('prioritizes under-filled groups over full groups and preserves scores', () => {
+    const state = lockedTournamentState();
+    const { priorityIds, underfullIds } = getPriorityGroupsForLateMember(state.groups, 4);
+    expect(underfullIds).toEqual(['g3']);
+    expect(priorityIds).toEqual(['g3']);
+
+    // First latecomer goes to g3 (2 -> 3)
+    const r1 = addLateMemberToGroup(state, 'Marko Kovač', null, () => 0);
+    expect(r1.ok).toBe(true);
+    expect(r1.group.id).toBe('g3');
+    expect(r1.nextState.members).toHaveLength(11);
+    expect(r1.nextState.groups[2].memberIds).toHaveLength(3);
+    // Existing tournament lock and scores stay intact
+    expect(r1.nextState.locked).toBe(true);
+    expect(r1.nextState.results).toEqual(state.results);
+
+    // Second latecomer also goes to g3 (3 -> 4)
+    const r2 = addLateMemberToGroup(r1.nextState, 'Tina Zupan', null, () => 0);
+    expect(r2.ok).toBe(true);
+    expect(r2.group.id).toBe('g3');
+    expect(r2.nextState.groups[2].memberIds).toHaveLength(4);
+
+    // Now all groups are full (4, 4, 4); third latecomer picks from all smallest groups
+    const p3 = getPriorityGroupsForLateMember(r2.nextState.groups, 4);
+    expect(p3.underfullIds).toEqual([]);
+    expect(p3.priorityIds).toEqual(['g1', 'g2', 'g3']);
+    const r3 = addLateMemberToGroup(r2.nextState, 'Luka Vidmar', null, () => 0);
+    expect(r3.ok).toBe(true);
+    expect(r3.group.id).toBe('g1'); // 5, 4, 4
+
+    // Fourth latecomer sees (5, 4, 4) -> only g2 and g3 have priority
+    const p4 = getPriorityGroupsForLateMember(r3.nextState.groups, 4);
+    expect(p4.priorityIds).toEqual(['g2', 'g3']);
+  });
+
+  it('allows manual group selection and rejects empty or duplicate names', () => {
+    const state = lockedTournamentState();
+    expect(addLateMemberToGroup(state, '   ').error).toBe('empty');
+    expect(addLateMemberToGroup(state, 'član 1').error).toBe('duplicate');
+
+    const manual = addLateMemberToGroup(state, 'Petra Horvat', 'g2');
+    expect(manual.ok).toBe(true);
+    expect(manual.group.id).toBe('g2');
+    expect(manual.nextState.groups[1].memberIds).toHaveLength(5);
   });
 });

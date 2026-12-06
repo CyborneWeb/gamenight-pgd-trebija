@@ -66,6 +66,7 @@ export const STRINGS = {
   app: {
     title: 'Gasilski večer iger',
     subtitle: 'PGD Trebija',
+    logoAlt: 'Znak PGD Trebija',
     skipToContent: 'Preskoči na vsebino',
   },
 
@@ -111,7 +112,7 @@ export const STRINGS = {
     emptyState: 'Še ni dodanih članov. Dodaj prvega zgoraj.',
     errorEmpty: 'Vnesi ime člana.',
     errorDuplicate: 'Član s tem imenom je že na seznamu.',
-    lockedNotice: 'Skupine so zaklenjene. Za spremembo članov najprej odkleni skupine ali ponastavi turnir.',
+    lockedNotice: 'Skupine so zaklenjene. Obstoječih članov ni mogoče urejati, lahko pa dodaš zamudnika neposredno v obstoječo skupino.',
     nextStep: 'Naprej na igre',
   },
 
@@ -161,6 +162,19 @@ export const STRINGS = {
     confirmUnlockBody: 'Odklepanje omogoča urejanje skupin in članov. Ob ponovnem zaklepanju se bodo obstoječi rezultati ponastavili.',
     groupEmpty: 'Prazen seznam članov',
     goToTournament: 'Pojdi na turnir',
+    lateArrivalButton: 'Dodaj zamudnika',
+    lateArrivalTitle: 'Dodaj zamudnika v skupino',
+    lateArrivalDescription: 'Dodaj člana, ki je prišel pozneje, brez ponastavitve rezultatov turnirja. Skupine, ki še niso polne, imajo prednost.',
+    lateArrivalGroupLabel: 'Izbira skupine',
+    lateArrivalAutoOption: (priorityNames) =>
+      priorityNames
+        ? `Samodejno s prednostjo (${priorityNames})`
+        : 'Samodejno (najmanjša skupina)',
+    lateArrivalUnderfullBadge: 'Nepolna',
+    lateArrivalPriorityBadge: 'Prednost',
+    lateArrivalSubmit: 'Dodaj v skupino',
+    lateArrivalSuccess: (memberName, groupName) =>
+      `${memberName} je dodan v skupino ${groupName}.`,
   },
 
   tournament: {
@@ -174,9 +188,9 @@ export const STRINGS = {
     vs: 'proti',
     pickResultTitle: (a, b) => `${a} proti ${b}`,
     winnerOption: (name) => `Zmaga: ${name}`,
-    drawOption: 'Remi',
+    drawOption: 'Izenačenje',
     clearOption: 'Počisti rezultat',
-    drawShort: 'Remi',
+    drawShort: 'Izenačenje',
     unplayedCell: 'Klikni za vnos',
     readOnlyUnplayed: 'Še neodigrano',
     matrixCorner: 'Skupina',
@@ -191,12 +205,12 @@ export const STRINGS = {
     rank: '#',
     group: 'Skupina',
     wins: 'Z',
-    draws: 'R',
+    draws: 'I',
     losses: 'P',
     played: 'Odigrano',
     points: 'Točke',
     winsFull: 'Zmaga',
-    drawsFull: 'Remi',
+    drawsFull: 'Izenačenje',
     lossesFull: 'Poraz',
     perGameTitle: 'Točke po igrah',
     showPerGame: 'Prikaži točke po igrah',
@@ -281,7 +295,7 @@ export const STRINGS = {
     title: 'Nastavitve in orodja',
     scoringHeading: 'Točkovanje',
     pointsWin: 'Zmaga',
-    pointsDraw: 'Remi',
+    pointsDraw: 'Izenačenje',
     pointsLoss: 'Poraz',
     animationsHeading: 'Animacije',
     animationsToggle: (enabled) => (enabled ? 'Animacije: vklopljene' : 'Animacije: izklopljene'),

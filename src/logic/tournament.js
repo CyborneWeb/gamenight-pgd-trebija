@@ -531,6 +531,90 @@ export function moveMemberToGroup(groups, memberId, targetGroupId) {
 }
 
 /**
+ * Determine which existing groups should have priority for a late-arriving member.
+ * Priority rule:
+ *   1. Groups with fewer than `groupSize` members (not yet full) always take priority,
+ *      specifically those with the fewest members among them.
+ *   2. If all groups already have at least `groupSize` members, groups with the fewest
+ *      members overall take priority.
+ *
+ * @param {Array<{id: string, name: string, memberIds: string[]}>} groups
+ * @param {number} groupSize
+ * @returns {{ priorityIds: string[], underfullIds: string[] }}
+ */
+export function getPriorityGroupsForLateMember(groups, groupSize) {
+  if (!Array.isArray(groups) || groups.length === 0) {
+    return { priorityIds: [], underfullIds: [] };
+  }
+  const targetSize = Math.max(1, Math.floor(Number(groupSize) || 1));
+  const underfull = groups.filter((g) => g.memberIds.length < targetSize);
+  const pool = underfull.length > 0 ? underfull : groups;
+  const minCount = Math.min(...pool.map((g) => g.memberIds.length));
+  const priorityIds = pool
+    .filter((g) => g.memberIds.length === minCount)
+    .map((g) => g.id);
+
+  return {
+    priorityIds,
+    underfullIds: underfull.map((g) => g.id),
+  };
+}
+
+/**
+ * Add a late-arriving member to an existing group without resetting tournament scores.
+ * If `preferredGroupId` is null/empty, picks automatically from priority (underfull / smallest) groups.
+ *
+ * @param {object} state
+ * @param {string} rawName
+ * @param {string | null} [preferredGroupId]
+ * @param {() => number} [rng]
+ * @returns {{ ok: boolean, error?: 'empty' | 'duplicate' | 'no_groups' | 'invalid_group', member?: object, group?: object, nextState?: object }}
+ */
+export function addLateMemberToGroup(state, rawName, preferredGroupId = null, rng = Math.random) {
+  const cleanName = normalizeName(rawName);
+  if (!cleanName) {
+    return { ok: false, error: 'empty' };
+  }
+  const key = nameKey(cleanName);
+  if ((state.members || []).some((m) => nameKey(m.name) === key)) {
+    return { ok: false, error: 'duplicate' };
+  }
+  const groups = state.groups || [];
+  if (groups.length === 0) {
+    return { ok: false, error: 'no_groups' };
+  }
+
+  let targetGroup = null;
+  if (preferredGroupId) {
+    targetGroup = groups.find((g) => g.id === preferredGroupId) || null;
+    if (!targetGroup) {
+      return { ok: false, error: 'invalid_group' };
+    }
+  } else {
+    const { priorityIds } = getPriorityGroupsForLateMember(groups, state.groupSize);
+    const chosenIdx = Math.floor(rng() * priorityIds.length);
+    const chosenId = priorityIds[Math.min(chosenIdx, priorityIds.length - 1)];
+    targetGroup = groups.find((g) => g.id === chosenId) || groups[0];
+  }
+
+  const newMember = { id: createId('m'), name: cleanName };
+  const nextGroups = groups.map((g) =>
+    g.id === targetGroup.id ? { ...g, memberIds: [...g.memberIds, newMember.id] } : g
+  );
+
+  return {
+    ok: true,
+    member: newMember,
+    group: targetGroup,
+    nextState: {
+      ...state,
+      members: [...(state.members || []), newMember],
+      groups: nextGroups,
+    },
+  };
+}
+
+/**
  * Get short initials for a group name (useful in compact matrix cells).
  */
 export function groupInitials(name) {

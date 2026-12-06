@@ -217,6 +217,7 @@ export function TournamentStep({
   readOnly,
   summary,
   onSetMatchResult,
+  onOpenLateArrival = null,
   onGoToResults,
   registerLeaderboardRowEl = null,
   AnimatedNumber = null,
@@ -282,6 +283,15 @@ export function TournamentStep({
                   summary.totalRegularMatches
                 )}
               </span>
+              {!readOnly && onOpenLateArrival && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={onOpenLateArrival}
+                >
+                  + {STRINGS.groups.lateArrivalButton}
+                </button>
+              )}
             </div>
           </div>
 

@@ -122,14 +122,43 @@ select {
 }
 
 .brand-emblem {
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
   border-radius: 12px;
   background: linear-gradient(145deg, #2c1719, #1f222b);
   border: 1px solid rgba(239, 68, 68, 0.45);
   display: grid;
   place-items: center;
+  padding: 5px;
   box-shadow: 0 0 18px rgba(239, 68, 68, 0.2);
+}
+
+.station-logo {
+  display: block;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.brand-logo {
+  width: 34px;
+  height: 34px;
+}
+
+.winner-logo {
+  width: 40px;
+  height: 40px;
+}
+
+.celebration-logo-wrap {
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.celebration-logo {
+  width: 64px;
+  height: 64px;
+  filter: brightness(0) invert(1) drop-shadow(0 0 12px rgba(251, 191, 36, 0.55));
 }
 
 .flame-icon .flame-outer {
@@ -971,6 +1000,61 @@ select {
   justify-content: space-between;
 }
 
+/* Late Arrival Dialog */
+.late-field {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.late-field .text-input {
+  width: 100%;
+}
+
+.late-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.late-group-option {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.92rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.late-group-option:hover {
+  background: var(--surface-elevated);
+}
+
+.late-group-option.active {
+  background: var(--red-soft);
+  border-color: var(--red-hover);
+  color: #fff;
+}
+
+.late-group-option-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 /* ==========================================================================
    Tournament & Score Matrix
    ========================================================================== */
@@ -1206,7 +1290,7 @@ select {
 
 .matrix-cell-btn {
   width: 100%;
-  min-width: 72px;
+  min-width: 86px;
   min-height: 46px;
   padding: 0.35rem 0.45rem;
   border-radius: 8px;
@@ -2187,6 +2271,15 @@ select {
     position: static !important;
     background: #ffffff !important;
     border-bottom: 2px solid #000000 !important;
+  }
+
+  .station-logo {
+    filter: none !important;
+  }
+
+  .brand-emblem {
+    background: #ffffff !important;
+    border: 1px solid #cccccc !important;
   }
 
   .brand-title,

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { STRINGS } from './strings.sl.js';
 import {
+  addLateMemberToGroup,
   createId,
   createInitialState,
   computeTournamentSummary,
@@ -33,6 +34,7 @@ import { TieBreakerReel } from './components/TieBreakerReel.jsx';
 import { WinnerCelebration } from './components/WinnerCelebration.jsx';
 import { SettingsDialog } from './components/SettingsDialog.jsx';
 import { ShareDialog, JoinSpectatorDialog } from './components/ShareDialog.jsx';
+import { LateArrivalDialog } from './components/LateArrivalDialog.jsx';
 import { Toast } from './components/ConfirmDialog.jsx';
 
 const STORAGE_KEY = 'pgd_trebija_gamenight_state_v1';
@@ -119,6 +121,7 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
+  const [lateArrivalOpen, setLateArrivalOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
   const [animationsEnabled, setAnimationsEnabled] = useState(loadAnimPreference);
@@ -476,6 +479,19 @@ export function App() {
     }));
   }
 
+  function handleAddLateMember(name, preferredGroupId) {
+    if (readOnly) return false;
+    const outcome = addLateMemberToGroup(hostState, name, preferredGroupId);
+    if (!outcome.ok) return false;
+    cancelShuffleAnimation();
+    setHostState(outcome.nextState);
+    showToast(
+      STRINGS.groups.lateArrivalSuccess(outcome.member.name, outcome.group.name),
+      'success'
+    );
+    return true;
+  }
+
   function handleLockGroups() {
     if (readOnly) return;
     cancelShuffleAnimation();
@@ -765,12 +781,14 @@ export function App() {
             {activeStep === 'members' && (
               <MembersStep
                 members={activeState.members}
+                groupsCount={activeState.groups.length}
                 locked={activeState.locked}
                 readOnly={readOnly}
                 onAddMember={handleAddMember}
                 onEditMember={handleEditMember}
                 onRemoveMember={handleRemoveMember}
                 onSortMembers={handleSortMembers}
+                onOpenLateArrival={() => setLateArrivalOpen(true)}
                 onNext={() => setActiveStep('games')}
               />
             )}
@@ -804,6 +822,7 @@ export function App() {
                 onMoveMember={handleMoveMember}
                 onLockGroups={handleLockGroups}
                 onUnlockGroups={handleUnlockGroups}
+                onOpenLateArrival={() => setLateArrivalOpen(true)}
                 onGoToTournament={() => setActiveStep('tournament')}
                 shuffleStage={shuffleAnim.stage}
                 dealtCount={shuffleAnim.dealtCount}
@@ -824,6 +843,7 @@ export function App() {
                 readOnly={readOnly}
                 summary={summary}
                 onSetMatchResult={handleSetMatchResult}
+                onOpenLateArrival={() => setLateArrivalOpen(true)}
                 onGoToResults={() => setActiveStep('results')}
                 registerLeaderboardRowEl={registerLeaderboardRowEl}
                 AnimatedNumber={AnimatedNumber}
@@ -875,6 +895,14 @@ export function App() {
             open={joinOpen}
             onClose={() => setJoinOpen(false)}
             onJoin={handleJoinSpectator}
+          />
+          <LateArrivalDialog
+            open={lateArrivalOpen}
+            onClose={() => setLateArrivalOpen(false)}
+            members={hostState.members}
+            groups={hostState.groups}
+            groupSize={hostState.groupSize}
+            onAddLateMember={handleAddLateMember}
           />
           <SettingsDialog
             open={settingsOpen}

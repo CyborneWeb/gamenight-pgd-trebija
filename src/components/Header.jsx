@@ -1,5 +1,17 @@
 import React from 'react';
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
+import stationLogoUrl from '../assets/pgd-logo(1).svg';
+
+export function StationLogo({ className = '', decorative = false }) {
+  return (
+    <img
+      src={stationLogoUrl}
+      alt={decorative ? '' : STRINGS.app.logoAlt}
+      aria-hidden={decorative || undefined}
+      className={`station-logo ${className}`}
+    />
+  );
+}
 
 export function FlameIcon({ className = '', animated = false }) {
   return (
@@ -44,8 +56,8 @@ export function Header({
     <header className="app-header">
       <div className="header-inner">
         <div className="brand">
-          <div className="brand-emblem" aria-hidden="true">
-            <FlameIcon animated={!reducedMotion} />
+          <div className="brand-emblem">
+            <StationLogo className="brand-logo" />
           </div>
           <div className="brand-text">
             <h1 className="brand-title">{STRINGS.app.title}</h1>

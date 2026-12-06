@@ -6,8 +6,8 @@ Statična spletna aplikacija (React + Vite) za vodenje gasilskega večera iger b
 
 - **Člani:** dodajanje, urejanje, brisanje, preprečevanje praznih in podvojenih imen, abecedno razvrščanje po slovenščini.
 - **Igre:** seznam potrjenih iger večera, ki lahko potekajo hkrati na več mizah.
-- **Skupine:** naključno razporejanje s prilagodljivo velikostjo skupine in izbiro za preostale člane (dodatna manjša skupina ali razporeditev v obstoječe), urejanje imen skupin, ročno prestavljanje članov (povleci in spusti na računalniku, meni »Prestavi« na telefonu) ter animirano razdeljevanje.
-- **Turnir in lestvica:** sistem »vsak z vsakim« (round-robin) za vsako igro, zgornjetrikotne tabele rezultatov (zmaga, remi, poraz, čiščenje), hkratno urejanje vseh iger, lestvica v živo in razčlenitev točk po igrah.
+- **Skupine:** naključno razporejanje s prilagodljivo velikostjo skupine in izbiro za preostale člane (dodatna manjša skupina ali razporeditev v obstoječe), urejanje imen skupin, ročno prestavljanje članov (povleci in spusti na računalniku, meni »Prestavi« na telefonu), dodajanje zamudnikov v obstoječe skupine s prednostjo za nepolne skupine ter animirano razdeljevanje.
+- **Turnir in lestvica:** sistem »vsak z vsakim« (round-robin) za vsako igro, zgornjetrikotne tabele rezultatov (zmaga, izenačenje, poraz, čiščenje), hkratno urejanje vseh iger, lestvica v živo in razčlenitev točk po igrah.
 - **Razrešitev neodločenega izida in slavje:** žreb igre z animiranim bobnom, ločen krog samo med izenačenimi skupinami in celozaslonsko slavje zmagovalca.
 - **Deljenje v živo in posnetek stanja:** 6-mestna koda sobe, QR koda, neposredna povezava za gledalce (`Samo za ogled`) ter statična povezava do posnetka stanja brez spletne povezave v živo.
 - **Orodja:** nastavljivo točkovanje (privzeto 1 / 0,5 / 0), izvoz in uvoz varnostne kopije JSON, ponastavitev turnirja ali vseh podatkov, tiskanje lestvice in stikalo za animacije (spoštuje tudi sistemsko nastavitev `prefers-reduced-motion`).

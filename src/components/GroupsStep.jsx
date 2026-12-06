@@ -18,6 +18,7 @@ export function GroupsStep({
   onMoveMember,
   onLockGroups,
   onUnlockGroups,
+  onOpenLateArrival = null,
   onGoToTournament,
   // Optional animation props populated in animation layer
   shuffleStage = 'idle', // 'idle' | 'pool' | 'dealing'
@@ -95,6 +96,15 @@ export function GroupsStep({
         <div className="panel-header-meta">
           <span className="count-pill">{formatCount(groups.length, PLURALS.group)}</span>
           {locked && <span className="status-pill status-locked">{STRINGS.groups.lockedBadge}</span>}
+          {!readOnly && hasGroups && onOpenLateArrival && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={onOpenLateArrival}
+            >
+              + {STRINGS.groups.lateArrivalButton}
+            </button>
+          )}
         </div>
       </div>
 
