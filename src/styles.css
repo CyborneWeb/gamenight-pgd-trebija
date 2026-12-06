@@ -982,9 +982,16 @@ select {
   align-items: start;
 }
 
+.spectator-mode .tournament-sidebar {
+  order: -1;
+}
+
 @media (min-width: 1024px) {
   .tournament-layout {
     grid-template-columns: minmax(0, 1fr) 360px;
+  }
+  .spectator-mode .tournament-sidebar {
+    order: 0;
   }
   .tournament-sidebar {
     position: sticky;
