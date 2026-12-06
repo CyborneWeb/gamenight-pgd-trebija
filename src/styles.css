@@ -125,18 +125,17 @@ select {
   width: 46px;
   height: 46px;
   border-radius: 12px;
-  background: linear-gradient(145deg, #2c1719, #1f222b);
-  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: #ffffff;
+  border: 2px solid rgba(239, 68, 68, 0.7);
   display: grid;
   place-items: center;
   padding: 5px;
-  box-shadow: 0 0 18px rgba(239, 68, 68, 0.2);
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
 }
 
 .station-logo {
   display: block;
   object-fit: contain;
-  filter: brightness(0) invert(1);
 }
 
 .brand-logo {
@@ -145,20 +144,26 @@ select {
 }
 
 .winner-logo {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
 }
 
 .celebration-logo-wrap {
+  width: 86px;
+  height: 86px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 2px solid rgba(251, 191, 36, 0.85);
+  box-shadow: 0 0 28px rgba(251, 191, 36, 0.35);
   display: grid;
   place-items: center;
-  margin-bottom: 0.75rem;
+  padding: 10px;
+  margin: 0 auto 0.85rem;
 }
 
 .celebration-logo {
-  width: 64px;
-  height: 64px;
-  filter: brightness(0) invert(1) drop-shadow(0 0 12px rgba(251, 191, 36, 0.55));
+  width: 62px;
+  height: 62px;
 }
 
 .flame-icon .flame-outer {
@@ -1536,13 +1541,15 @@ select {
 }
 
 .winner-banner-emblem {
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   border-radius: 16px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(251, 191, 36, 0.6);
+  background: #ffffff;
+  border: 2px solid rgba(251, 191, 36, 0.85);
+  padding: 6px;
   display: grid;
   place-items: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
 }
 
 .winner-banner-emblem .flame-icon {
