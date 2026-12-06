@@ -1380,42 +1380,55 @@ select {
 
 .score-matrix {
   width: 100%;
+  table-layout: fixed;
   border-collapse: separate;
-  border-spacing: 3px;
+  border-spacing: 4px;
 }
 
 .matrix-corner,
 .matrix-col-head,
 .matrix-row-head {
-  padding: 0.4rem 0.45rem;
+  padding: 0.4rem 0.5rem;
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--text-muted);
   background: var(--matrix-head-bg);
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  vertical-align: middle;
+}
+
+.matrix-corner,
+.matrix-col-head {
+  height: 40px;
+}
+
+.matrix-corner,
+.matrix-row-head {
+  width: 112px;
+  position: sticky;
+  left: 0;
 }
 
 .matrix-row-head {
+  height: 48px;
   text-align: left;
   white-space: nowrap;
-  max-width: 105px;
   overflow: hidden;
   text-overflow: ellipsis;
-  position: sticky;
-  left: 0;
   z-index: 2;
-  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.28);
 }
 
 .matrix-corner {
-  position: sticky;
-  left: 0;
   z-index: 3;
+  text-align: left;
 }
 
 .matrix-col-head {
   text-align: center;
-  max-width: 96px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .matrix-head-name {
@@ -1428,19 +1441,17 @@ select {
 
 @media (min-width: 640px) {
   .score-matrix {
-    border-spacing: 4px;
+    border-spacing: 5px;
   }
   .matrix-corner,
   .matrix-col-head,
   .matrix-row-head {
-    padding: 0.45rem 0.55rem;
-    font-size: 0.82rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.84rem;
   }
+  .matrix-corner,
   .matrix-row-head {
-    max-width: 150px;
-  }
-  .matrix-col-head {
-    max-width: 120px;
+    width: 148px;
   }
   .matrix-head-name {
     display: inline;
@@ -1451,8 +1462,9 @@ select {
 }
 
 .matrix-cell-disabled {
+  height: 48px;
   background: var(--matrix-disabled-bg);
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .matrix-cell-diag {
@@ -1467,19 +1479,18 @@ select {
 
 .matrix-cell-wrap {
   padding: 0;
+  height: 48px;
 }
 
 .matrix-cell-btn {
   width: 100%;
-  min-width: 76px;
-  max-width: 120px;
-  min-height: 44px;
-  padding: 0.3rem 0.35rem;
+  height: 48px;
+  padding: 0.3rem 0.4rem;
   border-radius: 8px;
   border: 1px solid var(--border-strong);
   background: var(--bg);
   color: var(--text);
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
   display: flex;
@@ -1490,11 +1501,8 @@ select {
 
 @media (min-width: 640px) {
   .matrix-cell-btn {
-    min-width: 82px;
-    max-width: none;
-    min-height: 46px;
-    padding: 0.35rem 0.45rem;
-    font-size: 0.82rem;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.84rem;
   }
 }
 

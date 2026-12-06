@@ -36,7 +36,10 @@ export function MatchGrid({
   return (
     <>
       <div className="matrix-scroll">
-        <table className="score-matrix">
+        <table
+          className="score-matrix"
+          style={{ minWidth: `${112 + groups.length * 88}px` }}
+        >
           <thead>
             <tr>
               <th className="matrix-corner">{STRINGS.tournament.matrixCorner}</th>
