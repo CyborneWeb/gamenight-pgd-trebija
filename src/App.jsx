@@ -41,6 +41,7 @@ import { Toast } from './components/ConfirmDialog.jsx';
 const STORAGE_KEY = 'pgd_trebija_gamenight_state_v1';
 const ANIM_PREF_KEY = 'pgd_trebija_gamenight_anim_v1';
 const WAKE_LOCK_PREF_KEY = 'pgd_trebija_gamenight_wakelock_v1';
+const THEME_PREF_KEY = 'pgd_trebija_gamenight_theme_v1';
 
 const STEP_ORDER = ['members', 'games', 'groups', 'tournament', 'results'];
 
@@ -84,6 +85,16 @@ function loadWakeLockPreference() {
     // ignore storage errors
   }
   return true;
+}
+
+function loadThemePreference() {
+  try {
+    const raw = window.localStorage.getItem(THEME_PREF_KEY);
+    if (raw === 'light' || raw === 'dark') return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return 'dark';
 }
 
 function formatTimeSl(timestamp) {
@@ -139,6 +150,7 @@ export function App() {
 
   const [animationsEnabled, setAnimationsEnabled] = useState(loadAnimPreference);
   const [keepAwakeEnabled, setKeepAwakeEnabled] = useState(loadWakeLockPreference);
+  const [theme, setTheme] = useState(loadThemePreference);
   const osReducedMotion = usePrefersReducedMotion();
   const reducedMotion = osReducedMotion || !animationsEnabled;
 
@@ -255,6 +267,19 @@ export function App() {
       // ignore storage errors
     }
   }, [keepAwakeEnabled]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'light' ? '#ffffff' : '#181a1f');
+    }
+    try {
+      window.localStorage.setItem(THEME_PREF_KEY, theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
 
   // Live sharing hooks (lazy-loads PeerJS only when actively used)
   const hostShare = useHost(hostState);
@@ -711,6 +736,8 @@ export function App() {
         resumeCode={hostShare.resumeCode}
         onResumeSharing={() => hostShare.startSharing(hostShare.resumeCode)}
         onDismissResume={hostShare.dismissResume}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         reducedMotion={reducedMotion}
       />
 

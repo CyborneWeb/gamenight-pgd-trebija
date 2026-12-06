@@ -96,6 +96,8 @@ export const STRINGS = {
     resumeShareBanner: (code) => `Prejšnje deljenje v živo (koda ${code}) je bilo prekinjeno ob osvežitvi strani.`,
     resumeShareBtn: 'Nadaljuj deljenje',
     dismissResumeBtn: 'Opusti',
+    switchToLight: 'Preklopi na svetlo temo',
+    switchToDark: 'Preklopi na temno temo',
   },
 
   members: {
