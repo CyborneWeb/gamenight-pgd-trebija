@@ -1,0 +1,152 @@
+import React from 'react';
+import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
+
+export function FlameIcon({ className = '', animated = false }) {
+  return (
+    <svg
+      className={`flame-icon ${animated ? 'flame-animated' : ''} ${className}`}
+      viewBox="0 0 24 24"
+      width="22"
+      height="22"
+      aria-hidden="true"
+    >
+      <path
+        className="flame-outer"
+        d="M12.6 2.2c.8 4.2-3.4 6.2-3.4 10.6 0 2.1 1.3 3.4 2.7 3.9-.8-1.8.4-3.9 2.2-5.3 0 2.7 2.8 4 2.8 7.1 0 3.1-2.2 4.8-4.9 4.8-4.1 0-7-3.1-7-7.2 0-4.9 3.6-8.4 7.6-13.9z"
+      />
+      <path
+        className="flame-inner"
+        d="M13 11.8c-1.3 1.7-1.7 3.4-.9 5.1.8 1.3 2.6 1.7 3.8.4 1.3-1.3.9-3.9-.9-5.6-.4 1.3-1.2 1.7-2 .1z"
+      />
+    </svg>
+  );
+}
+
+export function Header({
+  mode, // 'host' | 'watch' | 'snapshot'
+  snapshotTimeLabel,
+  spectatorStatus,
+  onRetrySpectator,
+  onLeaveSpectator,
+  onOpenJoinDialog,
+  onOpenShareDialog,
+  onOpenSettings,
+  hostSharingActive,
+  hostSpectatorCount,
+  resumeCode,
+  onResumeSharing,
+  onDismissResume,
+  reducedMotion,
+}) {
+  const isReadOnly = mode !== 'host';
+
+  return (
+    <header className="app-header">
+      <div className="header-inner">
+        <div className="brand">
+          <div className="brand-emblem" aria-hidden="true">
+            <FlameIcon animated={!reducedMotion} />
+          </div>
+          <div className="brand-text">
+            <h1 className="brand-title">{STRINGS.app.title}</h1>
+            <span className="brand-subtitle">{STRINGS.app.subtitle}</span>
+          </div>
+        </div>
+
+        <div className="header-actions">
+          {mode === 'host' && (
+            <>
+              {hostSharingActive && (
+                <button
+                  type="button"
+                  className="live-pill"
+                  onClick={onOpenShareDialog}
+                  title={STRINGS.header.sharingLive}
+                >
+                  <span className="live-dot" aria-hidden="true" />
+                  <span>{formatCount(hostSpectatorCount, PLURALS.spectator)}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-accent btn-sm"
+                onClick={onOpenShareDialog}
+              >
+                {STRINGS.header.share}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={onOpenJoinDialog}
+              >
+                {STRINGS.header.joinSpectator}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={onOpenSettings}
+                aria-label={STRINGS.header.settings}
+              >
+                {STRINGS.header.settings}
+              </button>
+            </>
+          )}
+
+          {isReadOnly && (
+            <>
+              <span className="readonly-badge">{STRINGS.header.readOnlyBadge}</span>
+              {mode === 'watch' && (
+                <span className={`conn-badge conn-${spectatorStatus}`}>
+                  <span className="conn-dot" aria-hidden="true" />
+                  {spectatorStatus === 'connected' && STRINGS.sharing.statusConnected}
+                  {spectatorStatus === 'connecting' && STRINGS.sharing.statusConnecting}
+                  {spectatorStatus === 'disconnected' && STRINGS.sharing.statusDisconnected}
+                  {spectatorStatus === 'full' && STRINGS.sharing.statusFull}
+                  {spectatorStatus === 'error' && STRINGS.sharing.statusError}
+                </span>
+              )}
+              {mode === 'watch' &&
+                (spectatorStatus === 'disconnected' || spectatorStatus === 'error') && (
+                  <button
+                    type="button"
+                    className="btn btn-accent btn-sm"
+                    onClick={onRetrySpectator}
+                  >
+                    {STRINGS.sharing.retryButton}
+                  </button>
+                )}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={onLeaveSpectator}
+              >
+                {STRINGS.header.leaveSpectator}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {mode === 'snapshot' && snapshotTimeLabel && (
+        <div className="banner banner-info">
+          <strong>{STRINGS.header.snapshotBanner(snapshotTimeLabel)}</strong>
+          <span> — {STRINGS.sharing.snapshotReadOnlyHint}</span>
+        </div>
+      )}
+
+      {mode === 'host' && resumeCode && !hostSharingActive && (
+        <div className="banner banner-warning">
+          <span>{STRINGS.header.resumeShareBanner(resumeCode)}</span>
+          <div className="banner-actions">
+            <button type="button" className="btn btn-accent btn-sm" onClick={onResumeSharing}>
+              {STRINGS.header.resumeShareBtn}
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onDismissResume}>
+              {STRINGS.header.dismissResumeBtn}
+            </button>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
