@@ -1,0 +1,315 @@
+/**
+ * All user-facing Slovenian UI strings and pluralization helpers.
+ * Language: slovenščina (natural, informal-but-polite, neutral imperative).
+ */
+
+/**
+ * Format a count with proper Slovenian singular / dual / plural forms.
+ * Rules (CLDR sl):
+ *   n % 100 === 1 -> one (1 član, 101 član)
+ *   n % 100 === 2 -> two (2 člana, 102 člana)
+ *   n % 100 === 3 or 4 -> few (3 člani, 4 člani)
+ *   otherwise -> other (0 članov, 5 članov, 11 članov, 21 članov)
+ *
+ * For non-integer values (e.g. 0.5, 1.5), pass an optional 5th decimalForm (e.g. 'točke')
+ * or it falls back to `few`.
+ *
+ * @param {number} count
+ * @param {[string, string, string, string, string?]} forms - [one, two, few, other, decimal?]
+ * @returns {string}
+ */
+export function pluralWord(count, forms) {
+  const abs = Math.abs(Number(count) || 0);
+  if (!Number.isInteger(abs)) {
+    return forms[4] ?? forms[2];
+  }
+  const mod100 = abs % 100;
+  if (mod100 === 1) return forms[0];
+  if (mod100 === 2) return forms[1];
+  if (mod100 === 3 || mod100 === 4) return forms[2];
+  return forms[3];
+}
+
+/**
+ * Format number + Slovenian pluralized noun (e.g. "3 člani", "5 tekem").
+ * @param {number} count
+ * @param {[string, string, string, string, string?]} forms
+ * @returns {string}
+ */
+export function formatCount(count, forms) {
+  return `${formatNumberSl(count)} ${pluralWord(count, forms)}`;
+}
+
+/**
+ * Format numbers using Slovenian decimal comma where needed.
+ * @param {number} value
+ * @returns {string}
+ */
+export function formatNumberSl(value) {
+  if (!Number.isFinite(value)) return '0';
+  const rounded = Math.round(value * 100) / 100;
+  return String(rounded).replace('.', ',');
+}
+
+export const PLURALS = {
+  member: ['član', 'člana', 'člani', 'članov'],
+  group: ['skupina', 'skupini', 'skupine', 'skupin'],
+  game: ['igra', 'igri', 'igre', 'iger'],
+  match: ['tekma', 'tekmi', 'tekme', 'tekem'],
+  playedMatch: ['odigrana tekma', 'odigrani tekmi', 'odigrane tekme', 'odigranih tekem'],
+  spectator: ['gledalec', 'gledalca', 'gledalci', 'gledalcev'],
+  point: ['točka', 'točki', 'točke', 'točk', 'točke'],
+  round: ['krog', 'kroga', 'krogi', 'krogov'],
+};
+
+export const STRINGS = {
+  app: {
+    title: 'Gasilski večer iger',
+    subtitle: 'PGD Trebija',
+    skipToContent: 'Preskoči na vsebino',
+  },
+
+  steps: {
+    members: 'Člani',
+    games: 'Igre',
+    groups: 'Skupine',
+    tournament: 'Turnir',
+    results: 'Rezultati',
+  },
+
+  stepHints: {
+    needMembersForGroups: 'Za sestavo skupin dodaj vsaj 2 člana.',
+    needLockedGroupsForTournament: 'Najprej zakleni skupine in dodaj vsaj 1 igro.',
+    needGamesForTournament: 'Dodaj vsaj 1 igro za začetek turnirja.',
+  },
+
+  header: {
+    share: 'Deli',
+    sharingLive: 'Deljenje v živo',
+    settings: 'Nastavitve',
+    joinSpectator: 'Pridruži se kot gledalec',
+    leaveSpectator: 'Zapusti ogled',
+    readOnlyBadge: 'Samo za ogled',
+    snapshotBanner: (time) => `Posnetek stanja ob ${time}`,
+    resumeShareBanner: (code) => `Prejšnje deljenje v živo (koda ${code}) je bilo prekinjeno ob osvežitvi strani.`,
+    resumeShareBtn: 'Nadaljuj deljenje',
+    dismissResumeBtn: 'Opusti',
+  },
+
+  members: {
+    title: 'Člani',
+    description: 'Dodaj vse udeležence večera. Imena morajo biti edinstvena.',
+    inputLabel: 'Ime člana',
+    inputPlaceholder: 'Npr. Janez Novak',
+    addButton: 'Dodaj člana',
+    editButton: 'Uredi',
+    saveButton: 'Shrani',
+    cancelButton: 'Prekliči',
+    removeButton: 'Odstrani',
+    sortAlpha: 'Uredi po abecedi',
+    emptyState: 'Še ni dodanih članov. Dodaj prvega zgoraj.',
+    errorEmpty: 'Vnesi ime člana.',
+    errorDuplicate: 'Član s tem imenom je že na seznamu.',
+    lockedNotice: 'Skupine so zaklenjene. Za spremembo članov najprej odkleni skupine ali ponastavi turnir.',
+    nextStep: 'Naprej na igre',
+  },
+
+  games: {
+    title: 'Igre',
+    description: 'Dodaj igre, ki se bodo igrale na turnirju. Več iger lahko poteka hkrati na različnih mizah.',
+    inputLabel: 'Ime igre',
+    inputPlaceholder: 'Npr. Pikado, Šnops, Namizni nogomet …',
+    addButton: 'Dodaj igro',
+    removeButton: 'Odstrani',
+    emptyState: 'Še ni dodanih iger. Dodaj vsaj eno igro za večer.',
+    errorEmpty: 'Vnesi ime igre.',
+    errorDuplicate: 'Igra s tem imenom je že na seznamu.',
+    lockedNotice: 'Turnir že poteka. Odstranitev igre izbriše tudi njene rezultate.',
+    confirmRemoveGameTitle: 'Odstrani igro?',
+    confirmRemoveGameBody: (name) => `Ali res želiš odstraniti igro »${name}« in vse njene že vpisane rezultate?`,
+    nextStep: 'Naprej na skupine',
+  },
+
+  groups: {
+    title: 'Skupine',
+    description: 'Določi velikost skupin, naključno razporedi člane in po potrebi ročno prestavi posameznike.',
+    groupSizeLabel: 'Velikost skupine',
+    leftoverLabel: 'Preostali člani',
+    leftoverExtra: 'Ustvari dodatno manjšo skupino',
+    leftoverDistribute: 'Razporedi preostale v obstoječe skupine',
+    generateButton: 'Naključno sestavi skupine',
+    reshuffleButton: 'Ponovno premešaj',
+    skipAnimation: 'Preskoči animacijo',
+    shufflingPoolTitle: 'Mešanje članov …',
+    dealingStatus: (dealt, total) => `Razdeljevanje: ${dealt} / ${total}`,
+    lockButton: 'Zakleni skupine in začni turnir',
+    unlockButton: 'Odkleni skupine',
+    lockedBadge: 'Skupine so zaklenjene',
+    editGroupNameLabel: 'Ime skupine',
+    defaultGroupName: (n) => `Skupina ${n}`,
+    moveMemberButton: 'Prestavi',
+    moveMemberTitle: (name) => `Prestavi člana: ${name}`,
+    moveMemberTo: (groupName) => `V skupino ${groupName}`,
+    dragHint: 'Povleci člana v drugo skupino ali klikni »Prestavi«.',
+    emptyState: 'Klikni »Naključno sestavi skupine« za razporeditev članov.',
+    needMoreMembers: 'Dodaj vsaj 2 člana, da lahko sestaviš skupine.',
+    needAtLeastTwoGroups: 'Za turnir potrebujete vsaj 2 skupini. Zmanjšaj velikost skupine ali dodaj več članov.',
+    confirmLockTitle: 'Zakleni skupine in začni turnir?',
+    confirmLockBody: 'Zaklepanje skupin začne turnir in ponastavi vse obstoječe rezultate tekem ter razrešitve neodločenih izidov.',
+    confirmUnlockTitle: 'Odkleni skupine?',
+    confirmUnlockBody: 'Odklepanje omogoča urejanje skupin in članov. Ob ponovnem zaklepanju se bodo obstoječi rezultati ponastavili.',
+    groupEmpty: 'Prazen seznam članov',
+    goToTournament: 'Pojdi na turnir',
+  },
+
+  tournament: {
+    title: 'Turnir',
+    description: 'Vsaka skupina igra proti vsaki v vseh igrah. Klikni polje v tabeli za vnos rezultata.',
+    progressLabel: (played, total) => `${played} / ${total} ${pluralWord(total, PLURALS.playedMatch)}`,
+    allPlayedBadge: 'Zaključeno',
+    expandAll: 'Razširi vse',
+    collapseAll: 'Strni vse',
+    filterAllGames: 'Vse igre',
+    vs: 'proti',
+    pickResultTitle: (a, b) => `${a} proti ${b}`,
+    winnerOption: (name) => `Zmaga: ${name}`,
+    drawOption: 'Remi',
+    clearOption: 'Počisti rezultat',
+    drawShort: 'Remi',
+    unplayedCell: 'Klikni za vnos',
+    readOnlyUnplayed: 'Še neodigrano',
+    matrixCorner: 'Skupina',
+    noGamesNotice: 'Ni dodanih iger. Dodaj vsaj eno igro v zavihku Igre.',
+    lockedRequiredNotice: 'Najprej zakleni skupine v zavihku Skupine.',
+    allCompleteBanner: 'Vse tekme so odigrane! Oglej si končne rezultate.',
+    goToResults: 'Oglej si rezultate',
+  },
+
+  leaderboard: {
+    title: 'Lestvica',
+    rank: '#',
+    group: 'Skupina',
+    wins: 'Z',
+    draws: 'R',
+    losses: 'P',
+    played: 'Odigrano',
+    points: 'Točke',
+    winsFull: 'Zmaga',
+    drawsFull: 'Remi',
+    lossesFull: 'Poraz',
+    perGameTitle: 'Točke po igrah',
+    showPerGame: 'Prikaži točke po igrah',
+    hidePerGame: 'Skrij točke po igrah',
+    totalColumn: 'Skupaj',
+    empty: 'Lestvica bo vidna po sestavi skupin.',
+    tieBadge: 'Neodločeno',
+    winnerBadge: 'Zmagovalec',
+  },
+
+  results: {
+    title: 'Rezultati',
+    inProgressTitle: 'Turnir še poteka',
+    inProgressBody: (played, total) => `Odigranih je ${played} od ${total} ${pluralWord(total, PLURALS.match)}. Končni zmagovalec bo znan po zaključku vseh tekem.`,
+    winnerBannerTitle: 'Zmagovalec večera',
+    winnerBannerSubtitle: (points) => `Osvojene točke: ${formatCount(points, PLURALS.point)}`,
+    winnerViaTieBreaker: 'Zmagovalec po razrešitvi neodločenega izida!',
+    replayCelebration: 'Prikaži slavje zmagovalca',
+    printLeaderboard: 'Natisni lestvico',
+    tieDetectedTitle: 'Neodločeno na prvem mestu!',
+    tieDetectedBody: (names) => `Na prvem mestu so izenačene skupine: ${names}.`,
+    startTieBreaker: 'Razreši neodločen izid',
+    repeatTieBreaker: 'Nov krog razrešitve',
+    tieBreakerTitle: 'Razrešitev neodločenega izida',
+    tieBreakerRoundLabel: (n, gameName) => `${n}. krog — Igra: ${gameName}`,
+    tieBreakerStillTied: (names) => `Tudi po tem krogu je še neodločeno med: ${names}. Zaženi nov krog razrešitve.`,
+    tieBreakerSpinning: 'Žrebam igro za razrešitev …',
+    tieBreakerChosen: (gameName) => `Izžrebana igra: ${gameName}`,
+    tieBreakerInProgress: 'Vnesi rezultate tekem razrešitve spodaj. Odločajo samo rezultati tega kroga.',
+    tieBreakerDecided: (winnerName) => `Zmagovalec razrešitve: ${winnerName}`,
+    spectatorTieWaiting: 'Čakanje na voditelja, da zažene razrešitev neodločenega izida …',
+  },
+
+  celebration: {
+    eyebrow: 'Zmagovalec večera',
+    close: 'Zapri',
+    membersHeading: 'Člani zmagovalne ekipe',
+  },
+
+  sharing: {
+    dialogTitle: 'Deljenje v živo',
+    startSharing: 'Začni deljenje v živo',
+    stopSharing: 'Ustavi deljenje',
+    roomCodeLabel: 'Koda sobe',
+    copyLink: 'Kopiraj povezavo',
+    linkCopied: 'Povezava za gledalce je kopirana.',
+    copySnapshotLink: 'Kopiraj povezavo do posnetka',
+    snapshotCopied: 'Povezava do posnetka stanja je kopirana.',
+    snapshotError: 'Posnetka stanja ni bilo mogoče ustvariti.',
+    connectedCount: (count) => `Povezanih: ${formatCount(count, PLURALS.spectator)}`,
+    qrAlt: 'QR koda za pridružitev kot gledalec',
+    hostNoteTitle: 'Pomembno pri deljenju v živo',
+    hostNoteBody: 'Naprava voditelja mora ostati odprta z aplikacijo v ospredju (mobilni brskalniki lahko prekinejo zavihke v ozadju). Deljenje v živo zahteva internetno povezavo na vseh napravah. Če omrežje blokira povezavo, uporabi »Kopiraj povezavo do posnetka«.',
+    hostStatusStarting: 'Vzpostavljanje sobe …',
+    hostStatusActive: 'Soba je aktivna',
+    hostStatusError: 'Napaka pri vzpostavitvi deljenja v živo.',
+    hostRetry: 'Poskusi znova',
+    maxSpectatorsNote: (max) => `Največ ${max} hkratnih gledalcev.`,
+
+    joinDialogTitle: 'Pridruži se kot gledalec',
+    joinDescription: 'Vnesi 6-mestno kodo sobe, ki jo prikaže voditelj na svojem zaslonu.',
+    joinInputLabel: 'Koda sobe',
+    joinInputPlaceholder: 'Npr. K7M4PX',
+    joinSubmit: 'Pridruži se',
+    joinInvalidCode: 'Koda sobe mora vsebovati 6 veljavnih znakov.',
+
+    statusConnecting: 'Povezovanje …',
+    statusConnected: 'Povezan v živo',
+    statusDisconnected: 'Povezava prekinjena',
+    statusFull: 'Soba je polna',
+    statusError: 'Povezava ni uspela',
+    retryButton: 'Poskusi znova',
+    roomFullMessage: 'Doseženo je največje število hkratnih gledalcev za to sobo. Poskusi kasneje ali prosi voditelja za povezavo do posnetka stanja.',
+    connectionFailedHint: 'Povezava v živo ni uspela (to se včasih zgodi na strožjih mobilnih omrežjih ali požarnih zidovih). Prosi voditelja za »povezavo do posnetka«, ki deluje brez povezave v živo.',
+    waitingForSnapshot: 'Povezovanje z voditeljem in nalaganje stanja turnirja …',
+    snapshotInvalidTitle: 'Neveljavna povezava posnetka',
+    snapshotInvalidBody: 'Povezava do posnetka stanja je poškodovana ali nepopolna. Prosi voditelja za novo povezavo.',
+    snapshotReadOnlyHint: 'To je statičen posnetek stanja in se ne osvežuje samodejno.',
+  },
+
+  settings: {
+    title: 'Nastavitve in orodja',
+    scoringHeading: 'Točkovanje',
+    pointsWin: 'Zmaga',
+    pointsDraw: 'Remi',
+    pointsLoss: 'Poraz',
+    animationsHeading: 'Animacije',
+    animationsToggle: (enabled) => (enabled ? 'Animacije: vklopljene' : 'Animacije: izklopljene'),
+    animationsReducedOsNote: 'V operacijskem sistemu je vklopljena nastavitev za zmanjšano gibanje.',
+    backupHeading: 'Varnostna kopija',
+    exportJson: 'Izvozi JSON',
+    importJson: 'Uvozi JSON',
+    exportSuccess: 'Varnostna kopija je prenesena.',
+    importSuccess: 'Podatki so uspešno uvoženi.',
+    importError: 'Datoteka ni veljavna varnostna kopija turnirja.',
+    dangerHeading: 'Ponastavitev',
+    resetTournament: 'Ponastavi turnir',
+    resetTournamentHint: 'Ohrani člane in igre, počisti skupine in rezultate.',
+    resetAll: 'Ponastavi vse',
+    resetAllHint: 'Izbriše vse člane, igre, skupine in rezultate.',
+    confirmResetTournamentTitle: 'Ponastavi turnir?',
+    confirmResetTournamentBody: 'To bo počistilo skupine, zaklep, rezultate tekem in razrešitve. Člani in igre bodo ostali shranjeni.',
+    confirmResetAllTitle: 'Ponastavi vse podatke?',
+    confirmResetAllBody: 'To bo trajno izbrisalo vse člane, igre, skupine in rezultate na tej napravi.',
+    close: 'Zapri',
+  },
+
+  common: {
+    confirm: 'Potrdi',
+    cancel: 'Prekliči',
+    close: 'Zapri',
+    delete: 'Izbriši',
+    unknownGroup: 'Neznana skupina',
+    unknownGame: 'Neznana igra',
+    copiedFallback: 'Kopiranje v odložišče ni uspelo. Kopiraj povezavo ročno.',
+  },
+};

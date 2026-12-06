@@ -1,0 +1,252 @@
+import { describe, it, expect } from 'vitest';
+import {
+  DEFAULT_SCORING,
+  createInitialState,
+  splitIntoGroups,
+  generateRoundRobinPairs,
+  expectedMatchCount,
+  matchKey,
+  computeTournamentSummary,
+  pickTieBreakerGame,
+  moveMemberToGroup,
+  sortByNameSl,
+} from './tournament.js';
+import { formatCount, pluralWord, PLURALS } from '../strings.sl.js';
+
+function makeMembers(count) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `m_${i + 1}`,
+    name: `Član ${i + 1}`,
+  }));
+}
+
+function deterministicRng(seed = 42) {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  };
+}
+
+describe('Slovenian pluralization helper', () => {
+  it('handles singular, dual, few, and other forms accurately', () => {
+    expect(formatCount(0, PLURALS.member)).toBe('0 članov');
+    expect(formatCount(1, PLURALS.member)).toBe('1 član');
+    expect(formatCount(2, PLURALS.member)).toBe('2 člana');
+    expect(formatCount(3, PLURALS.member)).toBe('3 člani');
+    expect(formatCount(4, PLURALS.member)).toBe('4 člani');
+    expect(formatCount(5, PLURALS.member)).toBe('5 članov');
+    expect(formatCount(11, PLURALS.member)).toBe('11 članov');
+    expect(formatCount(12, PLURALS.member)).toBe('12 članov');
+    expect(formatCount(21, PLURALS.member)).toBe('21 članov');
+    expect(formatCount(101, PLURALS.member)).toBe('101 član');
+    expect(formatCount(102, PLURALS.member)).toBe('102 člana');
+    expect(formatCount(103, PLURALS.member)).toBe('103 člani');
+    expect(formatCount(105, PLURALS.member)).toBe('105 članov');
+  });
+
+  it('handles groups, games, matches, and decimal points', () => {
+    expect(formatCount(1, PLURALS.group)).toBe('1 skupina');
+    expect(formatCount(2, PLURALS.group)).toBe('2 skupini');
+    expect(formatCount(3, PLURALS.group)).toBe('3 skupine');
+    expect(formatCount(5, PLURALS.group)).toBe('5 skupin');
+
+    expect(formatCount(1, PLURALS.game)).toBe('1 igra');
+    expect(formatCount(2, PLURALS.game)).toBe('2 igri');
+    expect(formatCount(4, PLURALS.game)).toBe('4 igre');
+    expect(formatCount(6, PLURALS.game)).toBe('6 iger');
+
+    expect(formatCount(1, PLURALS.match)).toBe('1 tekma');
+    expect(formatCount(2, PLURALS.match)).toBe('2 tekmi');
+    expect(formatCount(3, PLURALS.match)).toBe('3 tekme');
+    expect(formatCount(10, PLURALS.match)).toBe('10 tekem');
+
+    expect(formatCount(0.5, PLURALS.point)).toBe('0,5 točke');
+    expect(formatCount(1, PLURALS.point)).toBe('1 točka');
+    expect(formatCount(2, PLURALS.point)).toBe('2 točki');
+    expect(formatCount(5, PLURALS.point)).toBe('5 točk');
+    expect(pluralWord(3, PLURALS.spectator)).toBe('gledalci');
+  });
+
+  it('sorts Slovenian names with diacritics properly', () => {
+    const sorted = sortByNameSl(['Žan', 'Cene', 'Črt', 'Špela', 'Simon', 'Ana']);
+    expect(sorted).toEqual(['Ana', 'Cene', 'Črt', 'Simon', 'Špela', 'Žan']);
+  });
+});
+
+describe('Group splitting', () => {
+  it('splits evenly when divisible', () => {
+    const members = makeMembers(12);
+    const groups = splitIntoGroups(members, 4, 'extra', deterministicRng());
+    expect(groups).toHaveLength(3);
+    expect(groups.map((g) => g.memberIds.length)).toEqual([4, 4, 4]);
+    expect(groups.map((g) => g.name)).toEqual(['Skupina 1', 'Skupina 2', 'Skupina 3']);
+    const flat = groups.flatMap((g) => g.memberIds);
+    expect(new Set(flat).size).toBe(12);
+  });
+
+  it('creates an extra smaller group in "extra" leftover mode', () => {
+    const members = makeMembers(10);
+    const groups = splitIntoGroups(members, 4, 'extra', deterministicRng());
+    expect(groups).toHaveLength(3);
+    expect(groups.map((g) => g.memberIds.length)).toEqual([4, 4, 2]);
+    expect(new Set(groups.flatMap((g) => g.memberIds)).size).toBe(10);
+  });
+
+  it('distributes leftovers into existing groups in "distribute" mode', () => {
+    const members = makeMembers(10);
+    const groups = splitIntoGroups(members, 4, 'distribute', deterministicRng());
+    expect(groups).toHaveLength(2);
+    expect(groups.map((g) => g.memberIds.length)).toEqual([5, 5]);
+    expect(new Set(groups.flatMap((g) => g.memberIds)).size).toBe(10);
+  });
+
+  it('handles uneven distribution across 3 groups in "distribute" mode', () => {
+    const members = makeMembers(11);
+    const groups = splitIntoGroups(members, 3, 'distribute', deterministicRng());
+    expect(groups).toHaveLength(3);
+    expect(groups.map((g) => g.memberIds.length)).toEqual([4, 4, 3]);
+    expect(new Set(groups.flatMap((g) => g.memberIds)).size).toBe(11);
+  });
+
+  it('moves a member between groups cleanly', () => {
+    const groups = [
+      { id: 'g1', name: 'Skupina 1', memberIds: ['m1', 'm2'] },
+      { id: 'g2', name: 'Skupina 2', memberIds: ['m3'] },
+    ];
+    const updated = moveMemberToGroup(groups, 'm1', 'g2');
+    expect(updated[0].memberIds).toEqual(['m2']);
+    expect(updated[1].memberIds).toEqual(['m3', 'm1']);
+  });
+});
+
+describe('Round-robin match generation', () => {
+  it('generates n*(n-1)/2 unique pairs per game', () => {
+    for (const n of [0, 1, 2, 3, 4, 5, 8]) {
+      const groups = Array.from({ length: n }, (_, i) => ({ id: `g_${i}` }));
+      const pairs = generateRoundRobinPairs(groups);
+      expect(pairs).toHaveLength((n * (n - 1)) / 2);
+      expect(expectedMatchCount(n)).toBe((n * (n - 1)) / 2);
+      const uniqueKeys = new Set(pairs.map((p) => p.key));
+      expect(uniqueKeys.size).toBe(pairs.length);
+    }
+  });
+
+  it('produces symmetric canonical match keys', () => {
+    expect(matchKey('grp_a', 'grp_b')).toBe(matchKey('grp_b', 'grp_a'));
+  });
+});
+
+describe('Leaderboard ranking and tie detection', () => {
+  function baseState() {
+    const state = createInitialState();
+    state.locked = true;
+    state.groups = [
+      { id: 'g1', name: 'Skupina 1', memberIds: ['m1'] },
+      { id: 'g2', name: 'Skupina 2', memberIds: ['m2'] },
+      { id: 'g3', name: 'Skupina 3', memberIds: ['m3'] },
+    ];
+    state.games = [
+      { id: 'game1', name: 'Pikado' },
+      { id: 'game2', name: 'Šnops' },
+    ];
+    state.scoring = { ...DEFAULT_SCORING };
+    return state;
+  }
+
+  it('ranks groups by points and detects a clear winner', () => {
+    const state = baseState();
+    state.results = {
+      game1: {
+        [matchKey('g1', 'g2')]: 'g1',
+        [matchKey('g1', 'g3')]: 'g1',
+        [matchKey('g2', 'g3')]: 'draw',
+      },
+      game2: {
+        [matchKey('g1', 'g2')]: 'g1',
+        [matchKey('g1', 'g3')]: 'draw',
+        [matchKey('g2', 'g3')]: 'g2',
+      },
+    };
+
+    const summary = computeTournamentSummary(state);
+    expect(summary.allRegularMatchesPlayed).toBe(true);
+    expect(summary.totalPlayedMatches).toBe(6);
+    expect(summary.totalRegularMatches).toBe(6);
+    expect(summary.winnerId).toBe('g1');
+    expect(summary.needsTieBreaker).toBe(false);
+
+    expect(summary.rows.map((r) => [r.groupId, r.points, r.wins, r.draws, r.losses, r.rank])).toEqual([
+      ['g1', 3.5, 3, 1, 0, 1],
+      ['g2', 1.5, 1, 1, 2, 2],
+      ['g3', 1, 0, 2, 2, 3],
+    ]);
+    expect(summary.rows[0].perGame).toEqual({ game1: 2, game2: 1.5 });
+  });
+
+  it('detects a tie for first place and resolves via tie-breaker round', () => {
+    const state = baseState();
+    // g1 and g2 both finish with 2.5 points, g3 with 1 point
+    state.results = {
+      game1: {
+        [matchKey('g1', 'g2')]: 'g1',
+        [matchKey('g1', 'g3')]: 'g1',
+        [matchKey('g2', 'g3')]: 'g2',
+      },
+      game2: {
+        [matchKey('g1', 'g2')]: 'g2',
+        [matchKey('g1', 'g3')]: 'draw',
+        [matchKey('g2', 'g3')]: 'draw',
+      },
+    };
+
+    const tiedSummary = computeTournamentSummary(state);
+    expect(tiedSummary.allRegularMatchesPlayed).toBe(true);
+    expect(tiedSummary.winnerId).toBeNull();
+    expect(tiedSummary.needsTieBreaker).toBe(true);
+    expect(tiedSummary.nextTieBreakerGroupIds.sort()).toEqual(['g1', 'g2']);
+    expect(tiedSummary.rows[0].rank).toBe(1);
+    expect(tiedSummary.rows[1].rank).toBe(1);
+    expect(tiedSummary.rows[2].rank).toBe(3);
+
+    // Round 1 tie-breaker ends in a draw -> still needs another tie-breaker
+    state.tieBreakers = [
+      {
+        id: 'tb1',
+        gameId: 'game1',
+        groupIds: ['g1', 'g2'],
+        results: { [matchKey('g1', 'g2')]: 'draw' },
+      },
+    ];
+    const stillTied = computeTournamentSummary(state);
+    expect(stillTied.winnerId).toBeNull();
+    expect(stillTied.needsTieBreaker).toBe(true);
+    expect(stillTied.nextTieBreakerGroupIds.sort()).toEqual(['g1', 'g2']);
+
+    // Round 2 tie-breaker: g2 wins!
+    state.tieBreakers.push({
+      id: 'tb2',
+      gameId: 'game2',
+      groupIds: ['g1', 'g2'],
+      results: { [matchKey('g1', 'g2')]: 'g2' },
+    });
+    const resolved = computeTournamentSummary(state);
+    expect(resolved.winnerId).toBe('g2');
+    expect(resolved.wonViaTieBreaker).toBe(true);
+    expect(resolved.needsTieBreaker).toBe(false);
+    expect(resolved.rows[0].groupId).toBe('g2');
+    expect(resolved.rows[0].isWinner).toBe(true);
+  });
+
+  it('prefers unused games when picking a tie-breaker game and falls back when exhausted', () => {
+    const games = [
+      { id: 'game1', name: 'Pikado' },
+      { id: 'game2', name: 'Šnops' },
+    ];
+    const picked = pickTieBreakerGame(games, ['game1'], () => 0);
+    expect(picked.id).toBe('game2');
+
+    const fallback = pickTieBreakerGame(games, ['game1', 'game2'], () => 0);
+    expect(fallback.id).toBe('game1');
+  });
+});
