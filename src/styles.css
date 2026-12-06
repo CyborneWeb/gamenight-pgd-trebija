@@ -1979,6 +1979,14 @@ select {
   margin-bottom: 0.25rem;
 }
 
+.wake-lock-status {
+  margin: 0.55rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+  color: #86efac;
+  font-weight: 600;
+}
+
 .code-input {
   font-family: var(--mono);
   font-size: 1.4rem;

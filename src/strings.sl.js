@@ -269,6 +269,9 @@ export const STRINGS = {
     hostStatusError: 'Napaka pri vzpostavitvi deljenja v živo.',
     hostRetry: 'Poskusi znova',
     maxSpectatorsNote: (max) => `Največ ${max} hkratnih gledalcev.`,
+    wakeLockActive: 'Zaslon naprave ostaja buden (samodejni zaklep je preprečen).',
+    wakeLockUnsupported: 'Ta brskalnik ne podpira samodejnega ohranjanja budnega zaslona — po potrebi podaljšaj čas zaklepa zaslona v nastavitvah naprave.',
+    wakeLockPending: 'Tapni kamorkoli na zaslon, da se vklopi zaščita pred spanjem zaslona.',
 
     joinDialogTitle: 'Pridruži se kot gledalec',
     joinDescription: 'Vnesi 6-mestno kodo sobe, ki jo prikaže voditelj na svojem zaslonu.',
@@ -300,6 +303,12 @@ export const STRINGS = {
     animationsHeading: 'Animacije',
     animationsToggle: (enabled) => (enabled ? 'Animacije: vklopljene' : 'Animacije: izklopljene'),
     animationsReducedOsNote: 'V operacijskem sistemu je vklopljena nastavitev za zmanjšano gibanje.',
+    wakeLockHeading: 'Budnost zaslona (voditelj)',
+    wakeLockToggle: (enabled) =>
+      enabled ? 'Ohrani zaslon buden: vklopljeno' : 'Ohrani zaslon buden: izklopljeno',
+    wakeLockHint: 'Prepreči samodejno ugašanje zaslona na glavni napravi. Med deljenjem v živo je budnost zaslona vedno vklopljena.',
+    wakeLockActiveBadge: 'Aktivno',
+    wakeLockUnsupportedNote: 'Ta brskalnik ne podpira Screen Wake Lock API.',
     backupHeading: 'Varnostna kopija',
     exportJson: 'Izvozi JSON',
     importJson: 'Uvozi JSON',

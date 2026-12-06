@@ -50,6 +50,7 @@ export function ShareDialog({
   onClose,
   hostState,
   hostShare,
+  wakeLock,
   onToast,
 }) {
   const [copyingSnapshot, setCopyingSnapshot] = useState(false);
@@ -204,6 +205,15 @@ export function ShareDialog({
         <div className="share-note">
           <strong>{STRINGS.sharing.hostNoteTitle}</strong>
           <span>{STRINGS.sharing.hostNoteBody}</span>
+          {wakeLock && (
+            <p className="wake-lock-status">
+              {!wakeLock.supported
+                ? STRINGS.sharing.wakeLockUnsupported
+                : wakeLock.active
+                  ? STRINGS.sharing.wakeLockActive
+                  : STRINGS.sharing.wakeLockPending}
+            </p>
+          )}
         </div>
 
         <div className="modal-actions">

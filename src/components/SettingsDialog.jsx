@@ -10,6 +10,9 @@ export function SettingsDialog({
   animationsEnabled,
   osReducedMotion,
   onToggleAnimations,
+  keepAwakeEnabled,
+  wakeLock,
+  onToggleKeepAwake,
   onExportJson,
   onImportJson,
   onResetTournament,
@@ -108,6 +111,30 @@ export function SettingsDialog({
           {osReducedMotion && (
             <p className="subtle-hint">{STRINGS.settings.animationsReducedOsNote}</p>
           )}
+        </div>
+
+        <div className="settings-section">
+          <h4 className="settings-heading">{STRINGS.settings.wakeLockHeading}</h4>
+          <div className="settings-btn-row" style={{ alignItems: 'center' }}>
+            <button
+              type="button"
+              className={`btn ${keepAwakeEnabled ? 'btn-primary' : 'btn-secondary'}`}
+              disabled={!wakeLock?.supported}
+              onClick={onToggleKeepAwake}
+            >
+              {STRINGS.settings.wakeLockToggle(keepAwakeEnabled)}
+            </button>
+            {wakeLock?.active && (
+              <span className="mini-badge badge-done">
+                {STRINGS.settings.wakeLockActiveBadge}
+              </span>
+            )}
+          </div>
+          <p className="subtle-hint">
+            {wakeLock?.supported
+              ? STRINGS.settings.wakeLockHint
+              : STRINGS.settings.wakeLockUnsupportedNote}
+          </p>
         </div>
 
         <div className="settings-section">

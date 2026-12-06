@@ -24,6 +24,7 @@ import {
   usePrefersReducedMotion,
 } from './motion.js';
 import { useHost, useSpectator } from './hooks/useSharing.js';
+import { useWakeLock } from './hooks/useWakeLock.js';
 import { Header } from './components/Header.jsx';
 import { MembersStep } from './components/MembersStep.jsx';
 import { GamesStep } from './components/GamesStep.jsx';
@@ -39,6 +40,7 @@ import { Toast } from './components/ConfirmDialog.jsx';
 
 const STORAGE_KEY = 'pgd_trebija_gamenight_state_v1';
 const ANIM_PREF_KEY = 'pgd_trebija_gamenight_anim_v1';
+const WAKE_LOCK_PREF_KEY = 'pgd_trebija_gamenight_wakelock_v1';
 
 const STEP_ORDER = ['members', 'games', 'groups', 'tournament', 'results'];
 
@@ -65,6 +67,17 @@ function loadHostState() {
 function loadAnimPreference() {
   try {
     const raw = window.localStorage.getItem(ANIM_PREF_KEY);
+    if (raw === 'false') return false;
+    if (raw === 'true') return true;
+  } catch {
+    // ignore storage errors
+  }
+  return true;
+}
+
+function loadWakeLockPreference() {
+  try {
+    const raw = window.localStorage.getItem(WAKE_LOCK_PREF_KEY);
     if (raw === 'false') return false;
     if (raw === 'true') return true;
   } catch {
@@ -125,6 +138,7 @@ export function App() {
   const [toast, setToast] = useState(null);
 
   const [animationsEnabled, setAnimationsEnabled] = useState(loadAnimPreference);
+  const [keepAwakeEnabled, setKeepAwakeEnabled] = useState(loadWakeLockPreference);
   const osReducedMotion = usePrefersReducedMotion();
   const reducedMotion = osReducedMotion || !animationsEnabled;
 
@@ -234,9 +248,21 @@ export function App() {
     }
   }, [animationsEnabled]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(WAKE_LOCK_PREF_KEY, String(keepAwakeEnabled));
+    } catch {
+      // ignore storage errors
+    }
+  }, [keepAwakeEnabled]);
+
   // Live sharing hooks (lazy-loads PeerJS only when actively used)
   const hostShare = useHost(hostState);
   const spectator = useSpectator(route.mode === 'watch' ? route.code : null, route.mode === 'watch');
+
+  // Keep the main host device (and especially active peer-to-peer sharing host) awake
+  const shouldKeepAwake = route.mode === 'host' && (keepAwakeEnabled || hostShare.isActive);
+  const wakeLock = useWakeLock(shouldKeepAwake);
 
   // Auto-select glanceable tab on first snapshot received as live spectator
   useEffect(() => {
@@ -889,6 +915,7 @@ export function App() {
             onClose={() => setShareOpen(false)}
             hostState={hostState}
             hostShare={hostShare}
+            wakeLock={wakeLock}
             onToast={showToast}
           />
           <JoinSpectatorDialog
@@ -912,6 +939,9 @@ export function App() {
             animationsEnabled={animationsEnabled}
             osReducedMotion={osReducedMotion}
             onToggleAnimations={() => setAnimationsEnabled((v) => !v)}
+            keepAwakeEnabled={keepAwakeEnabled}
+            wakeLock={wakeLock}
+            onToggleKeepAwake={() => setKeepAwakeEnabled((v) => !v)}
             onExportJson={handleExportJson}
             onImportJson={handleImportJson}
             onResetTournament={handleResetTournament}

@@ -84,7 +84,7 @@ Ker aplikacija uporablja hash usmerjanje (`#/watch/<KODA>` in `#/snapshot/<PODAT
 
 ### Znane omejitve deljenja v živo
 
-- **Naprava voditelja mora ostati odprta v ospredju:** deljenje poteka neposredno med napravami (WebRTC prek PeerJS brez lastnega strežnika). Mobilni brskalniki pogosto prekinejo povezave v zavihkih v ozadju ali ob zaklenjenem zaslonu. Če voditelj osveži stran, aplikacija ponudi nadaljevanje deljenja z isto kodo.
+- **Naprava voditelja mora ostati odprta v ospredju:** deljenje poteka neposredno med napravami (WebRTC prek PeerJS brez lastnega strežnika). Aplikacija na napravi voditelja samodejno uporablja **Screen Wake Lock API**, ki prepreči samodejno ugašanje zaslona (podprto v sodobnih brskalnikih Chrome, Edge, Safari 16.4+ in Firefox 126+ prek HTTPS), vseeno pa mobilni brskalniki prekinejo povezave, če aplikacijo zapreš v ozadje ali ročno zakleneš zaslon. Če voditelj osveži stran, aplikacija ponudi nadaljevanje deljenja z isto kodo.
 - **Potrebna je internetna povezava:** vse naprave (voditelj in gledalci) potrebujejo dostop do interneta za vzpostavitev WebRTC povezave prek javnega signalnega strežnika PeerJS. Brez vklopa deljenja aplikacija deluje popolnoma brez povezave (offline).
 - **Omejitev števila gledalcev:** največ **30 hkratnih gledalcev** na eno sobo, da naprava voditelja ostane odzivna.
 - **Stroga mobilna omrežja ali požarni zidovi:** nekatera omrežja blokirajo neposredne povezave WebRTC. V takem primeru v pogovornem oknu **Deli** uporabi gumb **Kopiraj povezavo do posnetka**, ki trenutno stanje stisne neposredno v URL (`#/snapshot/...`) in deluje povsod brez povezave v živo.
