@@ -64,7 +64,7 @@ export const PLURALS = {
 
 export const STRINGS = {
   app: {
-    title: 'Gasilski večer iger',
+    title: 'Zaključek operative 2026',
     subtitle: 'PGD Trebija',
     logoAlt: 'Znak PGD Trebija',
     skipToContent: 'Preskoči na vsebino',
