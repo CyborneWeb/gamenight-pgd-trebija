@@ -15,6 +15,13 @@ import {
   parseRouteFromHash,
   validateSyncState,
 } from './logic/sharing.js';
+import {
+  AnimatedNumber,
+  MOTION_TIMINGS,
+  computeDealStagger,
+  useFlip,
+  usePrefersReducedMotion,
+} from './motion.js';
 import { useHost, useSpectator } from './hooks/useSharing.js';
 import { Header } from './components/Header.jsx';
 import { MembersStep } from './components/MembersStep.jsx';
@@ -22,6 +29,8 @@ import { GamesStep } from './components/GamesStep.jsx';
 import { GroupsStep } from './components/GroupsStep.jsx';
 import { TournamentStep } from './components/TournamentStep.jsx';
 import { ResultsStep } from './components/ResultsStep.jsx';
+import { TieBreakerReel } from './components/TieBreakerReel.jsx';
+import { WinnerCelebration } from './components/WinnerCelebration.jsx';
 import { SettingsDialog } from './components/SettingsDialog.jsx';
 import { ShareDialog, JoinSpectatorDialog } from './components/ShareDialog.jsx';
 import { Toast } from './components/ConfirmDialog.jsx';
@@ -30,6 +39,14 @@ const STORAGE_KEY = 'pgd_trebija_gamenight_state_v1';
 const ANIM_PREF_KEY = 'pgd_trebija_gamenight_anim_v1';
 
 const STEP_ORDER = ['members', 'games', 'groups', 'tournament', 'results'];
+
+const IDLE_SHUFFLE = {
+  stage: 'idle',
+  visibleSet: null,
+  dealtCount: 0,
+  total: 0,
+  completedGroupIds: null,
+};
 
 function loadHostState() {
   try {
@@ -75,6 +92,26 @@ function chooseBestSpectatorStep(state) {
   return 'members';
 }
 
+/**
+ * Build a card-dealing order (round-robin across groups) from already-computed groups.
+ */
+function buildDealSequence(groups) {
+  const sequence = [];
+  const maxLen = Math.max(0, ...groups.map((g) => g.memberIds.length));
+  for (let slot = 0; slot < maxLen; slot += 1) {
+    for (const group of groups) {
+      if (slot < group.memberIds.length) {
+        sequence.push({
+          memberId: group.memberIds[slot],
+          groupId: group.id,
+          isLastInGroup: slot === group.memberIds.length - 1,
+        });
+      }
+    }
+  }
+  return sequence;
+}
+
 export function App() {
   const [route, setRoute] = useState(() => parseRouteFromHash(window.location.hash));
   const [hostState, setHostState] = useState(loadHostState);
@@ -83,7 +120,20 @@ export function App() {
   const [shareOpen, setShareOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const [toast, setToast] = useState(null);
+
   const [animationsEnabled, setAnimationsEnabled] = useState(loadAnimPreference);
+  const osReducedMotion = usePrefersReducedMotion();
+  const reducedMotion = osReducedMotion || !animationsEnabled;
+
+  // Purely visual animation states (never synced, never block underlying state)
+  const [shuffleAnim, setShuffleAnim] = useState(IDLE_SHUFFLE);
+  const shuffleTimersRef = useRef([]);
+
+  const [activeSpinEvent, setActiveSpinEvent] = useState(null);
+  const lastSeenSpinRef = useRef(hostState.tieBreakerEvent?.roundId ?? null);
+
+  const [celebrationOpen, setCelebrationOpen] = useState(false);
+  const lastSeenWinnerRef = useRef(hostState.winnerEvent?.timestamp ?? null);
 
   // Snapshot view state (in-memory only)
   const [snapshotView, setSnapshotView] = useState({
@@ -95,16 +145,36 @@ export function App() {
 
   const spectatorInitializedStepRef = useRef(false);
 
+  const cancelShuffleAnimation = useCallback(() => {
+    for (const id of shuffleTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    shuffleTimersRef.current = [];
+    setShuffleAnim(IDLE_SHUFFLE);
+  }, []);
+
+  // Cancel any in-flight shuffle animation when leaving the groups tab or enabling reduced motion
+  useEffect(() => {
+    if (activeStep !== 'groups' || reducedMotion) {
+      cancelShuffleAnimation();
+    }
+  }, [activeStep, reducedMotion, cancelShuffleAnimation]);
+
+  useEffect(() => cancelShuffleAnimation, [cancelShuffleAnimation]);
+
   // Hash-based routing listener
   useEffect(() => {
     const onHashChange = () => {
       const next = parseRouteFromHash(window.location.hash);
       setRoute(next);
       spectatorInitializedStepRef.current = false;
+      setCelebrationOpen(false);
+      setActiveSpinEvent(null);
+      cancelShuffleAnimation();
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [cancelShuffleAnimation]);
 
   // Decode URL snapshot whenever entering #/snapshot/<data>
   useEffect(() => {
@@ -115,6 +185,8 @@ export function App() {
     decodeSnapshotFromHashData(route.data).then((decoded) => {
       if (cancelled) return;
       if (decoded.valid) {
+        lastSeenWinnerRef.current = decoded.state.winnerEvent?.timestamp ?? null;
+        lastSeenSpinRef.current = decoded.state.tieBreakerEvent?.roundId ?? null;
         setSnapshotView({
           loading: false,
           valid: true,
@@ -167,6 +239,8 @@ export function App() {
   useEffect(() => {
     if (route.mode === 'watch' && spectator.remoteState && !spectatorInitializedStepRef.current) {
       spectatorInitializedStepRef.current = true;
+      lastSeenWinnerRef.current = spectator.remoteState.winnerEvent?.timestamp ?? null;
+      lastSeenSpinRef.current = spectator.remoteState.tieBreakerEvent?.roundId ?? null;
       setActiveStep(chooseBestSpectatorStep(spectator.remoteState));
     }
   }, [route.mode, spectator.remoteState]);
@@ -183,6 +257,44 @@ export function App() {
     () => (activeState ? computeTournamentSummary(activeState) : null),
     [activeState]
   );
+
+  // Trigger cosmetic tie-breaker reel on both host and live spectators
+  useEffect(() => {
+    const evt = activeState?.tieBreakerEvent;
+    if (!evt || !evt.roundId) return;
+    if (evt.roundId === lastSeenSpinRef.current) return;
+    lastSeenSpinRef.current = evt.roundId;
+    if (!reducedMotion && route.mode !== 'snapshot') {
+      setActiveSpinEvent(evt);
+    }
+  }, [activeState?.tieBreakerEvent, reducedMotion, route.mode]);
+
+  // Trigger winner celebration overlay on both host and live spectators when winner is newly decided
+  useEffect(() => {
+    const evt = activeState?.winnerEvent;
+    if (!evt || !evt.timestamp) return;
+    if (evt.timestamp === lastSeenWinnerRef.current) return;
+    lastSeenWinnerRef.current = evt.timestamp;
+    if (route.mode !== 'snapshot') {
+      setCelebrationOpen(true);
+    }
+  }, [activeState?.winnerEvent, route.mode]);
+
+  // FLIP animation keys & element registrars
+  const leaderboardOrderKey = useMemo(
+    () => (summary ? summary.rows.map((r) => r.groupId).join('|') : ''),
+    [summary]
+  );
+  const registerLeaderboardRowEl = useFlip(leaderboardOrderKey, !reducedMotion);
+
+  const groupLayoutKey = useMemo(() => {
+    if (!activeState) return '';
+    const structure = activeState.groups
+      .map((g) => `${g.id}:${g.memberIds.join(',')}`)
+      .join('|');
+    return `${structure}#${shuffleAnim.stage}#${shuffleAnim.dealtCount}`;
+  }, [activeState, shuffleAnim.stage, shuffleAnim.dealtCount]);
+  const registerGroupChipEl = useFlip(groupLayoutKey, !reducedMotion);
 
   const canAccessGroups = Boolean(activeState && activeState.members.length >= 2);
   const canAccessTournament = Boolean(
@@ -209,6 +321,64 @@ export function App() {
     window.location.hash = '#/';
     setActiveStep('members');
   }
+
+  // Multi-stage group shuffle visual showpiece (runs strictly on top of already-computed groups)
+  const playShuffleShowpiece = useCallback(
+    (nextGroups) => {
+      cancelShuffleAnimation();
+      if (reducedMotion || nextGroups.length === 0) return;
+
+      const sequence = buildDealSequence(nextGroups);
+      if (sequence.length === 0) return;
+
+      const stagger = computeDealStagger(sequence.length);
+
+      // Stage 1: Pop all members into central swirling pool
+      setShuffleAnim({
+        stage: 'pool',
+        visibleSet: new Set(),
+        dealtCount: 0,
+        total: sequence.length,
+        completedGroupIds: new Set(),
+      });
+
+      const timers = [];
+
+      // Stage 2: Deal cards one by one into group cards (FLIP animates pool -> card)
+      const dealStartTimer = window.setTimeout(() => {
+        const revealed = new Set();
+        const completed = new Set();
+
+        sequence.forEach((step, idx) => {
+          const t = window.setTimeout(() => {
+            revealed.add(step.memberId);
+            if (step.isLastInGroup) {
+              completed.add(step.groupId);
+            }
+            setShuffleAnim({
+              stage: 'dealing',
+              visibleSet: new Set(revealed),
+              dealtCount: idx + 1,
+              total: sequence.length,
+              completedGroupIds: new Set(completed),
+            });
+          }, idx * stagger);
+          timers.push(t);
+        });
+
+        // Stage 3: Settle back to idle cleanly after final group highlight
+        const endTimer = window.setTimeout(() => {
+          setShuffleAnim(IDLE_SHUFFLE);
+          shuffleTimersRef.current = [];
+        }, sequence.length * stagger + MOTION_TIMINGS.groupCompleteHighlightMs);
+        timers.push(endTimer);
+      }, MOTION_TIMINGS.shufflePoolDurationMs);
+
+      timers.push(dealStartTimer);
+      shuffleTimersRef.current = timers;
+    },
+    [cancelShuffleAnimation, reducedMotion]
+  );
 
   // Members handlers (host only)
   function handleAddMember(name) {
@@ -273,20 +443,20 @@ export function App() {
   // Groups handlers (host only)
   function handleGenerateGroups() {
     if (readOnly) return;
-    setHostState((prev) => {
-      const nextGroups = splitIntoGroups(
-        prev.members,
-        prev.groupSize,
-        prev.leftoverMode,
-        Math.random,
-        STRINGS.groups.defaultGroupName
-      );
-      return {
-        ...prev,
-        groups: nextGroups,
-        shuffleId: (prev.shuffleId || 0) + 1,
-      };
-    });
+    // Compute groups purely first, update state immediately, then layer visual dealing animation
+    const nextGroups = splitIntoGroups(
+      hostState.members,
+      hostState.groupSize,
+      hostState.leftoverMode,
+      Math.random,
+      STRINGS.groups.defaultGroupName
+    );
+    setHostState((prev) => ({
+      ...prev,
+      groups: nextGroups,
+      shuffleId: (prev.shuffleId || 0) + 1,
+    }));
+    playShuffleShowpiece(nextGroups);
   }
 
   function handleRenameGroup(groupId, name) {
@@ -299,6 +469,7 @@ export function App() {
 
   function handleMoveMember(memberId, targetGroupId) {
     if (readOnly) return;
+    cancelShuffleAnimation();
     setHostState((prev) => ({
       ...prev,
       groups: moveMemberToGroup(prev.groups, memberId, targetGroupId),
@@ -307,6 +478,7 @@ export function App() {
 
   function handleLockGroups() {
     if (readOnly) return;
+    cancelShuffleAnimation();
     setHostState((prev) => ({
       ...prev,
       locked: true,
@@ -426,6 +598,9 @@ export function App() {
         showToast(STRINGS.settings.importError, 'error');
         return;
       }
+      cancelShuffleAnimation();
+      lastSeenWinnerRef.current = validated.state.winnerEvent?.timestamp ?? null;
+      lastSeenSpinRef.current = validated.state.tieBreakerEvent?.roundId ?? null;
       setHostState(validated.state);
       showToast(STRINGS.settings.importSuccess, 'success');
     } catch {
@@ -435,6 +610,9 @@ export function App() {
 
   function handleResetTournament() {
     if (readOnly) return;
+    cancelShuffleAnimation();
+    setCelebrationOpen(false);
+    setActiveSpinEvent(null);
     setHostState((prev) => ({
       ...prev,
       groups: [],
@@ -449,14 +627,29 @@ export function App() {
 
   function handleResetAll() {
     if (readOnly) return;
+    cancelShuffleAnimation();
+    setCelebrationOpen(false);
+    setActiveSpinEvent(null);
     setHostState(createInitialState());
     setActiveStep('members');
   }
 
+  // Winner details for celebration overlay
+  const winnerInfo = useMemo(() => {
+    if (!activeState || !summary || !summary.winnerId) return null;
+    const group = activeState.groups.find((g) => g.id === summary.winnerId);
+    if (!group) return null;
+    const membersById = new Map(activeState.members.map((m) => [m.id, m]));
+    return {
+      name: group.name,
+      members: group.memberIds.map((id) => membersById.get(id)).filter(Boolean),
+    };
+  }, [activeState, summary]);
+
   return (
     <div
       className={`app-shell ${readOnly ? 'spectator-mode' : ''}`}
-      data-reduced-motion={!animationsEnabled ? 'true' : 'false'}
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
     >
       <Header
         mode={route.mode}
@@ -476,11 +669,11 @@ export function App() {
         resumeCode={hostShare.resumeCode}
         onResumeSharing={() => hostShare.startSharing(hostShare.resumeCode)}
         onDismissResume={hostShare.dismissResume}
-        reducedMotion={!animationsEnabled}
+        reducedMotion={reducedMotion}
       />
 
       {activeState && (
-        <nav className="stepper-nav no-print" aria-label="Koraki">
+        <nav className="stepper-nav no-print" aria-label={STRINGS.steps.navLabel}>
           <div className="stepper-inner" role="tablist">
             {STEP_ORDER.map((step, idx) => {
               const disabled = isStepDisabled(step);
@@ -612,6 +805,13 @@ export function App() {
                 onLockGroups={handleLockGroups}
                 onUnlockGroups={handleUnlockGroups}
                 onGoToTournament={() => setActiveStep('tournament')}
+                shuffleStage={shuffleAnim.stage}
+                dealtCount={shuffleAnim.dealtCount}
+                totalToDeal={shuffleAnim.total}
+                visibleMemberSet={shuffleAnim.visibleSet}
+                completedGroupIds={shuffleAnim.completedGroupIds}
+                onSkipShuffle={cancelShuffleAnimation}
+                registerFlipEl={registerGroupChipEl}
               />
             )}
 
@@ -625,7 +825,9 @@ export function App() {
                 summary={summary}
                 onSetMatchResult={handleSetMatchResult}
                 onGoToResults={() => setActiveStep('results')}
-                reducedMotion={!animationsEnabled}
+                registerLeaderboardRowEl={registerLeaderboardRowEl}
+                AnimatedNumber={AnimatedNumber}
+                reducedMotion={reducedMotion}
               />
             )}
 
@@ -639,13 +841,26 @@ export function App() {
                 readOnly={readOnly}
                 onStartTieBreaker={handleStartTieBreaker}
                 onSetTieBreakerResult={handleSetTieBreakerResult}
-                onOpenCelebration={() => {}}
-                reducedMotion={!animationsEnabled}
+                onOpenCelebration={() => setCelebrationOpen(true)}
+                TieBreakerReelComponent={TieBreakerReel}
+                activeSpinEvent={activeSpinEvent}
+                onSpinComplete={() => setActiveSpinEvent(null)}
+                registerLeaderboardRowEl={registerLeaderboardRowEl}
+                AnimatedNumber={AnimatedNumber}
+                reducedMotion={reducedMotion}
               />
             )}
           </div>
         )}
       </main>
+
+      <WinnerCelebration
+        open={celebrationOpen && Boolean(winnerInfo)}
+        winnerName={winnerInfo?.name}
+        winnerMembers={winnerInfo?.members}
+        reducedMotion={reducedMotion}
+        onClose={() => setCelebrationOpen(false)}
+      />
 
       {!readOnly && (
         <>
@@ -667,7 +882,7 @@ export function App() {
             scoring={hostState.scoring}
             onUpdateScoring={(scoring) => setHostState((p) => ({ ...p, scoring }))}
             animationsEnabled={animationsEnabled}
-            osReducedMotion={false}
+            osReducedMotion={osReducedMotion}
             onToggleAnimations={() => setAnimationsEnabled((v) => !v)}
             onExportJson={handleExportJson}
             onImportJson={handleImportJson}

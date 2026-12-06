@@ -12,6 +12,7 @@ export function MatchGrid({
   readOnly,
   onSetResult,
   recentKey = null,
+  recentAction = null, // 'set' | 'clear' | null
 }) {
   const [pickerMatch, setPickerMatch] = useState(null); // { aGroup, bGroup, key, current }
 
@@ -100,7 +101,11 @@ export function MatchGrid({
                       <button
                         type="button"
                         className={`matrix-cell-btn ${stateClass} ${
-                          isJustUpdated ? 'cell-pop' : ''
+                          isJustUpdated
+                            ? recentAction === 'clear'
+                              ? 'cell-clear'
+                              : 'cell-pop'
+                            : ''
                         }`}
                         disabled={readOnly}
                         title={tooltip}
@@ -396,8 +401,16 @@ export function TournamentStep({
                         recentKey={
                           lastUpdatedCell?.gameId === game.id ? lastUpdatedCell.key : null
                         }
+                        recentAction={
+                          lastUpdatedCell?.gameId === game.id ? lastUpdatedCell.action : null
+                        }
                         onSetResult={(key, val) => {
-                          setLastUpdatedCell({ gameId: game.id, key, seq: Date.now() });
+                          setLastUpdatedCell({
+                            gameId: game.id,
+                            key,
+                            action: val === null ? 'clear' : 'set',
+                            seq: Date.now(),
+                          });
                           onSetMatchResult(game.id, key, val);
                         }}
                       />

@@ -70,6 +70,7 @@ export const STRINGS = {
   },
 
   steps: {
+    navLabel: 'Koraki turnirja',
     members: 'Člani',
     games: 'Igre',
     groups: 'Skupine',
