@@ -2,6 +2,61 @@ import React, { useState } from 'react';
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
 import { normalizeName, nameKey } from '../logic/tournament.js';
 
+const PRESET_MEMBERS = [
+  'ADRIJANA PREMRU',
+  'ALJAŽ LAMPREHT',
+  'ALJAŽ ŽNIDARČIČ',
+  'ANA URH',
+  'ANDRAŽ BOGATAJ',
+  'ANDREJ JEREB',
+  'BLAŽ KOSMAČ',
+  'BLAŽ STRŽINAR',
+  'BOJAN BOGATAJ',
+  'BORUT DEMŠAR',
+  'DAVID URH',
+  'DEJAN BOGATAJ',
+  'DOMEN ŽUN',
+  'GREGA OBLAK',
+  'HERMAN OBLAK',
+  'JAKA ERŽEN',
+  'JAN URH',
+  'JANJA ŠTUCIN',
+  'JOŠT KOKALJ',
+  'JOŠT LOGAR',
+  'JOŽE KNIFIC',
+  'JURE MEGLIČ',
+  'JURE UŠENIČNIK',
+  'KLEMEN PETERNELJ',
+  'LUKA BOGATAJ',
+  'MARUŠA MLINAR URH',
+  'MATIC ŠTUCIN',
+  'MIHA ERŽEN',
+  'MOHOR BAJT',
+  'MOJCA TRČEK',
+  'NEŽA URH',
+  'PETER KNIFIC',
+  'PETER ŠTURM',
+  'PRIMOŽ ŠTURM',
+  'ROMAN KOKALJ',
+  'SIMON RIHTARSIC',
+  'TADEJ PREMRU',
+  'TADEJA KLEMENČIČ',
+  'TOMAŽ BOGATAJ',
+  'TOMAŽ JEREB',
+  'TOMAŽ KOKELJ',
+  'TOMAŽ MUR',
+  'URBAN KOKALJ',
+  'VANČ JEREB',
+  'ZORAN TAVČAR',
+];
+
+function searchKey(value) {
+  return value
+    .toLocaleLowerCase('sl')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '');
+}
+
 export function MembersStep({
   members,
   groupsCount = 0,
@@ -15,6 +70,7 @@ export function MembersStep({
   onNext,
 }) {
   const [input, setInput] = useState('');
+  const [memberSearch, setMemberSearch] = useState('');
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editValue, setEditValue] = useState('');
@@ -22,6 +78,10 @@ export function MembersStep({
   const [removingIds, setRemovingIds] = useState(() => new Set());
 
   const canEdit = !readOnly && !locked;
+  const selectedMembers = new Map(members.map((member) => [nameKey(member.name), member]));
+  const filteredPresetMembers = PRESET_MEMBERS.filter((name) =>
+    searchKey(name).includes(searchKey(memberSearch.trim()))
+  );
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -132,6 +192,51 @@ export function MembersStep({
         </form>
       )}
       {error && <p className="field-error">{error}</p>}
+
+      {canEdit && (
+        <fieldset className="member-picker">
+          <legend className="field-label">{STRINGS.members.presetLegend}</legend>
+          <label className="sr-only" htmlFor="member-search-input">
+            {STRINGS.members.searchLabel}
+          </label>
+          <input
+            id="member-search-input"
+            type="search"
+            className="text-input member-search"
+            placeholder={STRINGS.members.searchPlaceholder}
+            value={memberSearch}
+            onChange={(e) => setMemberSearch(e.target.value)}
+            autoComplete="off"
+          />
+          {filteredPresetMembers.length > 0 ? (
+            <ul className="member-picker-options">
+              {filteredPresetMembers.map((name) => {
+                const member = selectedMembers.get(nameKey(name));
+                return (
+                  <li key={name}>
+                    <label className={`member-picker-option ${member ? 'is-selected' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(member)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            onAddMember(name);
+                          } else if (member) {
+                            handleRemove(member.id);
+                          }
+                        }}
+                      />
+                      <span>{name}</span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="subtle-hint">{STRINGS.members.noSearchResults}</p>
+          )}
+        </fieldset>
+      )}
 
       {members.length === 0 ? (
         <p className="empty-state">{STRINGS.members.emptyState}</p>
