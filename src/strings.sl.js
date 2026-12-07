@@ -98,6 +98,9 @@ export const STRINGS = {
     dismissResumeBtn: 'Opusti',
     switchToLight: 'Preklopi na svetlo temo',
     switchToDark: 'Preklopi na temno temo',
+    enterFullscreen: 'Celozaslonski način',
+    exitFullscreen: 'Zapusti celozaslonski način',
+    fullscreenIosHint: 'Za pravi celozaslonski način na iOS uporabi »Dodaj na začetni zaslon«.',
   },
 
   members: {

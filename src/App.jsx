@@ -25,6 +25,7 @@ import {
 } from './motion.js';
 import { useHost, useSpectator } from './hooks/useSharing.js';
 import { useWakeLock } from './hooks/useWakeLock.js';
+import { useFullscreen } from './hooks/useFullscreen.js';
 import { Header } from './components/Header.jsx';
 import { MembersStep } from './components/MembersStep.jsx';
 import { GamesStep } from './components/GamesStep.jsx';
@@ -288,6 +289,15 @@ export function App() {
   // Keep the main host device (and especially active peer-to-peer sharing host) awake
   const shouldKeepAwake = route.mode === 'host' && (keepAwakeEnabled || hostShare.isActive);
   const wakeLock = useWakeLock(shouldKeepAwake);
+
+  // Fullscreen display support (desktop, Android mobile/tablet, iPadOS + iOS fallback)
+  const fullscreen = useFullscreen();
+  const handleToggleFullscreen = useCallback(async () => {
+    const result = await fullscreen.toggleFullscreen();
+    if (result === 'fallback' && !fullscreen.isStandalone) {
+      showToast(STRINGS.header.fullscreenIosHint, 'info');
+    }
+  }, [fullscreen, showToast]);
 
   // Auto-select glanceable tab on first snapshot received as live spectator
   useEffect(() => {
@@ -738,6 +748,8 @@ export function App() {
         onDismissResume={hostShare.dismissResume}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        isFullscreen={fullscreen.isFullscreen}
+        onToggleFullscreen={handleToggleFullscreen}
         reducedMotion={reducedMotion}
       />
 
