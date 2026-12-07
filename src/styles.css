@@ -725,6 +725,59 @@ select {
   margin-bottom: 0.35rem;
 }
 
+.member-picker {
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--subtle-bg);
+}
+
+.member-picker .field-label {
+  padding: 0 0.25rem;
+}
+
+.member-search {
+  width: 100%;
+  margin-bottom: 0.6rem;
+}
+
+.member-picker-options {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 0.4rem;
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.member-picker-option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  cursor: pointer;
+}
+
+.member-picker-option.is-selected {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.member-picker-option input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  accent-color: var(--win);
+}
+
 .field-error {
   margin: 0.25rem 0 0.75rem;
   color: var(--danger-text);

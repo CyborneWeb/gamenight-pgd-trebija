@@ -103,6 +103,10 @@ export const STRINGS = {
   members: {
     title: 'Člani',
     description: 'Dodaj vse udeležence večera. Imena morajo biti edinstvena.',
+    presetLegend: 'Izberi člane s seznama',
+    searchLabel: 'Išči člane',
+    searchPlaceholder: 'Išči po imenu …',
+    noSearchResults: 'Ni najdenih članov.',
     inputLabel: 'Ime člana',
     inputPlaceholder: 'Npr. Janez Novak',
     addButton: 'Dodaj člana',
