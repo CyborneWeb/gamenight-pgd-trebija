@@ -108,7 +108,7 @@ export const STRINGS = {
     searchPlaceholder: 'Išči po imenu …',
     noSearchResults: 'Ni najdenih članov.',
     inputLabel: 'Ime člana',
-    inputPlaceholder: 'Npr. Janez Novak',
+    inputPlaceholder: 'Ime & Priimek člana',
     addButton: 'Dodaj člana',
     editButton: 'Uredi',
     saveButton: 'Shrani',
@@ -124,9 +124,9 @@ export const STRINGS = {
 
   games: {
     title: 'Igre',
-    description: 'Dodaj igre, ki se bodo igrale na turnirju. Več iger lahko poteka hkrati na različnih mizah.',
+    description: 'Dodaj igre, ki se bodo igrale na turnirju. Več iger lahko poteka hkrati na različnih lokacijah',
     inputLabel: 'Ime igre',
-    inputPlaceholder: 'Npr. Pikado, Šnops, Namizni nogomet …',
+    inputPlaceholder: 'Npr. Cornhole (Štrbunk), Pikado, Kegljanje...',
     addButton: 'Dodaj igro',
     removeButton: 'Odstrani',
     emptyState: 'Še ni dodanih iger. Dodaj vsaj eno igro za večer.',
