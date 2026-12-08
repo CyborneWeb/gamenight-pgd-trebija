@@ -1079,23 +1079,23 @@ export function WinnerCelebration({
                         <div className="podium-team-card podium-team-card-placeholder" aria-hidden="true" />
                       )}
 
-                      <m.div
-                        className="podium-pillar"
-                        initial={false}
-                        animate={
-                          isRevealed
-                            ? { scaleY: 1, opacity: 1 }
-                            : showSuspenseMystery
-                              ? { scaleY: 0.42, opacity: 0.78 }
-                              : { scaleY: 0.14, opacity: 0.28 }
-                        }
-                        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                      >
-                        <span className="podium-rank-num">{entry.rank}.</span>
-                        <span className="podium-rank-sub">
-                          {STRINGS.celebration.placeLabel(entry.rank)}
-                        </span>
-                      </m.div>
+                      <div className="podium-pillar-slot">
+                        <m.div
+                          className="podium-pillar"
+                          initial={false}
+                          animate={
+                            isRevealed
+                              ? { y: '0%', opacity: 1 }
+                              : { y: '100%', opacity: 0 }
+                          }
+                          transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
+                        >
+                          <span className="podium-rank-num">{entry.rank}.</span>
+                          <span className="podium-rank-sub">
+                            {STRINGS.celebration.placeLabel(entry.rank)}
+                          </span>
+                        </m.div>
+                      </div>
                     </div>
                   );
                 })}

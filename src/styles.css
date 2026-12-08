@@ -3260,7 +3260,13 @@ body.is-dragging-member {
   color: #fde68a;
 }
 
-/* Rising Podium Pillars (animated via Motion GPU ease-out, zero overshoot overlap) */
+/* Rising Podium Pillars (hidden until revealed, slide up cleanly without squishing text) */
+.podium-pillar-slot {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 16px 16px 6px 6px;
+}
+
 .podium-pillar {
   position: relative;
   z-index: 1;
@@ -3274,7 +3280,6 @@ body.is-dragging-member {
   padding: 0.6rem 0.35rem;
   border: 2px solid rgba(255, 255, 255, 0.14);
   border-bottom: 0;
-  transform-origin: bottom center;
   will-change: transform, opacity;
 }
 
@@ -3298,12 +3303,11 @@ body.is-dragging-member {
 
 .podium-column.podium-tier-gold.is-revealed .podium-pillar {
   box-shadow:
-    0 0 32px rgba(251, 191, 36, 0.4),
     inset 0 2px 14px rgba(255, 255, 255, 0.32);
 }
 
-.podium-column.is-suspense-mystery .podium-pillar {
-  box-shadow: 0 0 24px rgba(212, 243, 28, 0.3);
+.podium-column.podium-tier-gold.is-revealed .podium-pillar-slot {
+  box-shadow: 0 0 32px rgba(251, 191, 36, 0.4);
 }
 
 .podium-rank-num {
