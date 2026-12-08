@@ -287,6 +287,10 @@ select {
   gap: 0.5rem;
 }
 
+.mobile-menu-toggle {
+  display: none;
+}
+
 .theme-toggle-btn,
 .fullscreen-toggle-btn {
   min-width: 36px;
@@ -297,6 +301,82 @@ select {
   background: var(--red-soft);
   border-color: rgba(239, 68, 68, 0.55);
   color: var(--red-soft-text);
+}
+
+@media (max-width: 639px) {
+  .header-inner {
+    align-items: center;
+  }
+
+  .brand {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .brand-text {
+    min-width: 0;
+  }
+
+  .brand-title {
+    font-size: clamp(0.9rem, 4vw, 1.15rem);
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-menu-toggle {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-elevated);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .mobile-menu-toggle:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  .header-actions {
+    display: none;
+    flex: 0 0 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+    width: 100%;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .header-actions.is-mobile-open {
+    display: flex;
+  }
+
+  .header-actions > button,
+  .header-actions > .live-pill,
+  .header-actions > .readonly-badge,
+  .header-actions > .conn-badge {
+    width: 100%;
+    min-height: 44px;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .header-actions > .readonly-badge,
+  .header-actions > .conn-badge {
+    display: flex;
+    align-items: center;
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.75rem;
+  }
 }
 
 /* Fullscreen & safe-area display (desktop, mobile & tablet) */

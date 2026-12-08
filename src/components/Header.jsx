@@ -58,6 +58,10 @@ export function Header({
   const isReadOnly = mode !== 'host';
   const { isInstalled, isIos, requestInstall } = usePwaInstall();
   const [showInstallHelp, setShowInstallHelp] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuLabel = mobileMenuOpen
+    ? STRINGS.header.closeMenu
+    : STRINGS.header.openMenu;
   const themeLabel =
     theme === 'dark' ? STRINGS.header.switchToLight : STRINGS.header.switchToDark;
   const fullscreenLabel = isFullscreen
@@ -87,7 +91,40 @@ export function Header({
           </div>
         </div>
 
-        <div className="header-actions">
+        <button
+          type="button"
+          className="mobile-menu-toggle"
+          aria-expanded={mobileMenuOpen}
+          aria-controls="header-actions"
+          aria-label={mobileMenuLabel}
+          onClick={() => setMobileMenuOpen((open) => !open)}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            {mobileMenuOpen ? (
+              <path d="m6 6 12 12M18 6 6 18" />
+            ) : (
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            )}
+          </svg>
+          <span>{mobileMenuLabel}</span>
+        </button>
+
+        <div
+          id="header-actions"
+          className={`header-actions ${mobileMenuOpen ? 'is-mobile-open' : ''}`}
+          onClick={(event) => {
+            if (event.target.closest('button')) setMobileMenuOpen(false);
+          }}
+        >
           {!isInstalled && (
             <button
               type="button"

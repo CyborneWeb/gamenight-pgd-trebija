@@ -87,6 +87,8 @@ export const STRINGS = {
 
   header: {
     share: 'Deli',
+    openMenu: 'Meni',
+    closeMenu: 'Zapri',
     installApp: 'Namesti aplikacijo',
     installDialogTitle: 'Namestitev aplikacije',
     installIosInstructions: 'V Safariju tapni »Deli« in izberi »Dodaj na začetni zaslon«.',
