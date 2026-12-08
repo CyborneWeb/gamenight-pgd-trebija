@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, animate, m, useMotionValue, useTransform } from 'motion/react';
+import { AnimatePresence, animate, m, useMotionValue } from 'motion/react';
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
 import { StationLogo, FlameIcon } from './Header.jsx';
 
@@ -19,9 +19,8 @@ const GOLD_BURST = ['#fbbf24', '#fef08a', '#f97316', '#ef4444', '#d9f520', '#38b
 const HOSE_START_X = 64;
 const HOSE_IDLE_X = 84;
 const HOSE_FINAL_X = 890;
-const HOSE_MAX_LEN = HOSE_FINAL_X - HOSE_START_X;
-const HOSE_TRACK_Y = 58;
-const HOSE_MAX_RADIUS = 34;
+const HOSE_TRACK_Y = 68;
+const HOSE_MAX_RADIUS = 30;
 
 function getStationPositions(count) {
   if (count === 1) return [0.5];
@@ -141,16 +140,43 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
   isFinale,
   reducedMotion,
 }) {
-  // Derived MotionValues updated directly in the SVG DOM with ZERO React re-renders
-  const hoseWidth = useTransform(hoseX, (x) => Math.max(0, x - HOSE_START_X));
-  const hoseSheenWidth = useTransform(hoseX, (x) => Math.max(0, x - HOSE_START_X - 8));
-  const coilTransform = useTransform(hoseX, (x) => {
-    const t = Math.max(0, Math.min(1, (x - HOSE_IDLE_X) / (HOSE_FINAL_X - HOSE_IDLE_X)));
-    const scale = 1 - t * 0.56;
-    const rot = t * 1080;
-    const y = HOSE_TRACK_Y + 11 - HOSE_MAX_RADIUS * scale;
-    return `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)})`;
-  });
+  const coilGroupRef = useRef(null);
+  const hoseBodyRef = useRef(null);
+  const hoseWeaveRef = useRef(null);
+  const hoseSheenRef = useRef(null);
+  const hoseGlowRef = useRef(null);
+  const hoseSurgeRef = useRef(null);
+
+  // Sync SVG geometry & coil transform directly from hoseX MotionValue (0 React re-renders, 100% browser-safe)
+  useEffect(() => {
+    const applyHoseX = (x) => {
+      const clampedX = Math.max(HOSE_START_X, Math.min(HOSE_FINAL_X, x));
+      const width = Math.max(0, clampedX - HOSE_START_X);
+      const sheenWidth = Math.max(0, width - 8);
+      const wStr = width.toFixed(1);
+      const swStr = sheenWidth.toFixed(1);
+
+      if (hoseBodyRef.current) hoseBodyRef.current.setAttribute('width', wStr);
+      if (hoseWeaveRef.current) hoseWeaveRef.current.setAttribute('width', wStr);
+      if (hoseSheenRef.current) hoseSheenRef.current.setAttribute('width', swStr);
+      if (hoseGlowRef.current) hoseGlowRef.current.setAttribute('width', wStr);
+      if (hoseSurgeRef.current) hoseSurgeRef.current.setAttribute('width', wStr);
+
+      if (coilGroupRef.current) {
+        const t = Math.max(0, Math.min(1, (clampedX - HOSE_IDLE_X) / (HOSE_FINAL_X - HOSE_IDLE_X)));
+        const scale = 1 - t * 0.5;
+        const rot = t * 1080;
+        const y = HOSE_TRACK_Y + 11 - HOSE_MAX_RADIUS * scale;
+        coilGroupRef.current.setAttribute(
+          'transform',
+          `translate(${clampedX.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)})`
+        );
+      }
+    };
+
+    applyHoseX(hoseX.get());
+    return hoseX.on('change', applyHoseX);
+  }, [hoseX, isSuspense, isFinale]);
 
   return (
     <div
@@ -161,7 +187,7 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
     >
       <svg
         className="hose-track-svg"
-        viewBox="0 0 1000 104"
+        viewBox="0 0 1000 112"
         preserveAspectRatio="xMidYMid meet"
       >
         <defs>
@@ -225,46 +251,51 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
         {/* Unrolled neon yellow-green woven fire hose */}
         <g>
           {(isSuspense || isFinale) && (
-            <m.rect
+            <rect
+              ref={hoseGlowRef}
               x={HOSE_START_X}
               y={HOSE_TRACK_Y - 15}
-              width={hoseWidth}
+              width="0"
               height="30"
               rx="9"
               fill={isFinale ? 'rgba(251, 191, 36, 0.22)' : 'rgba(212, 243, 28, 0.24)'}
             />
           )}
-          <m.rect
+          <rect
+            ref={hoseBodyRef}
             x={HOSE_START_X}
             y={HOSE_TRACK_Y - 11}
-            width={hoseWidth}
+            width="0"
             height="22"
             rx="6"
             fill="url(#hose-neon-grad)"
             stroke="#5c7605"
             strokeWidth="1.5"
           />
-          <m.rect
+          <rect
+            ref={hoseWeaveRef}
             x={HOSE_START_X}
             y={HOSE_TRACK_Y - 11}
-            width={hoseWidth}
+            width="0"
             height="22"
             rx="6"
             fill="url(#hose-weave-pattern)"
           />
-          <m.rect
+          <rect
+            ref={hoseSheenRef}
             x={HOSE_START_X + 4}
             y={HOSE_TRACK_Y - 8}
-            width={hoseSheenWidth}
+            width="0"
             height="4"
             rx="2"
             fill="rgba(255,255,255,0.34)"
           />
           {isSuspense && !reducedMotion && (
             <m.rect
+              ref={hoseSurgeRef}
               x={HOSE_START_X}
               y={HOSE_TRACK_Y - 10}
-              width={hoseWidth}
+              width="0"
               height="20"
               rx="6"
               fill="url(#hose-surge-grad)"
@@ -292,7 +323,7 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
                 x1="0"
                 y1="-14"
                 x2="0"
-                y2="-46"
+                y2="-50"
                 stroke={isUnlocked ? ringColor : 'rgba(255,255,255,0.16)'}
                 strokeWidth={isUnlocked ? '4' : '2'}
                 strokeDasharray={isUnlocked ? undefined : '4 5'}
@@ -333,9 +364,12 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
           );
         })}
 
-        {/* Rolling hose coil OR finale fire nozzle */}
+        {/* Rolling hose coil (positioned directly at leading tip of hose) OR finale fire nozzle */}
         {!isFinale ? (
-          <m.g transform={coilTransform}>
+          <g
+            ref={coilGroupRef}
+            transform={`translate(${HOSE_IDLE_X} ${HOSE_TRACK_Y + 11 - HOSE_MAX_RADIUS})`}
+          >
             <circle
               cx="0"
               cy="0"
@@ -348,7 +382,7 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
             <circle
               cx="0"
               cy="0"
-              r={HOSE_MAX_RADIUS * 0.78}
+              r={HOSE_MAX_RADIUS * 0.76}
               fill="none"
               stroke="rgba(62,82,4,0.55)"
               strokeWidth="2"
@@ -356,7 +390,7 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
             <circle
               cx="0"
               cy="0"
-              r={HOSE_MAX_RADIUS * 0.56}
+              r={HOSE_MAX_RADIUS * 0.54}
               fill="none"
               stroke="rgba(62,82,4,0.55)"
               strokeWidth="2"
@@ -364,14 +398,14 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
             <circle
               cx="0"
               cy="0"
-              r={HOSE_MAX_RADIUS * 0.34}
+              r={HOSE_MAX_RADIUS * 0.32}
               fill="#3d4d05"
               stroke="#ecfd60"
               strokeWidth="1.4"
             />
-            <rect x="-4" y="-10" width="8" height="20" rx="2" fill="url(#storz-metal)" />
-            <rect x="-10" y="-4" width="20" height="8" rx="2" fill="url(#storz-metal)" />
-          </m.g>
+            <rect x="-3.5" y="-9" width="7" height="18" rx="2" fill="url(#storz-metal)" />
+            <rect x="-9" y="-3.5" width="18" height="7" rx="2" fill="url(#storz-metal)" />
+          </g>
         ) : (
           <g transform={`translate(${HOSE_FINAL_X - 4} ${HOSE_TRACK_Y})`}>
             <rect x="-4" y="-14" width="14" height="28" rx="3" fill="url(#storz-metal)" stroke="#4c433b" strokeWidth="1.4" />
@@ -430,6 +464,9 @@ export function WinnerCelebration({
   const count = podiumEntries.length;
   const stations = useMemo(() => getStationPositions(count), [count]);
   const championEntry = count > 0 ? podiumEntries[count - 1] : null;
+  const ceremonyKey = podiumEntries.map((e) => `${e.groupId}:${e.rank}`).join('|');
+  const podiumEntriesRef = useRef(podiumEntries);
+  podiumEntriesRef.current = podiumEntries;
 
   const triggerBurst = useCallback((xRatio, yRatio, colors, amount = 38) => {
     burstQueueRef.current.push({ xRatio, yRatio, colors, amount });
@@ -511,16 +548,15 @@ export function WinnerCelebration({
       ceremonyTimersRef.current.push(id);
     };
 
-    const rollHoseTo = (targetX, durationSec = 0.85) => {
+    const rollHoseTo = (targetX, durationSec = 0.82) => {
       const ctrl = animate(hoseX, targetX, {
-        type: 'spring',
-        stiffness: 68,
-        damping: 16,
-        mass: 0.85,
         duration: durationSec,
+        ease: [0.22, 1, 0.36, 1],
       });
       activeAnimationsRef.current.push(ctrl);
     };
+
+    const entries = podiumEntriesRef.current;
 
     hoseX.set(HOSE_IDLE_X);
     pressure.set(0);
@@ -533,7 +569,7 @@ export function WinnerCelebration({
 
     // Reveal each non-winner podium step (3rd, then 2nd)
     for (let idx = 0; idx < count - 1; idx += 1) {
-      const entry = podiumEntries[idx];
+      const entry = entries[idx];
       const stationPos = stations[idx];
       const burstColors = entry.slot === 3 ? BRONZE_BURST : SILVER_BURST;
       const stepIndex = idx + 1;
@@ -541,7 +577,7 @@ export function WinnerCelebration({
       schedule(cursor, () => {
         setPhase('rolling');
         setStatusText(STRINGS.celebration.stageUnrolling(entry.rank));
-        rollHoseTo(stationPos * 1000);
+        rollHoseTo(stationPos * 1000, 0.82);
       });
       cursor += 860;
 
@@ -560,7 +596,7 @@ export function WinnerCelebration({
     schedule(cursor, () => {
       setPhase('rolling');
       setStatusText(STRINGS.celebration.stageUnrolling(1));
-      rollHoseTo(finalStation * 1000);
+      rollHoseTo(finalStation * 1000, 0.86);
     });
     cursor += 900;
 
@@ -580,17 +616,17 @@ export function WinnerCelebration({
 
     // GRAND FINALE!
     schedule(cursor, () => {
+      hoseX.set(HOSE_FINAL_X);
       setPhase('finale');
       setReachedCount(count);
       setRevealedCount(count);
       setStatusText(STRINGS.celebration.eyebrow);
-      rollHoseTo(HOSE_FINAL_X, 0.45);
       triggerBurst(finalStation, 0.55, GOLD_BURST, 64);
       triggerBurst(0.5, 0.36, FINALE_PALETTE, 52);
     });
 
     return stopCeremonyDrivers;
-  }, [mode, count, podiumEntries, stations, reducedMotion, replaySeed, hoseX, pressure, triggerBurst, stopCeremonyDrivers]);
+  }, [mode, count, ceremonyKey, stations, reducedMotion, replaySeed, hoseX, pressure, triggerBurst, stopCeremonyDrivers]);
 
   // High-FPS Zero-ShadowBlur Sprite Canvas Engine
   useEffect(() => {
@@ -995,75 +1031,65 @@ export function WinnerCelebration({
                         isRevealed ? 'is-revealed' : ''
                       } ${showSuspenseMystery ? 'is-suspense-mystery' : ''}`}
                     >
-                      <m.div
-                        className="podium-team-card"
-                        initial={false}
-                        animate={
-                          isRevealed
-                            ? { opacity: 1, y: 0, scale: 1 }
-                            : showSuspenseMystery
-                              ? {
-                                  opacity: 1,
-                                  y: 0,
-                                  scale: reducedMotion ? 1 : [1, 1.05, 1],
-                                }
-                              : { opacity: 0, y: 18, scale: 0.88 }
-                        }
-                        transition={
-                          showSuspenseMystery
-                            ? { duration: 0.72, repeat: Infinity, ease: 'easeInOut' }
-                            : { type: 'spring', stiffness: 280, damping: 20 }
-                        }
-                      >
-                        {isRevealed ? (
-                          <>
-                            {isChampion && (
-                              <div className="podium-crown" aria-hidden="true">
-                                <FlameIcon animated={!reducedMotion} />
-                              </div>
-                            )}
-                            <div className="podium-team-name">{entry.name}</div>
-                            <div className="podium-team-points">
-                              {formatCount(entry.points, PLURALS.point)}
+                      {isRevealed ? (
+                        <m.div
+                          key="revealed-card"
+                          className="podium-team-card"
+                          initial={{ opacity: 0, y: 14, scale: 0.94 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                        >
+                          {isChampion && (
+                            <div className="podium-crown" aria-hidden="true">
+                              <FlameIcon animated={!reducedMotion} />
                             </div>
-                            {entry.members.length > 0 && (
-                              <div className="podium-team-members">
-                                {entry.members.map((mItem) => mItem.name).join(', ')}
-                              </div>
-                            )}
-                          </>
-                        ) : showSuspenseMystery ? (
+                          )}
+                          <div className="podium-team-name">{entry.name}</div>
+                          <div className="podium-team-points">
+                            {formatCount(entry.points, PLURALS.point)}
+                          </div>
+                          {entry.members.length > 0 && (
+                            <div className="podium-team-members">
+                              {entry.members.map((mItem) => mItem.name).join(', ')}
+                            </div>
+                          )}
+                        </m.div>
+                      ) : showSuspenseMystery ? (
+                        <m.div
+                          key="mystery-card"
+                          className="podium-team-card"
+                          initial={{ opacity: 0, scale: 0.92 }}
+                          animate={{
+                            opacity: 1,
+                            scale: reducedMotion ? 1 : [1, 1.04, 1],
+                          }}
+                          transition={{
+                            opacity: { duration: 0.25 },
+                            scale: { duration: 0.78, repeat: Infinity, ease: 'easeInOut' },
+                          }}
+                        >
                           <div className="podium-mystery-box">
                             <span className="podium-mystery-q">?</span>
                             <span className="podium-mystery-label">
                               {STRINGS.celebration.stageSuspenseTitle}
                             </span>
                           </div>
-                        ) : null}
-                      </m.div>
+                        </m.div>
+                      ) : (
+                        <div className="podium-team-card podium-team-card-placeholder" aria-hidden="true" />
+                      )}
 
                       <m.div
                         className="podium-pillar"
                         initial={false}
                         animate={
                           isRevealed
-                            ? { scaleY: 1, opacity: 1, x: 0 }
+                            ? { scaleY: 1, opacity: 1 }
                             : showSuspenseMystery
-                              ? {
-                                  scaleY: 0.42,
-                                  opacity: 0.78,
-                                  x: reducedMotion ? 0 : [-1.5, 1.5, -1.5],
-                                }
-                              : { scaleY: 0.14, opacity: 0.28, x: 0 }
+                              ? { scaleY: 0.42, opacity: 0.78 }
+                              : { scaleY: 0.14, opacity: 0.28 }
                         }
-                        transition={
-                          showSuspenseMystery
-                            ? {
-                                scaleY: { type: 'spring', stiffness: 200, damping: 20 },
-                                x: { duration: 0.16, repeat: Infinity, ease: 'linear' },
-                              }
-                            : { type: 'spring', stiffness: 210, damping: 17, mass: 0.9 }
-                        }
+                        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
                       >
                         <span className="podium-rank-num">{entry.rank}.</span>
                         <span className="podium-rank-sub">
