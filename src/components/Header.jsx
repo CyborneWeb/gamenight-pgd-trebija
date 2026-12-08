@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
 import stationLogoUrl from '../assets/pgd-logo(1).svg';
+import { usePwaInstall } from '../hooks/usePwaInstall.js';
 
 export function StationLogo({ className = '', decorative = false }) {
   return (
@@ -55,11 +56,23 @@ export function Header({
   reducedMotion,
 }) {
   const isReadOnly = mode !== 'host';
+  const { isInstalled, isIos, requestInstall } = usePwaInstall();
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
   const themeLabel =
     theme === 'dark' ? STRINGS.header.switchToLight : STRINGS.header.switchToDark;
   const fullscreenLabel = isFullscreen
     ? STRINGS.header.exitFullscreen
     : STRINGS.header.enterFullscreen;
+
+  async function handleInstallClick() {
+    try {
+      const promptShown = await requestInstall();
+      if (!promptShown) setShowInstallHelp(true);
+    } catch (error) {
+      console.error('PWA installation prompt failed:', error);
+      setShowInstallHelp(true);
+    }
+  }
 
   return (
     <header className="app-header">
@@ -75,6 +88,19 @@ export function Header({
         </div>
 
         <div className="header-actions">
+          {!isInstalled && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm install-app-btn"
+              onClick={handleInstallClick}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="5" y="2" width="14" height="20" rx="2" />
+                <path d="M12 18h.01M12 6v7m-3-3 3 3 3-3" />
+              </svg>
+              {STRINGS.header.installApp}
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-ghost btn-sm theme-toggle-btn"
@@ -211,6 +237,50 @@ export function Header({
             <button type="button" className="btn btn-ghost btn-sm" onClick={onDismissResume}>
               {STRINGS.header.dismissResumeBtn}
             </button>
+          </div>
+        </div>
+      )}
+
+      {showInstallHelp && (
+        <div
+          className="modal-backdrop"
+          role="presentation"
+          onClick={() => setShowInstallHelp(false)}
+        >
+          <div
+            className="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="install-dialog-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="modal-header-row">
+              <h3 id="install-dialog-title" className="modal-title">
+                {STRINGS.header.installDialogTitle}
+              </h3>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setShowInstallHelp(false)}
+                aria-label={STRINGS.common.close}
+              >
+                ✕
+              </button>
+            </div>
+            <p className="modal-body">
+              {isIos
+                ? STRINGS.header.installIosInstructions
+                : STRINGS.header.installBrowserInstructions}
+            </p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn btn-accent"
+                onClick={() => setShowInstallHelp(false)}
+              >
+                {STRINGS.common.close}
+              </button>
+            </div>
           </div>
         </div>
       )}
