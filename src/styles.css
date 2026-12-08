@@ -1843,12 +1843,12 @@ body.is-dragging-member {
 
 .matrix-corner,
 .matrix-col-head {
-  height: 40px;
+  min-height: 40px;
 }
 
 .matrix-corner,
 .matrix-row-head {
-  width: 112px;
+  width: var(--matrix-row-width, 132px);
   position: sticky;
   left: 0;
 }
@@ -1868,17 +1868,14 @@ body.is-dragging-member {
 }
 
 .matrix-col-head {
+  width: var(--matrix-col-width, 116px);
+  min-width: var(--matrix-col-width, 116px);
   text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .matrix-head-name {
-  display: none;
-}
-
-.matrix-head-abbr {
   display: inline;
 }
 
@@ -1891,16 +1888,6 @@ body.is-dragging-member {
   .matrix-row-head {
     padding: 0.45rem 0.65rem;
     font-size: 0.84rem;
-  }
-  .matrix-corner,
-  .matrix-row-head {
-    width: 148px;
-  }
-  .matrix-head-name {
-    display: inline;
-  }
-  .matrix-head-abbr {
-    display: none;
   }
 }
 

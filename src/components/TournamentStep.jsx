@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { m } from 'motion/react';
 import { STRINGS } from '../strings.sl.js';
-import { matchKey, groupInitials } from '../logic/tournament.js';
+import { matchKey } from '../logic/tournament.js';
 import { Leaderboard } from './Leaderboard.jsx';
 
 /**
@@ -34,12 +34,24 @@ export function MatchGrid({
     setPickerMatch(null);
   }
 
+  const longestNameLen = groups.reduce(
+    (max, g) => Math.max(max, (g.name || '').trim().length),
+    0
+  );
+  const colWidth = Math.max(116, Math.min(180, Math.round(longestNameLen * 8.6 + 38)));
+  const rowHeadWidth = Math.max(124, Math.min(188, Math.round(longestNameLen * 8.6 + 32)));
+  const tableMinWidth = rowHeadWidth + groups.length * (colWidth + 6);
+
   return (
     <>
       <div className="matrix-scroll">
         <table
           className="score-matrix"
-          style={{ minWidth: `${112 + groups.length * 88}px` }}
+          style={{
+            minWidth: `${tableMinWidth}px`,
+            '--matrix-row-width': `${rowHeadWidth}px`,
+            '--matrix-col-width': `${colWidth}px`,
+          }}
         >
           <thead>
             <tr>
@@ -47,7 +59,6 @@ export function MatchGrid({
               {groups.map((colGroup) => (
                 <th key={colGroup.id} className="matrix-col-head" title={colGroup.name}>
                   <span className="matrix-head-name">{colGroup.name}</span>
-                  <span className="matrix-head-abbr">{groupInitials(colGroup.name)}</span>
                 </th>
               ))}
             </tr>
