@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { STRINGS } from '../strings.sl.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
+import { NumberInput } from './NumberInput.jsx';
 
 export function SettingsDialog({
   open,
@@ -23,10 +24,9 @@ export function SettingsDialog({
 
   if (!open) return null;
 
-  function handleScoreChange(field, rawValue) {
-    const parsed = parseFloat(rawValue);
-    if (Number.isNaN(parsed)) return;
-    onUpdateScoring({ ...scoring, [field]: parsed });
+  function handleScoreChange(field, nextValue) {
+    if (!Number.isFinite(nextValue)) return;
+    onUpdateScoring({ ...scoring, [field]: nextValue });
   }
 
   function handleFileSelected(e) {
@@ -66,36 +66,42 @@ export function SettingsDialog({
         <div className="settings-section">
           <h4 className="settings-heading">{STRINGS.settings.scoringHeading}</h4>
           <div className="scoring-grid">
-            <label className="scoring-field">
-              <span>{STRINGS.settings.pointsWin}</span>
-              <input
-                type="number"
-                step="0.5"
-                className="text-input text-input-sm"
+            <div className="scoring-field">
+              <label htmlFor="scoring-win" className="scoring-field-label">
+                {STRINGS.settings.pointsWin}
+              </label>
+              <NumberInput
+                id="scoring-win"
                 value={scoring.win}
-                onChange={(e) => handleScoreChange('win', e.target.value)}
+                step={0.5}
+                allowDecimal
+                onChange={(val) => handleScoreChange('win', val)}
               />
-            </label>
-            <label className="scoring-field">
-              <span>{STRINGS.settings.pointsDraw}</span>
-              <input
-                type="number"
-                step="0.5"
-                className="text-input text-input-sm"
+            </div>
+            <div className="scoring-field">
+              <label htmlFor="scoring-draw" className="scoring-field-label">
+                {STRINGS.settings.pointsDraw}
+              </label>
+              <NumberInput
+                id="scoring-draw"
                 value={scoring.draw}
-                onChange={(e) => handleScoreChange('draw', e.target.value)}
+                step={0.5}
+                allowDecimal
+                onChange={(val) => handleScoreChange('draw', val)}
               />
-            </label>
-            <label className="scoring-field">
-              <span>{STRINGS.settings.pointsLoss}</span>
-              <input
-                type="number"
-                step="0.5"
-                className="text-input text-input-sm"
+            </div>
+            <div className="scoring-field">
+              <label htmlFor="scoring-loss" className="scoring-field-label">
+                {STRINGS.settings.pointsLoss}
+              </label>
+              <NumberInput
+                id="scoring-loss"
                 value={scoring.loss}
-                onChange={(e) => handleScoreChange('loss', e.target.value)}
+                step={0.5}
+                allowDecimal
+                onChange={(val) => handleScoreChange('loss', val)}
               />
-            </label>
+            </div>
           </div>
         </div>
 

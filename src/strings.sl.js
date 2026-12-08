@@ -347,6 +347,8 @@ export const STRINGS = {
     cancel: 'Prekliči',
     close: 'Zapri',
     delete: 'Izbriši',
+    decreaseValue: 'Zmanjšaj vrednost',
+    increaseValue: 'Povečaj vrednost',
     unknownGroup: 'Neznana skupina',
     unknownGame: 'Neznana igra',
     copiedFallback: 'Kopiranje v odložišče ni uspelo. Kopiraj povezavo ročno.',

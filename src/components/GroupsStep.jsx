@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { FlameIcon } from './Header.jsx';
+import { NumberInput } from './NumberInput.jsx';
 
 export function GroupsStep({
   members,
@@ -118,17 +119,14 @@ export function GroupsStep({
             <label htmlFor="group-size-input" className="field-label">
               {STRINGS.groups.groupSizeLabel}
             </label>
-            <input
+            <NumberInput
               id="group-size-input"
-              type="number"
+              className="group-size-stepper"
+              value={groupSize}
               min={1}
               max={Math.max(2, members.length)}
-              className="text-input number-input"
-              value={groupSize}
-              onChange={(e) => {
-                const val = Math.max(1, Math.min(members.length, Number(e.target.value) || 1));
-                onChangeGroupSize(val);
-              }}
+              step={1}
+              onChange={onChangeGroupSize}
             />
           </div>
 
