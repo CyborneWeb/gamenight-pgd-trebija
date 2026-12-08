@@ -518,6 +518,78 @@ export function pickTieBreakerGame(games, previousGameIds = [], rng = Math.rando
 }
 
 /**
+ * Tally team votes for a tie-breaker game deterministically.
+ *
+ * @param {Array<{id: string, name: string}>} games
+ * @param {Record<string, string>} votesByGroupId - map of groupId -> gameId
+ * @returns {{ totalVotes: number, counts: Record<string, number>, maxVotes: number, topGames: Array<{id: string, name: string}> }}
+ */
+export function tallyTieBreakerVotes(games, votesByGroupId = {}) {
+  const validGames = Array.isArray(games) ? games : [];
+  const gamesById = new Map(validGames.map((g) => [g.id, g]));
+  const counts = {};
+  let totalVotes = 0;
+
+  for (const gameId of Object.values(votesByGroupId || {})) {
+    if (!gameId || !gamesById.has(gameId)) continue;
+    counts[gameId] = (counts[gameId] || 0) + 1;
+    totalVotes += 1;
+  }
+
+  let maxVotes = 0;
+  for (const c of Object.values(counts)) {
+    if (c > maxVotes) maxVotes = c;
+  }
+
+  const topGames =
+    maxVotes > 0 ? validGames.filter((g) => counts[g.id] === maxVotes) : [];
+
+  return { totalVotes, counts, maxVotes, topGames };
+}
+
+/**
+ * Resolve team votes for a tie-breaker game:
+ * - If a single game strictly leads in votes, returns it directly (`mode: 'majority'`).
+ * - If multiple games tie for the most votes, draws randomly among the top-voted games (`mode: 'draw'`).
+ *
+ * @param {Array<{id: string, name: string}>} games
+ * @param {Record<string, string>} votesByGroupId
+ * @param {() => number} [rng]
+ */
+export function resolveTieBreakerVotes(games, votesByGroupId = {}, rng = Math.random) {
+  const { totalVotes, counts, maxVotes, topGames } = tallyTieBreakerVotes(
+    games,
+    votesByGroupId
+  );
+
+  if (totalVotes === 0 || topGames.length === 0) {
+    return { ok: false, error: 'no_votes' };
+  }
+
+  if (topGames.length === 1) {
+    return {
+      ok: true,
+      mode: 'majority',
+      chosenGame: topGames[0],
+      candidateGameIds: [topGames[0].id],
+      counts,
+      maxVotes,
+    };
+  }
+
+  const idx = Math.floor(rng() * topGames.length);
+  const chosenGame = topGames[Math.min(idx, topGames.length - 1)];
+  return {
+    ok: true,
+    mode: 'draw',
+    chosenGame,
+    candidateGameIds: topGames.map((g) => g.id),
+    counts,
+    maxVotes,
+  };
+}
+
+/**
  * Move a member from their current group to a target group.
  * Returns a new groups array without mutating inputs.
  */

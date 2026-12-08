@@ -8,6 +8,8 @@ import {
   matchKey,
   computeTournamentSummary,
   pickTieBreakerGame,
+  tallyTieBreakerVotes,
+  resolveTieBreakerVotes,
   moveMemberToGroup,
   getPriorityGroupsForLateMember,
   addLateMemberToGroup,
@@ -380,5 +382,61 @@ describe('Late-arriving member assignment', () => {
     expect(addLateGroup(state, 'Nova', ['   ']).error).toBe('empty_members');
     expect(addLateGroup(state, 'Nova', ['Član 1', 'Novi']).error).toBe('duplicate_member');
     expect(addLateGroup(state, 'Nova', ['Ana', 'ana']).error).toBe('duplicate_member');
+  });
+});
+
+describe('Tie-breaker game voting resolution', () => {
+  const games = [
+    { id: 'game1', name: 'Pikado' },
+    { id: 'game2', name: 'Kegljanje' },
+    { id: 'game3', name: 'Štrbunk' },
+  ];
+
+  it('picks the winning game directly when one game strictly leads in votes', () => {
+    const tally = tallyTieBreakerVotes(games, {
+      g1: 'game2',
+      g2: 'game2',
+      g3: 'game1',
+    });
+    expect(tally.totalVotes).toBe(3);
+    expect(tally.maxVotes).toBe(2);
+    expect(tally.topGames.map((g) => g.id)).toEqual(['game2']);
+
+    const resolved = resolveTieBreakerVotes(games, {
+      g1: 'game2',
+      g2: 'game2',
+      g3: 'game1',
+    });
+    expect(resolved.ok).toBe(true);
+    expect(resolved.mode).toBe('majority');
+    expect(resolved.chosenGame.id).toBe('game2');
+    expect(resolved.candidateGameIds).toEqual(['game2']);
+  });
+
+  it('draws strictly among the top-voted games when votes are tied', () => {
+    const votes = { g1: 'game1', g2: 'game3' };
+    const first = resolveTieBreakerVotes(games, votes, () => 0);
+    expect(first.ok).toBe(true);
+    expect(first.mode).toBe('draw');
+    expect(first.candidateGameIds).toEqual(['game1', 'game3']);
+    expect(first.chosenGame.id).toBe('game1');
+
+    const second = resolveTieBreakerVotes(games, votes, () => 0.99);
+    expect(second.ok).toBe(true);
+    expect(second.mode).toBe('draw');
+    expect(second.candidateGameIds).toEqual(['game1', 'game3']);
+    expect(second.chosenGame.id).toBe('game3');
+  });
+
+  it('handles 3-way and partial ties by restricting draw to highest vote getters only', () => {
+    // 2 votes for game1, 2 votes for game2, 1 vote for game3 -> draw ONLY between game1 & game2
+    const votes = { g1: 'game1', g2: 'game1', g3: 'game2', g4: 'game2', g5: 'game3' };
+    const resolved = resolveTieBreakerVotes(games, votes, () => 0.7);
+    expect(resolved.ok).toBe(true);
+    expect(resolved.mode).toBe('draw');
+    expect(resolved.candidateGameIds).toEqual(['game1', 'game2']);
+    expect(resolved.chosenGame.id).toBe('game2');
+
+    expect(resolveTieBreakerVotes(games, {}).ok).toBe(false);
   });
 });

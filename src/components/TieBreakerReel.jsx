@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { m } from 'motion/react';
 import { STRINGS } from '../strings.sl.js';
 import { MOTION_TIMINGS } from '../motion.js';
@@ -6,22 +6,36 @@ import { MOTION_TIMINGS } from '../motion.js';
 /**
  * Slot-machine / roulette style game selection reel.
  * Purely cosmetic: `targetGameId` is already randomly chosen by pure logic before mount.
+ * Supports restricting the visual spin pool via optional `candidateGameIds` (e.g. tied votes).
  */
 export function TieBreakerReel({
   games,
+  candidateGameIds = null,
   targetGameId,
   spinKey,
   reducedMotion = false,
   onComplete,
 }) {
-  const targetGame = games.find((g) => g.id === targetGameId) || games[0];
+  const poolGames = useMemo(() => {
+    if (Array.isArray(candidateGameIds) && candidateGameIds.length > 0) {
+      const allowed = new Set(candidateGameIds);
+      const filtered = games.filter((g) => allowed.has(g.id));
+      if (filtered.length > 0) return filtered;
+    }
+    return games;
+  }, [games, candidateGameIds]);
+
+  const targetGame =
+    poolGames.find((g) => g.id === targetGameId) ||
+    games.find((g) => g.id === targetGameId) ||
+    poolGames[0];
   const [displayGame, setDisplayGame] = useState(() => targetGame);
-  const [landed, setLanded] = useState(() => Boolean(reducedMotion || games.length <= 1));
+  const [landed, setLanded] = useState(() => Boolean(reducedMotion || poolGames.length <= 1));
 
   useEffect(() => {
     if (!targetGame) return undefined;
 
-    if (reducedMotion || games.length <= 1) {
+    if (reducedMotion || poolGames.length <= 1) {
       setDisplayGame(targetGame);
       setLanded(true);
       const doneTimer = window.setTimeout(() => {
@@ -48,12 +62,10 @@ export function TieBreakerReel({
         return;
       }
 
-      // Cycle through games while avoiding landing prematurely on the same consecutive name
-      const gameIdx = step % games.length;
-      setDisplayGame(games[gameIdx]);
+      const gameIdx = step % poolGames.length;
+      setDisplayGame(poolGames[gameIdx]);
       step += 1;
 
-      // Quadratic slowdown toward the end for authentic roulette feel
       const progress = step / totalTicks;
       const delay = Math.round(
         MOTION_TIMINGS.reelInitialTickMs + progress * progress * 240
@@ -67,7 +79,7 @@ export function TieBreakerReel({
       cancelled = true;
       if (timerId) window.clearTimeout(timerId);
     };
-  }, [spinKey, targetGameId, reducedMotion, games, targetGame, onComplete]);
+  }, [spinKey, targetGameId, reducedMotion, poolGames, targetGame, onComplete]);
 
   if (!targetGame) return null;
 

@@ -60,6 +60,7 @@ export const PLURALS = {
   spectator: ['gledalec', 'gledalca', 'gledalci', 'gledalcev'],
   point: ['točka', 'točki', 'točke', 'točk', 'točke'],
   round: ['krog', 'kroga', 'krogi', 'krogov'],
+  vote: ['glas', 'glasova', 'glasovi', 'glasov'],
 };
 
 export const STRINGS = {
@@ -265,8 +266,27 @@ export const STRINGS = {
     printLeaderboard: 'Natisni lestvico',
     tieDetectedTitle: 'Neodločeno na prvem mestu!',
     tieDetectedBody: (names) => `Na prvem mestu so izenačene skupine: ${names}.`,
-    startTieBreaker: 'Razreši neodločen izid',
-    repeatTieBreaker: 'Nov krog razrešitve',
+    startTieBreaker: 'Naključno izžrebaj igro',
+    repeatTieBreaker: 'Nov krog — naključni žreb',
+    tieBreakerModeLabel: 'Način izbire odločitvene igre',
+    tieBreakerModeRandom: 'Naključni žreb',
+    tieBreakerModeManual: 'Ročna izbira',
+    tieBreakerModeVote: 'Glasovanje ekip',
+    tieBreakerManualLabel: 'Izberi odločitveno igro',
+    tieBreakerManualSubmit: 'Začni krog z izbrano igro',
+    tieBreakerUsedBadge: 'Že igrano',
+    tieBreakerVoteHint: 'Vsaka izenačena ekipa izbere igro, ki bi jo želela igrati. Če ena igra prevladuje, je izbrana; ob izenačenju se izžreba med izglasovanimi možnostmi.',
+    tieBreakerVoteProgress: (voted, total) => `Glasovalo ekip: ${voted} / ${total}`,
+    tieBreakerVoteMajority: (gameName, count) =>
+      `Z večino glasov vodi igra ${gameName} (${formatCount(count, PLURALS.vote)}).`,
+    tieBreakerVoteTied: (gameNames) =>
+      `Izenačeno glasovanje med: ${gameNames} — igra bo izžrebana med izglasovanimi možnostmi.`,
+    tieBreakerVoteConfirmSubmit: (gameName) => `Začni krog (${gameName})`,
+    tieBreakerVoteDrawSubmit: 'Izžrebaj med izglasovanimi',
+    tieBreakerMethodRandom: 'Naključni žreb',
+    tieBreakerMethodManual: 'Ročna izbira',
+    tieBreakerMethodVoteMajority: 'Izglasovano z večino',
+    tieBreakerMethodVoteDraw: 'Žreb med izglasovanimi',
     tieBreakerTitle: 'Razrešitev neodločenega izida',
     tieBreakerRoundLabel: (n, gameName) => `${n}. krog — Igra: ${gameName}`,
     tieBreakerStillTied: (names) => `Tudi po tem krogu je še neodločeno med: ${names}. Zaženi nov krog razrešitve.`,

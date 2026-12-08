@@ -10,6 +10,7 @@ import {
   moveMemberToGroup,
   pickTieBreakerGame,
   pruneEmptyGroups,
+  resolveTieBreakerVotes,
   sortByNameSl,
   splitIntoGroups,
 } from './logic/tournament.js';
@@ -333,7 +334,7 @@ export function App() {
     if (!evt || !evt.roundId) return;
     if (evt.roundId === lastSeenSpinRef.current) return;
     lastSeenSpinRef.current = evt.roundId;
-    if (!reducedMotion && route.mode !== 'snapshot') {
+    if (evt.animate !== false && !reducedMotion && route.mode !== 'snapshot') {
       setActiveSpinEvent(evt);
     }
   }, [activeState?.tieBreakerEvent, reducedMotion, route.mode]);
@@ -656,15 +657,43 @@ export function App() {
     });
   }
 
-  function handleStartTieBreaker() {
+  function handleStartTieBreaker(options = { mode: 'random' }) {
     if (readOnly) return;
     setHostState((prev) => {
       const curSummary = computeTournamentSummary(prev);
       if (!curSummary.needsTieBreaker || curSummary.nextTieBreakerGroupIds.length < 2) {
         return prev;
       }
-      const usedGameIds = prev.tieBreakers.map((tb) => tb.gameId);
-      const chosenGame = pickTieBreakerGame(prev.games, usedGameIds);
+
+      const mode = options?.mode || 'random';
+      let chosenGame = null;
+      let selectionMode = 'random';
+      let candidateGameIds = null;
+      let shouldAnimate = true;
+
+      if (mode === 'manual') {
+        chosenGame = prev.games.find((g) => g.id === options.gameId) || null;
+        selectionMode = 'manual';
+        shouldAnimate = false;
+      } else if (mode === 'vote') {
+        const resolved = resolveTieBreakerVotes(prev.games, options.votes || {});
+        if (!resolved.ok) return prev;
+        chosenGame = resolved.chosenGame;
+        if (resolved.mode === 'majority') {
+          selectionMode = 'vote-majority';
+          shouldAnimate = false;
+        } else {
+          selectionMode = 'vote-draw';
+          candidateGameIds = resolved.candidateGameIds;
+          shouldAnimate = true;
+        }
+      } else {
+        const usedGameIds = prev.tieBreakers.map((tb) => tb.gameId);
+        chosenGame = pickTieBreakerGame(prev.games, usedGameIds);
+        selectionMode = 'random';
+        shouldAnimate = true;
+      }
+
       if (!chosenGame) return prev;
       const roundId = createId('tb');
       const round = {
@@ -672,6 +701,7 @@ export function App() {
         gameId: chosenGame.id,
         groupIds: curSummary.nextTieBreakerGroupIds,
         results: {},
+        selectionMode,
         createdAt: Date.now(),
       };
       return {
@@ -680,6 +710,8 @@ export function App() {
         tieBreakerEvent: {
           roundId,
           gameId: chosenGame.id,
+          candidateGameIds,
+          animate: shouldAnimate,
           timestamp: Date.now(),
         },
       };

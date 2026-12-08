@@ -1,8 +1,17 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
+import { tallyTieBreakerVotes } from '../logic/tournament.js';
 import { Leaderboard } from './Leaderboard.jsx';
 import { MatchGrid } from './TournamentStep.jsx';
 import { StationLogo } from './Header.jsx';
+
+function selectionModeLabel(mode) {
+  if (mode === 'manual') return STRINGS.results.tieBreakerMethodManual;
+  if (mode === 'vote-majority') return STRINGS.results.tieBreakerMethodVoteMajority;
+  if (mode === 'vote-draw') return STRINGS.results.tieBreakerMethodVoteDraw;
+  if (mode === 'random') return STRINGS.results.tieBreakerMethodRandom;
+  return null;
+}
 
 export function ResultsStep({
   groups,
@@ -24,10 +33,42 @@ export function ResultsStep({
   reducedMotion = false,
 }) {
   const [recentTbCell, setRecentTbCell] = useState(null);
+  const [tbMode, setTbMode] = useState('random'); // 'random' | 'manual' | 'vote'
+  const [manualGameId, setManualGameId] = useState(() => games[0]?.id || '');
+  const [teamVotes, setTeamVotes] = useState({});
 
   const groupsById = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups]);
   const gamesById = useMemo(() => new Map(games.map((g) => [g.id, g])), [games]);
   const membersById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
+  const usedTieBreakerGameIds = useMemo(
+    () => new Set(tieBreakers.map((tb) => tb.gameId)),
+    [tieBreakers]
+  );
+
+  const tiedGroupKey = summary.nextTieBreakerGroupIds.join('|');
+
+  // Reset per-round manual/vote selections whenever a new tie-breaker round is needed
+  useEffect(() => {
+    const firstUnused = games.find((g) => !usedTieBreakerGameIds.has(g.id)) || games[0];
+    setManualGameId(firstUnused?.id || '');
+    setTeamVotes({});
+  }, [tieBreakers.length, tiedGroupKey, games, usedTieBreakerGameIds]);
+
+  const tiedGroups = useMemo(
+    () =>
+      summary.nextTieBreakerGroupIds
+        .map((id) => groupsById.get(id))
+        .filter(Boolean),
+    [summary.nextTieBreakerGroupIds, groupsById]
+  );
+
+  const voteTally = useMemo(
+    () => tallyTieBreakerVotes(games, teamVotes),
+    [games, teamVotes]
+  );
+
+  const allTiedTeamsVoted =
+    tiedGroups.length > 0 && tiedGroups.every((g) => Boolean(teamVotes[g.id]));
 
   const winnerRow = summary.winnerId
     ? summary.rows.find((r) => r.groupId === summary.winnerId)
@@ -147,6 +188,7 @@ export function ResultsStep({
           {activeSpinEvent && TieBreakerReelComponent && (
             <TieBreakerReelComponent
               games={games}
+              candidateGameIds={activeSpinEvent.candidateGameIds || null}
               targetGameId={activeSpinEvent.gameId}
               spinKey={activeSpinEvent.roundId}
               reducedMotion={reducedMotion}
@@ -155,19 +197,180 @@ export function ResultsStep({
           )}
 
           {summary.needsTieBreaker && !activeSpinEvent && (
-            <div className="tiebreaker-cta">
+            <div className="tiebreaker-selector">
               {readOnly ? (
                 <p className="subtle-hint">{STRINGS.results.spectatorTieWaiting}</p>
               ) : (
-                <button
-                  type="button"
-                  className="btn btn-accent btn-lg"
-                  onClick={onStartTieBreaker}
-                >
-                  {tieBreakers.length === 0
-                    ? STRINGS.results.startTieBreaker
-                    : STRINGS.results.repeatTieBreaker}
-                </button>
+                <>
+                  <div
+                    className="segmented-control tiebreaker-mode-tabs"
+                    role="tablist"
+                    aria-label={STRINGS.results.tieBreakerModeLabel}
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tbMode === 'random'}
+                      className={`segment-btn ${tbMode === 'random' ? 'active' : ''}`}
+                      onClick={() => setTbMode('random')}
+                    >
+                      {STRINGS.results.tieBreakerModeRandom}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tbMode === 'manual'}
+                      className={`segment-btn ${tbMode === 'manual' ? 'active' : ''}`}
+                      onClick={() => setTbMode('manual')}
+                    >
+                      {STRINGS.results.tieBreakerModeManual}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tbMode === 'vote'}
+                      className={`segment-btn ${tbMode === 'vote' ? 'active' : ''}`}
+                      onClick={() => setTbMode('vote')}
+                    >
+                      {STRINGS.results.tieBreakerModeVote}
+                    </button>
+                  </div>
+
+                  {tbMode === 'random' && (
+                    <div className="tiebreaker-cta">
+                      <button
+                        type="button"
+                        className="btn btn-accent btn-lg"
+                        onClick={() => onStartTieBreaker({ mode: 'random' })}
+                      >
+                        {tieBreakers.length === 0
+                          ? STRINGS.results.startTieBreaker
+                          : STRINGS.results.repeatTieBreaker}
+                      </button>
+                    </div>
+                  )}
+
+                  {tbMode === 'manual' && (
+                    <div className="tiebreaker-manual-panel">
+                      <span className="field-label">{STRINGS.results.tieBreakerManualLabel}</span>
+                      <div className="tiebreaker-game-grid">
+                        {games.map((game) => {
+                          const selected = manualGameId === game.id;
+                          const wasUsed = usedTieBreakerGameIds.has(game.id);
+                          return (
+                            <button
+                              key={game.id}
+                              type="button"
+                              className={`tb-game-option ${selected ? 'active' : ''}`}
+                              onClick={() => setManualGameId(game.id)}
+                            >
+                              <span className="tb-game-option-name">{game.name}</span>
+                              {wasUsed && (
+                                <span className="mini-badge badge-tie">
+                                  {STRINGS.results.tieBreakerUsedBadge}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="tiebreaker-cta">
+                        <button
+                          type="button"
+                          className="btn btn-accent btn-lg"
+                          disabled={!manualGameId}
+                          onClick={() =>
+                            onStartTieBreaker({ mode: 'manual', gameId: manualGameId })
+                          }
+                        >
+                          {STRINGS.results.tieBreakerManualSubmit}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {tbMode === 'vote' && (
+                    <div className="tiebreaker-vote-panel">
+                      <p className="subtle-hint">{STRINGS.results.tieBreakerVoteHint}</p>
+
+                      <div className="tb-vote-rows">
+                        {tiedGroups.map((group) => {
+                          const chosenId = teamVotes[group.id] || '';
+                          return (
+                            <div key={group.id} className="tb-vote-row">
+                              <div className="tb-vote-team-name">{group.name}</div>
+                              <div className="tb-vote-choices">
+                                {games.map((game) => {
+                                  const selected = chosenId === game.id;
+                                  const count = voteTally.counts[game.id] || 0;
+                                  return (
+                                    <button
+                                      key={game.id}
+                                      type="button"
+                                      className={`tb-vote-pill ${selected ? 'active' : ''}`}
+                                      onClick={() =>
+                                        setTeamVotes((prev) => ({
+                                          ...prev,
+                                          [group.id]: game.id,
+                                        }))
+                                      }
+                                    >
+                                      <span>{game.name}</span>
+                                      {count > 0 && (
+                                        <span className="tb-vote-count">{count}</span>
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="tb-vote-summary">
+                        <span className="count-pill count-pill-sm">
+                          {STRINGS.results.tieBreakerVoteProgress(
+                            voteTally.totalVotes,
+                            tiedGroups.length
+                          )}
+                        </span>
+                        {allTiedTeamsVoted && voteTally.topGames.length === 1 && (
+                          <span className="tb-vote-outcome">
+                            {STRINGS.results.tieBreakerVoteMajority(
+                              voteTally.topGames[0].name,
+                              voteTally.maxVotes
+                            )}
+                          </span>
+                        )}
+                        {allTiedTeamsVoted && voteTally.topGames.length > 1 && (
+                          <span className="tb-vote-outcome">
+                            {STRINGS.results.tieBreakerVoteTied(
+                              voteTally.topGames.map((g) => g.name).join(', ')
+                            )}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="tiebreaker-cta">
+                        <button
+                          type="button"
+                          className="btn btn-accent btn-lg"
+                          disabled={!allTiedTeamsVoted}
+                          onClick={() =>
+                            onStartTieBreaker({ mode: 'vote', votes: teamVotes })
+                          }
+                        >
+                          {allTiedTeamsVoted && voteTally.topGames.length === 1
+                            ? STRINGS.results.tieBreakerVoteConfirmSubmit(
+                                voteTally.topGames[0].name
+                              )
+                            : STRINGS.results.tieBreakerVoteDrawSubmit}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -197,12 +400,19 @@ export function ResultsStep({
                       game?.name || STRINGS.common.unknownGame
                     )}
                   </h4>
-                  <span className="count-pill count-pill-sm">
-                    {STRINGS.tournament.progressLabel(
-                      standing.playedMatches,
-                      standing.totalMatches
+                  <div className="tiebreaker-card-meta">
+                    {selectionModeLabel(round.selectionMode) && (
+                      <span className="mini-badge badge-tie">
+                        {selectionModeLabel(round.selectionMode)}
+                      </span>
                     )}
-                  </span>
+                    <span className="count-pill count-pill-sm">
+                      {STRINGS.tournament.progressLabel(
+                        standing.playedMatches,
+                        standing.totalMatches
+                      )}
+                    </span>
+                  </div>
                 </div>
 
                 {!standing.isComplete && (
