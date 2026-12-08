@@ -87,6 +87,10 @@ export const STRINGS = {
 
   header: {
     share: 'Deli',
+    installApp: 'Namesti aplikacijo',
+    installDialogTitle: 'Namestitev aplikacije',
+    installIosInstructions: 'V Safariju tapni »Deli« in izberi »Dodaj na začetni zaslon«.',
+    installBrowserInstructions: 'V meniju brskalnika izberi »Namesti aplikacijo« ali »Dodaj na začetni zaslon«.',
     sharingLive: 'Deljenje v živo',
     settings: 'Nastavitve',
     joinSpectator: 'Pridruži se kot gledalec',

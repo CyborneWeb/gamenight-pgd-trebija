@@ -48,6 +48,12 @@ Statične datoteke se zgradijo v mapo `dist/`. Produkcijski rezultat lahko lokal
 npm run preview
 ```
 
+### Namestitev na telefon in uporaba brez povezave
+
+Aplikacijo lahko v podprtem brskalniku namestiš na začetni zaslon kot progresivno spletno aplikacijo. Na Androidu uporabi gumb **Namesti aplikacijo** v glavi ali namestitveno možnost brskalnika. Na iPhonu/iPadu v Safariju izberi **Deli → Dodaj na začetni zaslon**. Namestitev in servisni delavec delujeta na varni povezavi HTTPS; GitHub Pages jo zagotavlja samodejno.
+
+Po prvem obisku aplikacija predpomni svoj uporabniški vmesnik in ga lahko ponovno odpreš brez povezave. Podatki turnirja ostanejo v lokalni shrambi brskalnika; deljenje v živo še vedno zahteva internet in ni na voljo brez povezave.
+
 Če aplikacijo gostiš v podmapi (npr. GitHub Pages `/ime-repozitorija/`), nastavi osnovno pot z okoljsko spremenljivko `VITE_BASE` (ali uredi privzeto vrednost v datoteki `vite.config.js`):
 
 ```bash
