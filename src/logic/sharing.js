@@ -74,6 +74,10 @@ export function extractSyncState(state) {
     tieBreakers: Array.isArray(state?.tieBreakers) ? state.tieBreakers : [],
     tieBreakerEvent: state?.tieBreakerEvent ?? null,
     winnerEvent: state?.winnerEvent ?? null,
+    winnerRevealed:
+      typeof state?.winnerRevealed === 'boolean'
+        ? state.winnerRevealed
+        : Boolean(state?.winnerEvent),
     shuffleId: Number.isFinite(Number(state?.shuffleId)) ? Number(state.shuffleId) : 0,
   };
 }

@@ -2506,19 +2506,105 @@ select {
 }
 
 /* ==========================================================================
-   Winner Celebration Overlay
+   Sealed Leaderboard / Pre-Announcement Cards
+   ========================================================================== */
+
+.sealed-leaderboard-card {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 1.5rem 1.1rem;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(249, 115, 22, 0.14), transparent 65%),
+    var(--surface);
+  border-color: var(--warn-border);
+}
+
+.sealed-badge-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--gold-soft);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+}
+
+.sealed-results-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.65rem;
+  padding: 2rem 1.25rem;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(220, 38, 38, 0.2), rgba(249, 115, 22, 0.08) 55%, transparent),
+    var(--surface-elevated);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+}
+
+.sealed-results-emblem {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 2px solid rgba(251, 191, 36, 0.85);
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+}
+
+.sealed-results-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 4vw, 1.8rem);
+  font-weight: 900;
+  color: var(--text-strong);
+}
+
+.sealed-results-body {
+  margin: 0 0 0.4rem;
+  max-width: 460px;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Winner Announcement Gate & Firefighter Hose Podium Ceremony
    ========================================================================== */
 
 .celebration-overlay {
   position: fixed;
   inset: 0;
   z-index: 150;
-  background: radial-gradient(circle at 50% 40%, rgba(127, 29, 29, 0.92), rgba(12, 14, 18, 0.96));
+  background:
+    radial-gradient(circle at 50% 25%, rgba(153, 27, 27, 0.52), transparent 58%),
+    radial-gradient(circle at 50% 100%, rgba(169, 203, 14, 0.14), transparent 52%),
+    #0b0d13;
+  color: #f3f4f6;
   display: grid;
   place-items: center;
-  padding: 1.25rem;
+  padding: clamp(0.75rem, 2.5vw, 1.5rem);
   overflow-y: auto;
+  overflow-x: hidden;
   animation: fade-in 260ms ease;
+}
+
+.celebration-overlay.celebration-suspense {
+  background:
+    radial-gradient(circle at 50% 35%, rgba(220, 38, 38, 0.62), transparent 60%),
+    radial-gradient(circle at 50% 85%, rgba(212, 243, 28, 0.2), transparent 55%),
+    #090b10;
+}
+
+.celebration-overlay.celebration-finale {
+  background:
+    radial-gradient(circle at 50% 22%, rgba(251, 191, 36, 0.34), transparent 52%),
+    radial-gradient(circle at 50% 55%, rgba(185, 28, 28, 0.56), transparent 68%),
+    #0b0d13;
 }
 
 .celebration-canvas {
@@ -2527,19 +2613,319 @@ select {
   width: 100%;
   height: 100%;
   pointer-events: none;
+  z-index: 1;
 }
 
-.celebration-card {
+/* Subtle ambient firefighter blue/red siren glow */
+.siren-beams {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.siren-beam {
+  position: absolute;
+  top: -35%;
+  width: 72vmax;
+  height: 72vmax;
+  border-radius: 50%;
+  filter: blur(75px);
+  opacity: 0.22;
+}
+
+.siren-beam-blue {
+  left: -20%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.9), transparent 65%);
+  animation: siren-pulse-a 3.2s ease-in-out infinite;
+}
+
+.siren-beam-red {
+  right: -20%;
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.95), transparent 65%);
+  animation: siren-pulse-b 3.2s ease-in-out infinite;
+}
+
+.celebration-suspense .siren-beam {
+  opacity: 0.36;
+  animation-duration: 1.15s;
+}
+
+/* Full-screen Pre-Announcement Gate */
+.announcement-gate-card {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 560px;
+  max-width: 580px;
   text-align: center;
-  padding: 2rem 1.5rem;
-  border-radius: 22px;
-  background: rgba(24, 27, 34, 0.88);
-  border: 2px solid rgba(251, 191, 36, 0.7);
-  box-shadow: 0 0 60px rgba(249, 115, 22, 0.35), var(--shadow-lg);
+  padding: clamp(1.75rem, 4vw, 2.75rem) clamp(1.25rem, 4vw, 2.25rem);
+  border-radius: 26px;
+  background: rgba(18, 21, 29, 0.88);
+  border: 2px solid rgba(251, 191, 36, 0.6);
+  box-shadow:
+    0 0 70px rgba(220, 38, 38, 0.32),
+    0 0 28px rgba(212, 243, 28, 0.14),
+    var(--shadow-lg);
+  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.gate-hose-svg {
+  display: block;
+  width: clamp(140px, 36vw, 186px);
+  height: auto;
+  margin: -0.2rem 0 0.75rem;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5));
+  animation: gate-hose-float 3.2s ease-in-out infinite;
+}
+
+.gate-title {
+  margin: 0.15rem 0 0.55rem;
+  font-size: clamp(1.75rem, 5.5vw, 2.65rem);
+  font-weight: 900;
+  line-height: 1.12;
+  color: #ffffff;
+  text-shadow: 0 2px 20px rgba(249, 115, 22, 0.4);
+}
+
+.gate-body {
+  margin: 0 0 1.6rem;
+  max-width: 440px;
+  font-size: clamp(0.96rem, 2.6vw, 1.08rem);
+  color: #cbd5e1;
+}
+
+.gate-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.gate-reveal-btn {
+  width: min(100%, 360px);
+  min-height: 62px;
+  padding: 0.9rem 1.8rem;
+  font-size: clamp(1.08rem, 3.2vw, 1.28rem);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  border-radius: 14px;
+  border: 2px solid rgba(254, 240, 138, 0.75);
+  box-shadow:
+    0 0 30px rgba(249, 115, 22, 0.55),
+    0 10px 26px rgba(0, 0, 0, 0.45);
+  animation: reveal-btn-pulse 2.2s ease-in-out infinite;
+}
+
+.gate-btn-flame {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.gate-back-btn {
+  color: #cbd5e1;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.gate-back-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.gate-waiting-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 1.25rem;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  color: #fde68a;
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.gate-beacon-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #f97316;
+  box-shadow: 0 0 12px #f97316;
+  animation: pulse-dot 1.4s infinite;
+}
+
+/* Ceremony Stage Layout */
+.ceremony-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1040px;
+  min-height: min(100%, 680px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(0.75rem, 2vw, 1.25rem);
+  padding: clamp(0.9rem, 2.5vw, 1.5rem);
+  border-radius: 26px;
+  background: rgba(15, 18, 25, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(12px);
+}
+
+.celebration-finale .ceremony-stage {
+  border-color: rgba(251, 191, 36, 0.55);
+  box-shadow:
+    0 0 60px rgba(251, 191, 36, 0.22),
+    0 24px 70px rgba(0, 0, 0, 0.7);
+}
+
+.ceremony-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ceremony-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.ceremony-mini-emblem {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 2px solid rgba(251, 191, 36, 0.8);
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  flex-shrink: 0;
+}
+
+.ceremony-mini-logo {
+  width: 32px;
+  height: 32px;
+}
+
+.ceremony-eyebrow {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #fb923c;
+}
+
+.ceremony-title {
+  margin: 0;
+  font-size: clamp(1rem, 3vw, 1.35rem);
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.ceremony-skip-btn {
+  color: #cbd5e1;
+  border-color: rgba(255, 255, 255, 0.24);
+  flex-shrink: 0;
+}
+
+.ceremony-skip-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+/* Status Banner & Pressure Meter */
+.ceremony-status-banner {
+  text-align: center;
+  padding: 0.85rem 1.15rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.ceremony-status-banner.is-suspense {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.26), rgba(212, 243, 28, 0.14));
+  border-color: rgba(212, 243, 28, 0.55);
+  box-shadow: 0 0 28px rgba(212, 243, 28, 0.18);
+}
+
+.ceremony-status-text {
+  font-size: clamp(1rem, 3.2vw, 1.35rem);
+  font-weight: 800;
+  color: #fef08a;
+  letter-spacing: 0.01em;
+}
+
+.pressure-meter {
+  width: min(100%, 380px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.pressure-meter-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.pressure-meter-labels strong {
+  color: #d9f520;
+  font-variant-numeric: tabular-nums;
+}
+
+.pressure-meter-track {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+
+.pressure-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #d9f520 55%, #f97316 82%, #ef4444);
+  transition: width 120ms linear;
+}
+
+/* Finale Hero Spotlight */
+.finale-hero {
+  text-align: center;
+  padding: 0.65rem 1rem 0.25rem;
+  animation: winner-zoom 520ms cubic-bezier(0.22, 1.3, 0.36, 1) both;
+}
+
+.finale-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.6);
+  color: #fde68a;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 0.35rem;
 }
 
 .celebration-eyebrow {
@@ -2547,48 +2933,337 @@ select {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.16em;
-  color: var(--gold);
-  margin-bottom: 0.5rem;
+  color: #fbbf24;
+  margin-bottom: 0.45rem;
 }
 
 .celebration-winner-name {
-  margin: 0.25rem 0 0.75rem;
-  font-size: clamp(2rem, 6vw, 3.2rem);
+  margin: 0.15rem 0 0.25rem;
+  font-size: clamp(1.85rem, 6vw, 3.25rem);
   font-weight: 900;
-  color: #fff;
-  text-shadow: 0 0 28px rgba(251, 191, 36, 0.55);
+  line-height: 1.08;
+  color: #ffffff;
+  text-shadow:
+    0 0 32px rgba(251, 191, 36, 0.65),
+    0 4px 18px rgba(0, 0, 0, 0.55);
   animation: winner-zoom 550ms cubic-bezier(0.22, 1.3, 0.36, 1) both;
 }
 
-.celebration-members-label {
-  font-size: 0.86rem;
+.finale-hero-points {
+  margin: 0 0 0.7rem;
+  font-size: clamp(0.95rem, 2.8vw, 1.15rem);
   font-weight: 700;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin: 1.1rem 0 0.65rem;
+  color: #fde68a;
+}
+
+.finale-tb-note {
+  color: #fdba74;
+  font-weight: 600;
 }
 
 .celebration-members {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.55rem;
-  margin-bottom: 1.5rem;
+  gap: 0.45rem;
+  margin-bottom: 0.35rem;
 }
 
 .celebration-member-chip {
-  padding: 0.45rem 0.95rem;
+  padding: 0.38rem 0.85rem;
   border-radius: 999px;
-  background: rgba(251, 191, 36, 0.14);
-  border: 1px solid rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.15);
+  border: 1px solid rgba(251, 191, 36, 0.58);
   color: #fef3c7;
   font-weight: 700;
-  font-size: 1.02rem;
+  font-size: clamp(0.84rem, 2.4vw, 0.98rem);
   opacity: 0;
   transform: translateY(10px) scale(0.92);
   animation: member-reveal 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: calc(var(--member-i, 0) * 120ms + 280ms);
+  animation-delay: calc(var(--member-i, 0) * 90ms + 180ms);
+}
+
+/* Kahoot-Style Ascending Podium Arena */
+.podium-arena {
+  display: grid;
+  align-items: end;
+  gap: clamp(0.45rem, 2vw, 1.25rem);
+  padding: 0.5rem clamp(0.15rem, 2vw, 1.25rem) 0;
+  min-height: clamp(235px, 34vh, 330px);
+}
+
+.podium-count-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.podium-count-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.podium-count-1 {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 340px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.podium-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.podium-team-card {
+  width: 100%;
+  min-height: 76px;
+  padding: clamp(0.45rem, 1.6vw, 0.8rem) clamp(0.35rem, 1.4vw, 0.75rem);
+  margin-bottom: 0.5rem;
+  border-radius: 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.22rem;
+  opacity: 0;
+  transform: translateY(20px) scale(0.88);
+  transition:
+    opacity 360ms ease,
+    transform 460ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.podium-column.is-revealed .podium-team-card {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.podium-column.podium-tier-gold.is-revealed .podium-team-card {
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.22), rgba(249, 115, 22, 0.12));
+  border-color: rgba(251, 191, 36, 0.72);
+  box-shadow: 0 0 28px rgba(251, 191, 36, 0.26);
+}
+
+.podium-column.podium-tier-silver.is-revealed .podium-team-card {
+  background: linear-gradient(180deg, rgba(226, 232, 240, 0.14), rgba(148, 163, 184, 0.08));
+  border-color: rgba(203, 213, 225, 0.5);
+}
+
+.podium-column.podium-tier-bronze.is-revealed .podium-team-card {
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.16), rgba(180, 83, 9, 0.08));
+  border-color: rgba(251, 146, 60, 0.5);
+}
+
+.podium-column.is-suspense-mystery .podium-team-card {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  background: rgba(251, 191, 36, 0.1);
+  border: 2px dashed rgba(212, 243, 28, 0.75);
+  animation: mystery-heartbeat 0.75s ease-in-out infinite;
+}
+
+.podium-crown {
+  margin-bottom: 0.1rem;
+}
+
+.podium-crown .flame-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.podium-team-name {
+  font-size: clamp(0.86rem, 2.8vw, 1.28rem);
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.15;
+  word-break: break-word;
+}
+
+.podium-team-points {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fde68a;
+  font-size: clamp(0.74rem, 2.2vw, 0.9rem);
+  font-weight: 800;
+}
+
+.podium-team-members {
+  font-size: clamp(0.68rem, 1.9vw, 0.8rem);
+  color: #cbd5e1;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.podium-mystery-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.podium-mystery-q {
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  font-weight: 900;
+  line-height: 1;
+  color: #d9f520;
+  text-shadow: 0 0 22px rgba(212, 243, 28, 0.7);
+}
+
+.podium-mystery-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #fde68a;
+}
+
+/* Rising Podium Pillars */
+.podium-pillar {
+  width: 100%;
+  border-radius: 16px 16px 6px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.6rem 0.35rem;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 0;
+  transform-origin: bottom center;
+  transform: scaleY(0.14);
+  opacity: 0.28;
+  transition:
+    transform 620ms cubic-bezier(0.22, 1.32, 0.36, 1),
+    opacity 380ms ease,
+    box-shadow 400ms ease;
+}
+
+.podium-tier-bronze .podium-pillar {
+  height: clamp(72px, 11vh, 96px);
+  background: linear-gradient(180deg, rgba(234, 88, 12, 0.78), rgba(124, 45, 18, 0.92));
+  border-color: rgba(251, 146, 60, 0.75);
+}
+
+.podium-tier-silver .podium-pillar {
+  height: clamp(104px, 16vh, 138px);
+  background: linear-gradient(180deg, rgba(148, 163, 184, 0.85), rgba(51, 65, 85, 0.95));
+  border-color: rgba(226, 232, 240, 0.8);
+}
+
+.podium-tier-gold .podium-pillar {
+  height: clamp(138px, 22vh, 182px);
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.92), rgba(217, 119, 6, 0.92) 55%, rgba(153, 27, 27, 0.95));
+  border-color: rgba(254, 240, 138, 0.95);
+}
+
+.podium-column.is-revealed .podium-pillar {
+  transform: scaleY(1);
+  opacity: 1;
+}
+
+.podium-column.podium-tier-gold.is-revealed .podium-pillar {
+  box-shadow:
+    0 0 38px rgba(251, 191, 36, 0.45),
+    inset 0 2px 18px rgba(255, 255, 255, 0.35);
+}
+
+.podium-column.is-suspense-mystery .podium-pillar {
+  transform: scaleY(0.42);
+  opacity: 0.72;
+  box-shadow: 0 0 28px rgba(212, 243, 28, 0.35);
+  animation: pillar-rumble 0.16s ease-in-out infinite alternate;
+}
+
+.podium-rank-num {
+  font-size: clamp(1.5rem, 4.8vw, 2.6rem);
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.podium-rank-sub {
+  font-size: clamp(0.65rem, 2vw, 0.8rem);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Hi-Vis Neon Fire Hose Track */
+.hose-track-wrap {
+  width: 100%;
+  margin-top: -0.35rem;
+}
+
+.hose-track-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.hose-track-wrap.hose-is-pressurized .hose-track-svg {
+  animation: hose-vibrate 0.12s linear infinite alternate;
+}
+
+.hose-pressure-wave {
+  animation: hose-surge 0.65s ease-in-out infinite alternate;
+}
+
+.nozzle-spray-flare {
+  transform-origin: 44px 0;
+  animation: spray-flicker 0.32s ease-in-out infinite alternate;
+}
+
+.ceremony-finale-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+  animation: fade-in 420ms ease;
+}
+
+.ceremony-finale-actions .btn-secondary {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.ceremony-finale-actions .btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+@media (max-width: 520px) {
+  .podium-team-members {
+    display: none;
+  }
+
+  .podium-rank-sub {
+    display: none;
+  }
+
+  .ceremony-finale-actions {
+    flex-direction: column;
+  }
+
+  .ceremony-finale-actions .btn {
+    width: 100%;
+  }
 }
 
 /* ==========================================================================
@@ -2766,6 +3441,57 @@ select {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@keyframes siren-pulse-a {
+  0%, 100% { opacity: 0.28; transform: scale(1); }
+  50% { opacity: 0.06; transform: scale(0.92); }
+}
+
+@keyframes siren-pulse-b {
+  0%, 100% { opacity: 0.06; transform: scale(0.92); }
+  50% { opacity: 0.28; transform: scale(1); }
+}
+
+@keyframes gate-hose-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes reveal-btn-pulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 26px rgba(249, 115, 22, 0.5), 0 10px 26px rgba(0, 0, 0, 0.45);
+  }
+  50% {
+    transform: scale(1.03);
+    box-shadow: 0 0 42px rgba(251, 191, 36, 0.72), 0 12px 30px rgba(0, 0, 0, 0.5);
+  }
+}
+
+@keyframes mystery-heartbeat {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.05); }
+}
+
+@keyframes pillar-rumble {
+  from { transform: scaleY(0.41) translateX(-1.5px); }
+  to { transform: scaleY(0.44) translateX(1.5px); }
+}
+
+@keyframes hose-vibrate {
+  from { transform: translateY(-1px); }
+  to { transform: translateY(1px); }
+}
+
+@keyframes hose-surge {
+  from { opacity: 0.25; }
+  to { opacity: 0.85; }
+}
+
+@keyframes spray-flicker {
+  from { transform: scale(0.92, 0.88); opacity: 0.48; }
+  to { transform: scale(1.08, 1.12); opacity: 0.82; }
+}
+
 /* ==========================================================================
    Reduced Motion (OS preference OR in-app toggle)
    ========================================================================== */
@@ -2778,7 +3504,8 @@ select {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .celebration-member-chip {
+  .celebration-member-chip,
+  .podium-column.is-revealed .podium-team-card {
     opacity: 1 !important;
     transform: none !important;
   }
@@ -2792,7 +3519,8 @@ select {
   transition-duration: 0.01ms !important;
 }
 
-[data-reduced-motion='true'] .celebration-member-chip {
+[data-reduced-motion='true'] .celebration-member-chip,
+[data-reduced-motion='true'] .podium-column.is-revealed .podium-team-card {
   opacity: 1 !important;
   transform: none !important;
 }

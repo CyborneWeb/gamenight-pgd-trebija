@@ -16,6 +16,7 @@ import {
   parseRouteFromHash,
   validateSyncState,
 } from './logic/sharing.js';
+import { buildPodiumEntries, isResultsSealed } from './logic/podium.js';
 import {
   AnimatedNumber,
   MOTION_TIMINGS,
@@ -163,6 +164,7 @@ export function App() {
   const lastSeenSpinRef = useRef(hostState.tieBreakerEvent?.roundId ?? null);
 
   const [celebrationOpen, setCelebrationOpen] = useState(false);
+  const [revealGateDismissed, setRevealGateDismissed] = useState(false);
   const lastSeenWinnerRef = useRef(hostState.winnerEvent?.timestamp ?? null);
 
   // Snapshot view state (in-memory only)
@@ -333,16 +335,30 @@ export function App() {
     }
   }, [activeState?.tieBreakerEvent, reducedMotion, route.mode]);
 
-  // Trigger winner celebration overlay on both host and live spectators when winner is newly decided
+  // Trigger winner celebration overlay on live spectators when host launches announcement
   useEffect(() => {
     const evt = activeState?.winnerEvent;
     if (!evt || !evt.timestamp) return;
     if (evt.timestamp === lastSeenWinnerRef.current) return;
     lastSeenWinnerRef.current = evt.timestamp;
     if (route.mode !== 'snapshot') {
+      setRevealGateDismissed(false);
+      setActiveStep('results');
       setCelebrationOpen(true);
     }
   }, [activeState?.winnerEvent, route.mode]);
+
+  const resultsSealed = useMemo(
+    () => isResultsSealed(summary, activeState, route.mode),
+    [summary, activeState, route.mode]
+  );
+
+  // Re-arm the full-screen gate whenever tournament returns to unsealed/in-progress state
+  useEffect(() => {
+    if (!resultsSealed) {
+      setRevealGateDismissed(false);
+    }
+  }, [resultsSealed]);
 
   // FLIP animation keys & element registrars
   const leaderboardOrderKey = useMemo(
@@ -556,6 +572,8 @@ export function App() {
   function handleLockGroups() {
     if (readOnly) return;
     cancelShuffleAnimation();
+    setRevealGateDismissed(false);
+    setCelebrationOpen(false);
     setHostState((prev) => ({
       ...prev,
       locked: true,
@@ -563,6 +581,7 @@ export function App() {
       tieBreakers: [],
       tieBreakerEvent: null,
       winnerEvent: null,
+      winnerRevealed: false,
     }));
     setActiveStep('tournament');
   }
@@ -592,10 +611,12 @@ export function App() {
         tieBreakerEvent: null,
       };
       const nextSummary = computeTournamentSummary(nextState);
-      if (nextSummary.winnerId && nextSummary.winnerId !== prev.winnerEvent?.winnerId) {
-        nextState.winnerEvent = { winnerId: nextSummary.winnerId, timestamp: Date.now() };
-      } else if (!nextSummary.winnerId) {
+      if (!nextSummary.winnerId) {
         nextState.winnerEvent = null;
+        nextState.winnerRevealed = false;
+      } else if (!prev.winnerRevealed || prev.winnerEvent?.winnerId !== nextSummary.winnerId) {
+        nextState.winnerEvent = null;
+        nextState.winnerRevealed = false;
       }
       return nextState;
     });
@@ -643,13 +664,29 @@ export function App() {
       });
       const nextState = { ...prev, tieBreakers: nextTieBreakers };
       const nextSummary = computeTournamentSummary(nextState);
-      if (nextSummary.winnerId && nextSummary.winnerId !== prev.winnerEvent?.winnerId) {
-        nextState.winnerEvent = { winnerId: nextSummary.winnerId, timestamp: Date.now() };
-      } else if (!nextSummary.winnerId) {
+      if (!nextSummary.winnerId) {
         nextState.winnerEvent = null;
+        nextState.winnerRevealed = false;
+      } else if (!prev.winnerRevealed || prev.winnerEvent?.winnerId !== nextSummary.winnerId) {
+        nextState.winnerEvent = null;
+        nextState.winnerRevealed = false;
       }
       return nextState;
     });
+  }
+
+  function handleRevealWinner() {
+    if (readOnly || !summary?.winnerId) return;
+    const now = Date.now();
+    lastSeenWinnerRef.current = now;
+    setRevealGateDismissed(false);
+    setHostState((prev) => ({
+      ...prev,
+      winnerRevealed: true,
+      winnerEvent: { winnerId: summary.winnerId, timestamp: now },
+    }));
+    setActiveStep('results');
+    setCelebrationOpen(true);
   }
 
   // Backup & reset handlers (host only)
@@ -689,6 +726,7 @@ export function App() {
     if (readOnly) return;
     cancelShuffleAnimation();
     setCelebrationOpen(false);
+    setRevealGateDismissed(false);
     setActiveSpinEvent(null);
     setHostState((prev) => ({
       ...prev,
@@ -698,6 +736,7 @@ export function App() {
       tieBreakers: [],
       tieBreakerEvent: null,
       winnerEvent: null,
+      winnerRevealed: false,
     }));
     setActiveStep('groups');
   }
@@ -706,22 +745,24 @@ export function App() {
     if (readOnly) return;
     cancelShuffleAnimation();
     setCelebrationOpen(false);
+    setRevealGateDismissed(false);
     setActiveSpinEvent(null);
     setHostState(createInitialState());
     setActiveStep('members');
   }
 
-  // Winner details for celebration overlay
-  const winnerInfo = useMemo(() => {
-    if (!activeState || !summary || !summary.winnerId) return null;
-    const group = activeState.groups.find((g) => g.id === summary.winnerId);
-    if (!group) return null;
-    const membersById = new Map(activeState.members.map((m) => [m.id, m]));
-    return {
-      name: group.name,
-      members: group.memberIds.map((id) => membersById.get(id)).filter(Boolean),
-    };
-  }, [activeState, summary]);
+  // Podium entries (Top 3 in reveal order: 3rd -> 2nd -> 1st)
+  const podiumEntries = useMemo(
+    () => (activeState && summary ? buildPodiumEntries(summary, activeState.members) : []),
+    [activeState, summary]
+  );
+
+  const showRevealGate = resultsSealed && !revealGateDismissed && !celebrationOpen;
+  const celebrationMode = celebrationOpen && podiumEntries.length > 0
+    ? 'ceremony'
+    : showRevealGate
+      ? 'gate'
+      : null;
 
   return (
     <div
@@ -907,9 +948,11 @@ export function App() {
                 locked={activeState.locked}
                 readOnly={readOnly}
                 summary={summary}
+                resultsSealed={resultsSealed}
                 onSetMatchResult={handleSetMatchResult}
                 onOpenLateArrival={() => setLateArrivalOpen(true)}
                 onGoToResults={() => setActiveStep('results')}
+                onRevealWinner={handleRevealWinner}
                 registerLeaderboardRowEl={registerLeaderboardRowEl}
                 AnimatedNumber={AnimatedNumber}
                 reducedMotion={reducedMotion}
@@ -924,9 +967,11 @@ export function App() {
                 tieBreakers={activeState.tieBreakers}
                 summary={summary}
                 readOnly={readOnly}
+                resultsSealed={resultsSealed}
                 onStartTieBreaker={handleStartTieBreaker}
                 onSetTieBreakerResult={handleSetTieBreakerResult}
                 onOpenCelebration={() => setCelebrationOpen(true)}
+                onRevealWinner={handleRevealWinner}
                 TieBreakerReelComponent={TieBreakerReel}
                 activeSpinEvent={activeSpinEvent}
                 onSpinComplete={() => setActiveSpinEvent(null)}
@@ -940,10 +985,13 @@ export function App() {
       </main>
 
       <WinnerCelebration
-        open={celebrationOpen && Boolean(winnerInfo)}
-        winnerName={winnerInfo?.name}
-        winnerMembers={winnerInfo?.members}
+        mode={celebrationMode}
+        podiumEntries={podiumEntries}
+        wonViaTieBreaker={Boolean(summary?.wonViaTieBreaker)}
+        readOnly={readOnly}
         reducedMotion={reducedMotion}
+        onStartReveal={handleRevealWinner}
+        onDismissGate={() => setRevealGateDismissed(true)}
         onClose={() => setCelebrationOpen(false)}
       />
 

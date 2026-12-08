@@ -219,9 +219,11 @@ export function TournamentStep({
   locked,
   readOnly,
   summary,
+  resultsSealed = false,
   onSetMatchResult,
   onOpenLateArrival = null,
   onGoToResults,
+  onRevealWinner = null,
   registerLeaderboardRowEl = null,
   AnimatedNumber = null,
   reducedMotion = false,
@@ -300,10 +302,26 @@ export function TournamentStep({
 
           {summary.allRegularMatchesPlayed && (
             <div className="notice notice-success notice-flex">
-              <span>{STRINGS.tournament.allCompleteBanner}</span>
-              <button type="button" className="btn btn-accent btn-sm" onClick={onGoToResults}>
-                {STRINGS.tournament.goToResults} →
-              </button>
+              <span>
+                {resultsSealed
+                  ? STRINGS.celebration.readyBody
+                  : STRINGS.tournament.allCompleteBanner}
+              </span>
+              {resultsSealed ? (
+                !readOnly && onRevealWinner && (
+                  <button
+                    type="button"
+                    className="btn btn-accent btn-sm"
+                    onClick={onRevealWinner}
+                  >
+                    {STRINGS.celebration.revealButton}
+                  </button>
+                )
+              ) : (
+                <button type="button" className="btn btn-accent btn-sm" onClick={onGoToResults}>
+                  {STRINGS.tournament.goToResults} →
+                </button>
+              )}
             </div>
           )}
 
@@ -437,14 +455,36 @@ export function TournamentStep({
       </div>
 
       <aside className="tournament-sidebar" aria-label={STRINGS.leaderboard.title}>
-        <Leaderboard
-          summary={summary}
-          games={games}
-          compact
-          registerRowEl={registerLeaderboardRowEl}
-          AnimatedNumber={AnimatedNumber}
-          reducedMotion={reducedMotion}
-        />
+        {resultsSealed ? (
+          <div className="leaderboard-card sealed-leaderboard-card">
+            <div className="sealed-badge-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="4" y="11" width="16" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+            </div>
+            <h3 className="leaderboard-title">{STRINGS.celebration.sealedLeaderboardTitle}</h3>
+            <p className="subtle-hint">{STRINGS.celebration.sealedLeaderboardHint}</p>
+            {!readOnly && onRevealWinner && (
+              <button
+                type="button"
+                className="btn btn-accent"
+                onClick={onRevealWinner}
+              >
+                {STRINGS.celebration.revealButton}
+              </button>
+            )}
+          </div>
+        ) : (
+          <Leaderboard
+            summary={summary}
+            games={games}
+            compact
+            registerRowEl={registerLeaderboardRowEl}
+            AnimatedNumber={AnimatedNumber}
+            reducedMotion={reducedMotion}
+          />
+        )}
       </aside>
     </div>
   );

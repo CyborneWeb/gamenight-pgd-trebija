@@ -27,6 +27,7 @@ export function createInitialState() {
     tieBreakers: [],
     tieBreakerEvent: null,
     winnerEvent: null,
+    winnerRevealed: false,
     shuffleId: 0,
   };
 }

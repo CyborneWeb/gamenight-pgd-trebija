@@ -11,9 +11,11 @@ export function ResultsStep({
   tieBreakers,
   summary,
   readOnly,
+  resultsSealed = false,
   onStartTieBreaker,
   onSetTieBreakerResult,
   onOpenCelebration,
+  onRevealWinner = null,
   TieBreakerReelComponent = null,
   activeSpinEvent = null,
   onSpinComplete = null,
@@ -46,15 +48,17 @@ export function ResultsStep({
             {STRINGS.results.title}
           </h2>
         </div>
-        <div className="panel-header-meta no-print">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => window.print()}
-          >
-            {STRINGS.results.printLeaderboard}
-          </button>
-        </div>
+        {!resultsSealed && (
+          <div className="panel-header-meta no-print">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => window.print()}
+            >
+              {STRINGS.results.printLeaderboard}
+            </button>
+          </div>
+        )}
       </div>
 
       {!summary.allRegularMatchesPlayed && (
@@ -67,7 +71,31 @@ export function ResultsStep({
         </div>
       )}
 
-      {winnerRow && (
+      {resultsSealed && (
+        <div className="sealed-results-card">
+          <div className="sealed-results-emblem">
+            <StationLogo className="winner-logo" decorative />
+          </div>
+          <span className="winner-eyebrow">{STRINGS.celebration.readyEyebrow}</span>
+          <h3 className="sealed-results-title">
+            {readOnly ? STRINGS.celebration.spectatorWaitingTitle : STRINGS.celebration.readyTitle}
+          </h3>
+          <p className="sealed-results-body">
+            {readOnly ? STRINGS.celebration.spectatorWaitingBody : STRINGS.celebration.readyBody}
+          </p>
+          {!readOnly && onRevealWinner && (
+            <button
+              type="button"
+              className="btn btn-accent btn-lg"
+              onClick={onRevealWinner}
+            >
+              {STRINGS.celebration.revealButton}
+            </button>
+          )}
+        </div>
+      )}
+
+      {!resultsSealed && winnerRow && (
         <div className="winner-banner">
           <div className="winner-banner-emblem">
             <StationLogo className="winner-logo" decorative />
@@ -181,7 +209,7 @@ export function ResultsStep({
                   <p className="subtle-hint">{STRINGS.results.tieBreakerInProgress}</p>
                 )}
 
-                {standing.winnerId && (
+                {!resultsSealed && standing.winnerId && (
                   <p className="tiebreaker-decided">
                     {STRINGS.results.tieBreakerDecided(
                       groupsById.get(standing.winnerId)?.name || STRINGS.common.unknownGroup
@@ -200,32 +228,36 @@ export function ResultsStep({
                   }}
                 />
 
-                <div className="tiebreaker-mini-standings">
-                  {standing.rows.map((r) => (
-                    <span
-                      key={r.groupId}
-                      className={`tb-standing-pill ${
-                        standing.winnerId === r.groupId ? 'tb-standing-winner' : ''
-                      }`}
-                    >
-                      {r.name}: {formatCount(r.points, PLURALS.point)}
-                    </span>
-                  ))}
-                </div>
+                {!resultsSealed && (
+                  <div className="tiebreaker-mini-standings">
+                    {standing.rows.map((r) => (
+                      <span
+                        key={r.groupId}
+                        className={`tb-standing-pill ${
+                          standing.winnerId === r.groupId ? 'tb-standing-winner' : ''
+                        }`}
+                      >
+                        {r.name}: {formatCount(r.points, PLURALS.point)}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </article>
             );
           })}
         </div>
       )}
 
-      <Leaderboard
-        summary={summary}
-        games={games}
-        defaultShowPerGame
-        registerRowEl={registerLeaderboardRowEl}
-        AnimatedNumber={AnimatedNumber}
-        reducedMotion={reducedMotion}
-      />
+      {!resultsSealed && (
+        <Leaderboard
+          summary={summary}
+          games={games}
+          defaultShowPerGame
+          registerRowEl={registerLeaderboardRowEl}
+          AnimatedNumber={AnimatedNumber}
+          reducedMotion={reducedMotion}
+        />
+      )}
     </section>
   );
 }
