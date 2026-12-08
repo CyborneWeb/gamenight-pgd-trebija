@@ -616,6 +616,94 @@ export function addLateMemberToGroup(state, rawName, preferredGroupId = null, rn
 }
 
 /**
+ * Remove groups that have zero members (e.g. after moving all members out before locking).
+ * Returns a new array without mutating inputs.
+ */
+export function pruneEmptyGroups(groups) {
+  if (!Array.isArray(groups)) return [];
+  return groups.filter((g) => Array.isArray(g?.memberIds) && g.memberIds.length > 0);
+}
+
+/**
+ * Generate the next available default group name (e.g. "Skupina 5") that does not
+ * collide with existing group names.
+ */
+export function nextAvailableGroupName(groups, nameForGroup = (n) => `Skupina ${n}`) {
+  const used = new Set((groups || []).map((g) => nameKey(g.name)));
+  let index = (groups || []).length + 1;
+  while (used.has(nameKey(nameForGroup(index)))) {
+    index += 1;
+  }
+  return nameForGroup(index);
+}
+
+/**
+ * Add a brand-new group of one or more late-arriving members without deleting
+ * any existing regular match results. All games automatically include the new group
+ * in their round-robin matrices; obsolete tie-breaker/winner flags are cleared
+ * because new unplayed matches now exist.
+ *
+ * @param {object} state
+ * @param {string} rawGroupName
+ * @param {string[]} rawMemberNames
+ * @param {(n: number) => string} [nameForGroup]
+ * @returns {{ ok: boolean, error?: 'empty_members' | 'duplicate_member', duplicateName?: string, group?: object, members?: object[], nextState?: object }}
+ */
+export function addLateGroup(
+  state,
+  rawGroupName,
+  rawMemberNames,
+  nameForGroup = (n) => `Skupina ${n}`
+) {
+  const cleanedNames = (Array.isArray(rawMemberNames) ? rawMemberNames : [])
+    .map((n) => normalizeName(n))
+    .filter(Boolean);
+
+  if (cleanedNames.length === 0) {
+    return { ok: false, error: 'empty_members' };
+  }
+
+  const existingKeys = new Set((state.members || []).map((m) => nameKey(m.name)));
+  const seenNewKeys = new Set();
+
+  for (const clean of cleanedNames) {
+    const key = nameKey(clean);
+    if (existingKeys.has(key) || seenNewKeys.has(key)) {
+      return { ok: false, error: 'duplicate_member', duplicateName: clean };
+    }
+    seenNewKeys.add(key);
+  }
+
+  const existingGroups = state.groups || [];
+  const cleanGroupName =
+    normalizeName(rawGroupName) || nextAvailableGroupName(existingGroups, nameForGroup);
+
+  const newMembers = cleanedNames.map((name) => ({ id: createId('m'), name }));
+  const newGroup = {
+    id: createId('grp'),
+    name: cleanGroupName,
+    memberIds: newMembers.map((m) => m.id),
+  };
+
+  return {
+    ok: true,
+    group: newGroup,
+    members: newMembers,
+    nextState: {
+      ...state,
+      members: [...(state.members || []), ...newMembers],
+      groups: [...existingGroups, newGroup],
+      // Preserve all existing results untouched; clear completion/tie-breaker state
+      // because the new group adds unplayed round-robin matches in every game.
+      tieBreakers: [],
+      tieBreakerEvent: null,
+      winnerEvent: null,
+      winnerRevealed: false,
+    },
+  };
+}
+
+/**
  * Get short initials for a group name (useful in compact matrix cells).
  */
 export function groupInitials(name) {

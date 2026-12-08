@@ -167,19 +167,28 @@ export const STRINGS = {
     moveMemberButton: 'Prestavi',
     moveMemberTitle: (name) => `Prestavi člana: ${name}`,
     moveMemberTo: (groupName) => `V skupino ${groupName}`,
-    dragHint: 'Povleci člana v drugo skupino ali klikni »Prestavi«.',
+    dragHint: 'Povleci člana za ročaj (⋮⋮) v drugo skupino ali klikni »Prestavi«.',
+    dragHandleLabel: (name) => `Povleci člana ${name}`,
     emptyState: 'Klikni »Naključno sestavi skupine« za razporeditev članov.',
     needMoreMembers: 'Dodaj vsaj 2 člana, da lahko sestaviš skupine.',
-    needAtLeastTwoGroups: 'Za turnir potrebujete vsaj 2 skupini. Zmanjšaj velikost skupine ali dodaj več članov.',
+    needAtLeastTwoGroups: 'Za turnir potrebujete vsaj 2 neprazni skupini. Zmanjšaj velikost skupine, razporedi člane ali dodaj več članov.',
+    emptyGroupsPruneNotice: (count) =>
+      `Prazne skupine (${count}) bodo ob zaklepu samodejno odstranjene.`,
+    emptyGroupsPrunedToast: (count) =>
+      `Ob zaklepu so bile odstranjene prazne skupine (${count}).`,
     confirmLockTitle: 'Zakleni skupine in začni turnir?',
     confirmLockBody: 'Zaklepanje skupin začne turnir in ponastavi vse obstoječe rezultate tekem ter razrešitve neodločenih izidov.',
+    confirmLockBodyWithEmpty: (count) =>
+      `Zaklepanje skupin začne turnir in ponastavi vse obstoječe rezultate tekem ter razrešitve neodločenih izidov. Prazne skupine (${count}) bodo ob zaklepu samodejno izbrisane.`,
     confirmUnlockTitle: 'Odkleni skupine?',
     confirmUnlockBody: 'Odklepanje omogoča urejanje skupin in članov. Ob ponovnem zaklepanju se bodo obstoječi rezultati ponastavili.',
     groupEmpty: 'Prazen seznam članov',
     goToTournament: 'Pojdi na turnir',
     lateArrivalButton: 'Dodaj zamudnika',
-    lateArrivalTitle: 'Dodaj zamudnika v skupino',
-    lateArrivalDescription: 'Dodaj člana, ki je prišel pozneje, brez ponastavitve rezultatov turnirja. Skupine, ki še niso polne, imajo prednost.',
+    lateArrivalTitle: 'Dodaj zamudnike',
+    lateArrivalDescription: 'Dodaj posameznega zamudnika v obstoječo skupino ali sestavi povsem novo skupino zamudnikov brez brisanja obstoječih rezultatov.',
+    lateArrivalTabExisting: 'V obstoječo skupino',
+    lateArrivalTabNewGroup: 'Nova skupina',
     lateArrivalGroupLabel: 'Izbira skupine',
     lateArrivalAutoOption: (priorityNames) =>
       priorityNames
@@ -190,6 +199,15 @@ export const STRINGS = {
     lateArrivalSubmit: 'Dodaj v skupino',
     lateArrivalSuccess: (memberName, groupName) =>
       `${memberName} je dodan v skupino ${groupName}.`,
+    lateNewGroupNameLabel: 'Ime nove skupine',
+    lateNewGroupMembersLabel: 'Člani nove skupine',
+    lateNewGroupAddMemberBtn: 'Dodaj',
+    lateNewGroupEmptyMembers: 'Dodaj vsaj enega člana za novo skupino.',
+    lateNewGroupDuplicateMember: (name) => `Član »${name}« je že na seznamu.`,
+    lateNewGroupPreserveHint: 'Nova skupina bo samodejno dodana v vse mreže rezultatov iger, dosedanji rezultati pa ostanejo ohranjeni.',
+    lateNewGroupSubmit: 'Ustvari novo skupino',
+    lateNewGroupSuccess: (groupName, memberCount) =>
+      `Nova skupina ${groupName} (${formatCount(memberCount, PLURALS.member)}) je dodana v turnir.`,
   },
 
   tournament: {

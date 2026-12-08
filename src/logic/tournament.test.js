@@ -11,6 +11,9 @@ import {
   moveMemberToGroup,
   getPriorityGroupsForLateMember,
   addLateMemberToGroup,
+  addLateGroup,
+  pruneEmptyGroups,
+  nextAvailableGroupName,
   sortByNameSl,
 } from './tournament.js';
 import { formatCount, pluralWord, PLURALS } from '../strings.sl.js';
@@ -313,5 +316,69 @@ describe('Late-arriving member assignment', () => {
     expect(manual.ok).toBe(true);
     expect(manual.group.id).toBe('g2');
     expect(manual.nextState.groups[1].memberIds).toHaveLength(5);
+  });
+
+  it('prunes empty groups cleanly before locking', () => {
+    const groups = [
+      { id: 'g1', name: 'Skupina 1', memberIds: ['m1', 'm2'] },
+      { id: 'g2', name: 'Skupina 2', memberIds: [] },
+      { id: 'g3', name: 'Skupina 3', memberIds: ['m3'] },
+      { id: 'g4', name: 'Skupina 4', memberIds: [] },
+    ];
+    const pruned = pruneEmptyGroups(groups);
+    expect(pruned.map((g) => g.id)).toEqual(['g1', 'g3']);
+    expect(nextAvailableGroupName(pruned)).toBe('Skupina 4');
+  });
+
+  it('adds a new latecomer group into all game matrices without deleting existing results', () => {
+    const state = lockedTournamentState();
+    state.games = [
+      { id: 'game1', name: 'Pikado' },
+      { id: 'game2', name: 'Kegljanje' },
+    ];
+    // Complete all 3 matches in game1 and 1 match in game2
+    state.results = {
+      game1: {
+        [matchKey('g1', 'g2')]: 'g1',
+        [matchKey('g1', 'g3')]: 'g1',
+        [matchKey('g2', 'g3')]: 'draw',
+      },
+      game2: {
+        [matchKey('g1', 'g2')]: 'g2',
+      },
+    };
+    state.winnerRevealed = true;
+    state.winnerEvent = { winnerId: 'g1', timestamp: 123 };
+
+    const res = addLateGroup(state, 'Zamudniki', ['Miha Kovač', 'Sara Novak']);
+    expect(res.ok).toBe(true);
+    expect(res.group.name).toBe('Zamudniki');
+    expect(res.members).toHaveLength(2);
+    expect(res.nextState.groups).toHaveLength(4);
+    expect(res.nextState.members).toHaveLength(12);
+
+    // Existing match results are 100% preserved
+    expect(res.nextState.results).toEqual(state.results);
+    // Obsolete completion flags are cleared because new unplayed matches exist
+    expect(res.nextState.winnerRevealed).toBe(false);
+    expect(res.nextState.winnerEvent).toBeNull();
+
+    // Every game's round-robin matrix expands from 3 matches to 6 matches (4 groups -> C(4,2) = 6)
+    const summary = computeTournamentSummary(res.nextState);
+    expect(summary.rows).toHaveLength(4);
+    expect(summary.gameProgress.game1).toEqual({ played: 3, total: 6, isComplete: false });
+    expect(summary.gameProgress.game2).toEqual({ played: 1, total: 6, isComplete: false });
+    expect(summary.totalPlayedMatches).toBe(4);
+    expect(summary.totalRegularMatches).toBe(12);
+    expect(summary.rows.find((r) => r.groupId === 'g1').points).toBe(2);
+    expect(summary.rows.find((r) => r.groupId === res.group.id).points).toBe(0);
+  });
+
+  it('rejects empty or duplicate member lists when creating a new latecomer group', () => {
+    const state = lockedTournamentState();
+    expect(addLateGroup(state, 'Nova', []).error).toBe('empty_members');
+    expect(addLateGroup(state, 'Nova', ['   ']).error).toBe('empty_members');
+    expect(addLateGroup(state, 'Nova', ['Član 1', 'Novi']).error).toBe('duplicate_member');
+    expect(addLateGroup(state, 'Nova', ['Ana', 'ana']).error).toBe('duplicate_member');
   });
 });

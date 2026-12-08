@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { FlameIcon } from './Header.jsx';
@@ -33,8 +33,16 @@ export function GroupsStep({
   const [confirmLockOpen, setConfirmLockOpen] = useState(false);
   const [confirmUnlockOpen, setConfirmUnlockOpen] = useState(false);
   const [moveModalMember, setMoveModalMember] = useState(null); // { memberId, memberName, fromGroupId }
-  const [dragMemberId, setDragMemberId] = useState(null);
-  const [dragOverGroupId, setDragOverGroupId] = useState(null);
+
+  // Pointer-based drag & drop (works smoothly on both desktop mouse and mobile touch)
+  const [activeDrag, setActiveDrag] = useState(null); // { memberId, memberName, fromGroupId, width, initX, initY }
+  const [dropTargetGroupId, setDropTargetGroupId] = useState(null);
+  const pendingDragRef = useRef(null);
+  const activeDragRef = useRef(null);
+  const dropTargetRef = useRef(null);
+  const ghostRef = useRef(null);
+  const onMoveMemberRef = useRef(onMoveMember);
+  onMoveMemberRef.current = onMoveMember;
 
   const membersById = useMemo(
     () => new Map(members.map((m) => [m.id, m])),
@@ -43,38 +51,177 @@ export function GroupsStep({
 
   const canEdit = !readOnly && !locked;
   const hasGroups = groups.length > 0;
-  const canLock = canEdit && groups.length >= 2 && gamesCount >= 1;
+  const nonEmptyGroupCount = useMemo(
+    () => groups.filter((g) => g.memberIds.length > 0).length,
+    [groups]
+  );
+  const emptyGroupCount = groups.length - nonEmptyGroupCount;
+  const canLock = canEdit && nonEmptyGroupCount >= 2 && gamesCount >= 1;
   const isAnimating = shuffleStage !== 'idle';
+  const canDragMembers = canEdit && !isAnimating && groups.length > 1;
 
-  function handleDragStart(e, memberId) {
-    if (!canEdit) return;
-    setDragMemberId(memberId);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', memberId);
-  }
-
-  function handleDragOver(e, groupId) {
-    if (!canEdit || !dragMemberId) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    if (dragOverGroupId !== groupId) {
-      setDragOverGroupId(groupId);
+  function findDropGroupIdAtPoint(clientX, clientY, fromGroupId) {
+    if (typeof document.elementsFromPoint !== 'function') return null;
+    const els = document.elementsFromPoint(clientX, clientY);
+    for (const el of els) {
+      const card = el.closest?.('[data-group-drop-id]');
+      if (card) {
+        const gid = card.getAttribute('data-group-drop-id');
+        return gid && gid !== fromGroupId ? gid : null;
+      }
     }
+    return null;
   }
 
-  function handleDrop(e, targetGroupId) {
-    e.preventDefault();
-    const droppedId = e.dataTransfer.getData('text/plain') || dragMemberId;
-    if (canEdit && droppedId) {
-      onMoveMember(droppedId, targetGroupId);
+  function clearDrag() {
+    pendingDragRef.current = null;
+    activeDragRef.current = null;
+    dropTargetRef.current = null;
+    setActiveDrag(null);
+    setDropTargetGroupId(null);
+    document.body.classList.remove('is-dragging-member');
+  }
+
+  // Cancel any in-flight drag if editing becomes disabled
+  useEffect(() => {
+    if (!canDragMembers && (activeDragRef.current || pendingDragRef.current)) {
+      clearDrag();
     }
-    setDragMemberId(null);
-    setDragOverGroupId(null);
-  }
+  }, [canDragMembers]);
 
-  function handleDragEnd() {
-    setDragMemberId(null);
-    setDragOverGroupId(null);
+  // Global pointer listeners during pending or active drag
+  useEffect(() => {
+    const handlePointerMove = (e) => {
+      const pending = pendingDragRef.current;
+      let active = activeDragRef.current;
+
+      if (!active && pending && e.pointerId === pending.pointerId) {
+        const dist = Math.hypot(e.clientX - pending.startX, e.clientY - pending.startY);
+        if (dist < pending.threshold) return;
+
+        window.getSelection?.()?.removeAllRanges();
+        document.body.classList.add('is-dragging-member');
+        active = {
+          pointerId: pending.pointerId,
+          memberId: pending.memberId,
+          memberName: pending.memberName,
+          fromGroupId: pending.fromGroupId,
+          offsetX: pending.offsetX,
+          offsetY: pending.offsetY,
+          width: pending.width,
+          initX: e.clientX - pending.offsetX,
+          initY: e.clientY - pending.offsetY,
+        };
+        pendingDragRef.current = null;
+        activeDragRef.current = active;
+        setActiveDrag(active);
+      }
+
+      if (!active || e.pointerId !== active.pointerId) return;
+
+      if (e.cancelable) e.preventDefault();
+
+      // Move floating ghost chip directly on GPU without React re-renders
+      if (ghostRef.current) {
+        const gx = e.clientX - active.offsetX;
+        const gy = e.clientY - active.offsetY;
+        ghostRef.current.style.transform = `translate3d(${gx}px, ${gy}px, 0) scale(1.03)`;
+      }
+
+      // Gentle viewport edge auto-scroll when dragging near top/bottom
+      const edgeZone = 64;
+      if (e.clientY < edgeZone) {
+        window.scrollBy(0, -10);
+      } else if (e.clientY > window.innerHeight - edgeZone) {
+        window.scrollBy(0, 10);
+      }
+
+      // Hit-test target group card reliably (never flickers over children)
+      const targetId = findDropGroupIdAtPoint(e.clientX, e.clientY, active.fromGroupId);
+      if (targetId !== dropTargetRef.current) {
+        dropTargetRef.current = targetId;
+        setDropTargetGroupId(targetId);
+      }
+    };
+
+    const handlePointerUp = (e) => {
+      const active = activeDragRef.current;
+      const pending = pendingDragRef.current;
+
+      if (active && e.pointerId === active.pointerId) {
+        const finalTarget =
+          findDropGroupIdAtPoint(e.clientX, e.clientY, active.fromGroupId) ||
+          dropTargetRef.current;
+        if (finalTarget && finalTarget !== active.fromGroupId) {
+          onMoveMemberRef.current(active.memberId, finalTarget);
+        }
+        clearDrag();
+        return;
+      }
+
+      if (pending && e.pointerId === pending.pointerId) {
+        pendingDragRef.current = null;
+      }
+    };
+
+    const handlePointerCancel = (e) => {
+      const active = activeDragRef.current;
+      const pending = pendingDragRef.current;
+      if (
+        (active && e.pointerId === active.pointerId) ||
+        (pending && e.pointerId === pending.pointerId)
+      ) {
+        clearDrag();
+      }
+    };
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && (activeDragRef.current || pendingDragRef.current)) {
+        clearDrag();
+      }
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerCancel);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerCancel);
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.classList.remove('is-dragging-member');
+    };
+  }, []);
+
+  function handleChipPointerDown(e, member, fromGroupId) {
+    if (!canDragMembers) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest('button')) return;
+
+    const isHandle = Boolean(e.target.closest('.drag-handle'));
+    // On touch screens, require dragging from the grip handle so normal page scrolling stays natural
+    if (e.pointerType === 'touch' && !isHandle) return;
+
+    const chipEl = e.currentTarget;
+    const rect = chipEl.getBoundingClientRect();
+
+    if (isHandle && e.cancelable) {
+      e.preventDefault();
+    }
+
+    pendingDragRef.current = {
+      pointerId: e.pointerId,
+      memberId: member.id,
+      memberName: member.name,
+      fromGroupId,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      width: rect.width,
+      threshold: isHandle ? 2 : 5,
+    };
   }
 
   // Members currently still sitting in the dealing pool during multi-stage shuffle
@@ -196,18 +343,26 @@ export function GroupsStep({
         <p className="empty-state">{STRINGS.groups.emptyState}</p>
       ) : (
         <>
-          {canEdit && !isAnimating && (
+          {canDragMembers && (
             <p className="subtle-hint">{STRINGS.groups.dragHint}</p>
           )}
 
-          {groups.length < 2 && (
+          {nonEmptyGroupCount < 2 && (
             <div className="notice notice-warning">{STRINGS.groups.needAtLeastTwoGroups}</div>
+          )}
+
+          {canEdit && emptyGroupCount > 0 && nonEmptyGroupCount >= 2 && (
+            <div className="notice notice-info">
+              {STRINGS.groups.emptyGroupsPruneNotice(emptyGroupCount)}
+            </div>
           )}
 
           <div className="groups-grid">
             {groups.map((group) => {
-              const isDropTarget = dragOverGroupId === group.id;
+              const isDropTarget = dropTargetGroupId === group.id;
+              const isSourceGroup = activeDrag?.fromGroupId === group.id;
               const isJustCompleted = completedGroupIds?.has(group.id);
+              const isEmptyGroup = !isAnimating && group.memberIds.length === 0;
               const displayedMemberIds =
                 isAnimating && visibleMemberSet
                   ? group.memberIds.filter((id) => visibleMemberSet.has(id))
@@ -218,14 +373,12 @@ export function GroupsStep({
               return (
                 <div
                   key={group.id}
+                  data-group-drop-id={group.id}
                   className={`group-card ${isDropTarget ? 'group-card-drop' : ''} ${
-                    isJustCompleted ? 'group-card-complete' : ''
+                    activeDrag && !isSourceGroup && !isDropTarget ? 'group-card-drop-ready' : ''
+                  } ${isJustCompleted ? 'group-card-complete' : ''} ${
+                    isEmptyGroup ? 'group-card-empty' : ''
                   }`}
-                  onDragOver={(e) => handleDragOver(e, group.id)}
-                  onDragLeave={() => {
-                    if (dragOverGroupId === group.id) setDragOverGroupId(null);
-                  }}
-                  onDrop={(e) => handleDrop(e, group.id)}
                 >
                   <div className="group-card-header">
                     {canEdit ? (
@@ -258,18 +411,41 @@ export function GroupsStep({
                       {displayedMemberIds.map((memberId) => {
                         const member = membersById.get(memberId);
                         if (!member) return null;
+                        const isBeingDragged = activeDrag?.memberId === member.id;
                         return (
                           <li
                             key={member.id}
                             ref={registerFlipEl ? (el) => registerFlipEl(member.id, el) : undefined}
-                            className={`member-chip ${canEdit ? 'member-chip-draggable' : ''} ${
-                              dragMemberId === member.id ? 'member-chip-dragging' : ''
+                            className={`member-chip ${canDragMembers ? 'member-chip-draggable' : ''} ${
+                              isBeingDragged ? 'member-chip-dragging' : ''
                             }`}
-                            draggable={canEdit}
-                            onDragStart={(e) => handleDragStart(e, member.id)}
-                            onDragEnd={handleDragEnd}
+                            onPointerDown={(e) => handleChipPointerDown(e, member, group.id)}
                           >
-                            <span className="member-chip-name">{member.name}</span>
+                            <div className="member-chip-lead">
+                              {canDragMembers && (
+                                <span
+                                  className="drag-handle"
+                                  aria-label={STRINGS.groups.dragHandleLabel(member.name)}
+                                  title={STRINGS.groups.dragHandleLabel(member.name)}
+                                >
+                                  <svg
+                                    viewBox="0 0 16 16"
+                                    width="16"
+                                    height="16"
+                                    fill="currentColor"
+                                    aria-hidden="true"
+                                  >
+                                    <circle cx="5.5" cy="3.5" r="1.35" />
+                                    <circle cx="10.5" cy="3.5" r="1.35" />
+                                    <circle cx="5.5" cy="8" r="1.35" />
+                                    <circle cx="10.5" cy="8" r="1.35" />
+                                    <circle cx="5.5" cy="12.5" r="1.35" />
+                                    <circle cx="10.5" cy="12.5" r="1.35" />
+                                  </svg>
+                                </span>
+                              )}
+                              <span className="member-chip-name">{member.name}</span>
+                            </div>
                             {canEdit && groups.length > 1 && (
                               <button
                                 type="button"
@@ -295,6 +471,31 @@ export function GroupsStep({
             })}
           </div>
         </>
+      )}
+
+      {/* Floating GPU-positioned drag preview chip */}
+      {activeDrag && (
+        <div
+          ref={ghostRef}
+          className="drag-ghost-chip"
+          style={{
+            width: `${activeDrag.width}px`,
+            transform: `translate3d(${activeDrag.initX}px, ${activeDrag.initY}px, 0) scale(1.03)`,
+          }}
+          aria-hidden="true"
+        >
+          <span className="drag-handle drag-handle-ghost">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
+              <circle cx="5.5" cy="3.5" r="1.35" />
+              <circle cx="10.5" cy="3.5" r="1.35" />
+              <circle cx="5.5" cy="8" r="1.35" />
+              <circle cx="10.5" cy="8" r="1.35" />
+              <circle cx="5.5" cy="12.5" r="1.35" />
+              <circle cx="10.5" cy="12.5" r="1.35" />
+            </svg>
+          </span>
+          <span className="member-chip-name">{activeDrag.memberName}</span>
+        </div>
       )}
 
       {!readOnly && hasGroups && (
@@ -383,7 +584,11 @@ export function GroupsStep({
       <ConfirmDialog
         open={confirmLockOpen}
         title={STRINGS.groups.confirmLockTitle}
-        body={STRINGS.groups.confirmLockBody}
+        body={
+          emptyGroupCount > 0
+            ? STRINGS.groups.confirmLockBodyWithEmpty(emptyGroupCount)
+            : STRINGS.groups.confirmLockBody
+        }
         onCancel={() => setConfirmLockOpen(false)}
         onConfirm={() => {
           setConfirmLockOpen(false);

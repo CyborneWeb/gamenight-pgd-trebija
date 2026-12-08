@@ -2,12 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
 import { STRINGS } from './strings.sl.js';
 import {
+  addLateGroup,
   addLateMemberToGroup,
   createId,
   createInitialState,
   computeTournamentSummary,
   moveMemberToGroup,
   pickTieBreakerGame,
+  pruneEmptyGroups,
   sortByNameSl,
   splitIntoGroups,
 } from './logic/tournament.js';
@@ -570,20 +572,51 @@ export function App() {
     return true;
   }
 
+  function handleAddLateGroup(groupName, memberNames) {
+    if (readOnly) return false;
+    const outcome = addLateGroup(
+      hostState,
+      groupName,
+      memberNames,
+      STRINGS.groups.defaultGroupName
+    );
+    if (!outcome.ok) return false;
+    cancelShuffleAnimation();
+    setCelebrationOpen(false);
+    setRevealGateDismissed(false);
+    setHostState(outcome.nextState);
+    showToast(
+      STRINGS.groups.lateNewGroupSuccess(outcome.group.name, outcome.members.length),
+      'success'
+    );
+    return true;
+  }
+
   function handleLockGroups() {
     if (readOnly) return;
+    const nonEmptyGroups = pruneEmptyGroups(hostState.groups);
+    if (nonEmptyGroups.length < 2) return;
+    const removedEmptyCount = hostState.groups.length - nonEmptyGroups.length;
     cancelShuffleAnimation();
     setRevealGateDismissed(false);
     setCelebrationOpen(false);
-    setHostState((prev) => ({
-      ...prev,
-      locked: true,
-      results: {},
-      tieBreakers: [],
-      tieBreakerEvent: null,
-      winnerEvent: null,
-      winnerRevealed: false,
-    }));
+    setHostState((prev) => {
+      const pruned = pruneEmptyGroups(prev.groups);
+      if (pruned.length < 2) return prev;
+      return {
+        ...prev,
+        groups: pruned,
+        locked: true,
+        results: {},
+        tieBreakers: [],
+        tieBreakerEvent: null,
+        winnerEvent: null,
+        winnerRevealed: false,
+      };
+    });
+    if (removedEmptyCount > 0) {
+      showToast(STRINGS.groups.emptyGroupsPrunedToast(removedEmptyCount), 'info');
+    }
     setActiveStep('tournament');
   }
 
@@ -1026,6 +1059,7 @@ export function App() {
             groups={hostState.groups}
             groupSize={hostState.groupSize}
             onAddLateMember={handleAddLateMember}
+            onAddLateGroup={handleAddLateGroup}
           />
           <SettingsDialog
             open={settingsOpen}
