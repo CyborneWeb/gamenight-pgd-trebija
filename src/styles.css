@@ -10,7 +10,7 @@
   --surface: #1c1f26;
   --surface-elevated: #242833;
   --surface-hover: #2c313f;
-  --header-bg: rgba(24, 27, 34, 0.92);
+  --header-bg: rgba(24, 27, 34, 0.97);
   --subtle-bg: rgba(0, 0, 0, 0.2);
   --subtle-tint: rgba(255, 255, 255, 0.04);
   --border: #323846;
@@ -69,7 +69,7 @@
   --surface: #ffffff;
   --surface-elevated: #f8f9fc;
   --surface-hover: #eceff5;
-  --header-bg: rgba(255, 255, 255, 0.94);
+  --header-bg: rgba(255, 255, 255, 0.97);
   --subtle-bg: rgba(15, 23, 42, 0.045);
   --subtle-tint: rgba(15, 23, 42, 0.04);
   --border: #dce1ea;
@@ -176,7 +176,6 @@ select {
 
 .app-header {
   background: var(--header-bg);
-  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
@@ -1297,7 +1296,7 @@ select {
   color: var(--text-strong);
   font-weight: 600;
   font-size: 0.92rem;
-  box-shadow: var(--shadow);
+  will-change: transform;
 }
 
 .groups-grid {
@@ -1649,9 +1648,11 @@ select {
 }
 
 .progress-fill {
+  width: 100%;
   height: 100%;
+  transform-origin: left center;
   background: linear-gradient(90deg, var(--red), var(--ember), var(--gold));
-  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .game-card-complete .progress-fill {
@@ -2210,13 +2211,11 @@ select {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(6, 8, 12, 0.74);
-  backdrop-filter: blur(4px);
+  background: rgba(6, 8, 12, 0.78);
   display: grid;
   place-items: center;
   padding: 1rem;
   z-index: 80;
-  animation: fade-in 150ms ease;
 }
 
 .modal-card {
@@ -2431,8 +2430,10 @@ select {
 .toast {
   position: fixed;
   bottom: 1.25rem;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  width: fit-content;
+  margin: 0 auto;
   padding: 0.75rem 1.2rem;
   border-radius: var(--radius-md);
   background: var(--surface-elevated);
@@ -2443,7 +2444,6 @@ select {
   z-index: 120;
   max-width: calc(100vw - 2rem);
   text-align: center;
-  animation: toast-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .toast-success {
@@ -2491,7 +2491,6 @@ select {
 .reel-window-landed {
   border-color: var(--gold);
   box-shadow: 0 0 24px rgba(251, 191, 36, 0.35);
-  animation: reel-land 420ms cubic-bezier(0.22, 1.4, 0.36, 1);
 }
 
 .reel-item {
@@ -2590,7 +2589,6 @@ select {
   padding: clamp(0.75rem, 2.5vw, 1.5rem);
   overflow-y: auto;
   overflow-x: hidden;
-  animation: fade-in 260ms ease;
 }
 
 .celebration-overlay.celebration-suspense {
@@ -2616,7 +2614,7 @@ select {
   z-index: 1;
 }
 
-/* Subtle ambient firefighter blue/red siren glow */
+/* Blur-free radial ambient firefighter blue/red siren glow (pure GPU opacity/scale) */
 .siren-beams {
   position: fixed;
   inset: 0;
@@ -2627,29 +2625,31 @@ select {
 
 .siren-beam {
   position: absolute;
-  top: -35%;
-  width: 72vmax;
-  height: 72vmax;
+  top: -32%;
+  width: 68vmax;
+  height: 68vmax;
   border-radius: 50%;
-  filter: blur(75px);
-  opacity: 0.22;
+  will-change: transform, opacity;
 }
 
 .siren-beam-blue {
-  left: -20%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.9), transparent 65%);
-  animation: siren-pulse-a 3.2s ease-in-out infinite;
+  left: -18%;
+  background: radial-gradient(
+    circle,
+    rgba(56, 189, 248, 0.55) 0%,
+    rgba(56, 189, 248, 0.16) 38%,
+    rgba(56, 189, 248, 0) 70%
+  );
 }
 
 .siren-beam-red {
-  right: -20%;
-  background: radial-gradient(circle, rgba(239, 68, 68, 0.95), transparent 65%);
-  animation: siren-pulse-b 3.2s ease-in-out infinite;
-}
-
-.celebration-suspense .siren-beam {
-  opacity: 0.36;
-  animation-duration: 1.15s;
+  right: -18%;
+  background: radial-gradient(
+    circle,
+    rgba(239, 68, 68, 0.58) 0%,
+    rgba(239, 68, 68, 0.16) 38%,
+    rgba(239, 68, 68, 0) 70%
+  );
 }
 
 /* Full-screen Pre-Announcement Gate */
@@ -2661,13 +2661,11 @@ select {
   text-align: center;
   padding: clamp(1.75rem, 4vw, 2.75rem) clamp(1.25rem, 4vw, 2.25rem);
   border-radius: 26px;
-  background: rgba(18, 21, 29, 0.88);
+  background: rgba(15, 18, 26, 0.94);
   border: 2px solid rgba(251, 191, 36, 0.6);
   box-shadow:
-    0 0 70px rgba(220, 38, 38, 0.32),
-    0 0 28px rgba(212, 243, 28, 0.14),
+    0 0 42px rgba(220, 38, 38, 0.28),
     var(--shadow-lg);
-  backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2678,8 +2676,7 @@ select {
   width: clamp(140px, 36vw, 186px);
   height: auto;
   margin: -0.2rem 0 0.75rem;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5));
-  animation: gate-hose-float 3.2s ease-in-out infinite;
+  will-change: transform;
 }
 
 .gate-title {
@@ -2688,7 +2685,7 @@ select {
   font-weight: 900;
   line-height: 1.12;
   color: #ffffff;
-  text-shadow: 0 2px 20px rgba(249, 115, 22, 0.4);
+  text-shadow: 0 2px 18px rgba(249, 115, 22, 0.36);
 }
 
 .gate-body {
@@ -2716,9 +2713,9 @@ select {
   border-radius: 14px;
   border: 2px solid rgba(254, 240, 138, 0.75);
   box-shadow:
-    0 0 30px rgba(249, 115, 22, 0.55),
-    0 10px 26px rgba(0, 0, 0, 0.45);
-  animation: reveal-btn-pulse 2.2s ease-in-out infinite;
+    0 0 28px rgba(249, 115, 22, 0.5),
+    0 10px 24px rgba(0, 0, 0, 0.42);
+  will-change: transform;
 }
 
 .gate-btn-flame {
@@ -2755,8 +2752,7 @@ select {
   height: 11px;
   border-radius: 50%;
   background: #f97316;
-  box-shadow: 0 0 12px #f97316;
-  animation: pulse-dot 1.4s infinite;
+  animation: pulse-dot 1.4s ease-in-out infinite;
 }
 
 /* Ceremony Stage Layout */
@@ -2772,10 +2768,9 @@ select {
   gap: clamp(0.75rem, 2vw, 1.25rem);
   padding: clamp(0.9rem, 2.5vw, 1.5rem);
   border-radius: 26px;
-  background: rgba(15, 18, 25, 0.84);
+  background: rgba(13, 16, 23, 0.93);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.62);
 }
 
 .celebration-finale .ceremony-stage {
@@ -2899,17 +2894,19 @@ select {
 }
 
 .pressure-meter-fill {
+  width: 100%;
   height: 100%;
+  transform-origin: left center;
   border-radius: 999px;
   background: linear-gradient(90deg, #38bdf8, #d9f520 55%, #f97316 82%, #ef4444);
-  transition: width 120ms linear;
+  will-change: transform;
 }
 
 /* Finale Hero Spotlight */
 .finale-hero {
   text-align: center;
   padding: 0.65rem 1rem 0.25rem;
-  animation: winner-zoom 520ms cubic-bezier(0.22, 1.3, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 
 .finale-hero-badge {
@@ -2944,9 +2941,8 @@ select {
   line-height: 1.08;
   color: #ffffff;
   text-shadow:
-    0 0 32px rgba(251, 191, 36, 0.65),
-    0 4px 18px rgba(0, 0, 0, 0.55);
-  animation: winner-zoom 550ms cubic-bezier(0.22, 1.3, 0.36, 1) both;
+    0 0 26px rgba(251, 191, 36, 0.55),
+    0 4px 14px rgba(0, 0, 0, 0.5);
 }
 
 .finale-hero-points {
@@ -2977,10 +2973,6 @@ select {
   color: #fef3c7;
   font-weight: 700;
   font-size: clamp(0.84rem, 2.4vw, 0.98rem);
-  opacity: 0;
-  transform: translateY(10px) scale(0.92);
-  animation: member-reveal 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: calc(var(--member-i, 0) * 90ms + 180ms);
 }
 
 /* Kahoot-Style Ascending Podium Arena */
@@ -3030,16 +3022,10 @@ select {
   align-items: center;
   justify-content: flex-end;
   gap: 0.22rem;
-  opacity: 0;
-  transform: translateY(20px) scale(0.88);
-  transition:
-    opacity 360ms ease,
-    transform 460ms cubic-bezier(0.22, 1.35, 0.36, 1);
+  will-change: transform, opacity;
 }
 
 .podium-column.is-revealed .podium-team-card {
-  opacity: 1;
-  transform: translateY(0) scale(1);
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
@@ -3047,7 +3033,7 @@ select {
 .podium-column.podium-tier-gold.is-revealed .podium-team-card {
   background: linear-gradient(180deg, rgba(251, 191, 36, 0.22), rgba(249, 115, 22, 0.12));
   border-color: rgba(251, 191, 36, 0.72);
-  box-shadow: 0 0 28px rgba(251, 191, 36, 0.26);
+  box-shadow: 0 0 24px rgba(251, 191, 36, 0.24);
 }
 
 .podium-column.podium-tier-silver.is-revealed .podium-team-card {
@@ -3061,11 +3047,8 @@ select {
 }
 
 .podium-column.is-suspense-mystery .podium-team-card {
-  opacity: 1;
-  transform: translateY(0) scale(1);
   background: rgba(251, 191, 36, 0.1);
   border: 2px dashed rgba(212, 243, 28, 0.75);
-  animation: mystery-heartbeat 0.75s ease-in-out infinite;
 }
 
 .podium-crown {
@@ -3129,7 +3112,7 @@ select {
   color: #fde68a;
 }
 
-/* Rising Podium Pillars */
+/* Rising Podium Pillars (animated via Motion GPU spring) */
 .podium-pillar {
   width: 100%;
   border-radius: 16px 16px 6px 6px;
@@ -3142,12 +3125,7 @@ select {
   border: 2px solid rgba(255, 255, 255, 0.14);
   border-bottom: 0;
   transform-origin: bottom center;
-  transform: scaleY(0.14);
-  opacity: 0.28;
-  transition:
-    transform 620ms cubic-bezier(0.22, 1.32, 0.36, 1),
-    opacity 380ms ease,
-    box-shadow 400ms ease;
+  will-change: transform, opacity;
 }
 
 .podium-tier-bronze .podium-pillar {
@@ -3168,22 +3146,14 @@ select {
   border-color: rgba(254, 240, 138, 0.95);
 }
 
-.podium-column.is-revealed .podium-pillar {
-  transform: scaleY(1);
-  opacity: 1;
-}
-
 .podium-column.podium-tier-gold.is-revealed .podium-pillar {
   box-shadow:
-    0 0 38px rgba(251, 191, 36, 0.45),
-    inset 0 2px 18px rgba(255, 255, 255, 0.35);
+    0 0 32px rgba(251, 191, 36, 0.4),
+    inset 0 2px 14px rgba(255, 255, 255, 0.32);
 }
 
 .podium-column.is-suspense-mystery .podium-pillar {
-  transform: scaleY(0.42);
-  opacity: 0.72;
-  box-shadow: 0 0 28px rgba(212, 243, 28, 0.35);
-  animation: pillar-rumble 0.16s ease-in-out infinite alternate;
+  box-shadow: 0 0 24px rgba(212, 243, 28, 0.3);
 }
 
 .podium-rank-num {
@@ -3215,19 +3185,6 @@ select {
   overflow: visible;
 }
 
-.hose-track-wrap.hose-is-pressurized .hose-track-svg {
-  animation: hose-vibrate 0.12s linear infinite alternate;
-}
-
-.hose-pressure-wave {
-  animation: hose-surge 0.65s ease-in-out infinite alternate;
-}
-
-.nozzle-spray-flare {
-  transform-origin: 44px 0;
-  animation: spray-flicker 0.32s ease-in-out infinite alternate;
-}
-
 .ceremony-finale-actions {
   display: flex;
   flex-wrap: wrap;
@@ -3235,7 +3192,6 @@ select {
   justify-content: center;
   gap: 0.75rem;
   padding-top: 0.25rem;
-  animation: fade-in 420ms ease;
 }
 
 .ceremony-finale-actions .btn-secondary {
@@ -3269,10 +3225,6 @@ select {
 /* ==========================================================================
    Animations (transform & opacity only)
    ========================================================================== */
-
-.step-transition {
-  animation: step-fade 200ms cubic-bezier(0.22, 1, 0.36, 1);
-}
 
 .item-enter {
   animation: item-slide-in 210ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -3414,82 +3366,14 @@ select {
 }
 
 @keyframes pulse-dot {
-  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
-  70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.38); opacity: 0.45; }
 }
 
 @keyframes progress-pop {
   0% { transform: scaleY(1); }
   50% { transform: scaleY(1.8); }
   100% { transform: scaleY(1); }
-}
-
-@keyframes reel-land {
-  0% { transform: scale(0.94); }
-  55% { transform: scale(1.04); }
-  100% { transform: scale(1); }
-}
-
-@keyframes winner-zoom {
-  0% { opacity: 0; transform: scale(0.7); }
-  70% { opacity: 1; transform: scale(1.05); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
-@keyframes member-reveal {
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes siren-pulse-a {
-  0%, 100% { opacity: 0.28; transform: scale(1); }
-  50% { opacity: 0.06; transform: scale(0.92); }
-}
-
-@keyframes siren-pulse-b {
-  0%, 100% { opacity: 0.06; transform: scale(0.92); }
-  50% { opacity: 0.28; transform: scale(1); }
-}
-
-@keyframes gate-hose-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-
-@keyframes reveal-btn-pulse {
-  0%, 100% {
-    transform: scale(1);
-    box-shadow: 0 0 26px rgba(249, 115, 22, 0.5), 0 10px 26px rgba(0, 0, 0, 0.45);
-  }
-  50% {
-    transform: scale(1.03);
-    box-shadow: 0 0 42px rgba(251, 191, 36, 0.72), 0 12px 30px rgba(0, 0, 0, 0.5);
-  }
-}
-
-@keyframes mystery-heartbeat {
-  0%, 100% { transform: scale(1); }
-  45% { transform: scale(1.05); }
-}
-
-@keyframes pillar-rumble {
-  from { transform: scaleY(0.41) translateX(-1.5px); }
-  to { transform: scaleY(0.44) translateX(1.5px); }
-}
-
-@keyframes hose-vibrate {
-  from { transform: translateY(-1px); }
-  to { transform: translateY(1px); }
-}
-
-@keyframes hose-surge {
-  from { opacity: 0.25; }
-  to { opacity: 0.85; }
-}
-
-@keyframes spray-flicker {
-  from { transform: scale(0.92, 0.88); opacity: 0.48; }
-  to { transform: scale(1.08, 1.12); opacity: 0.82; }
 }
 
 /* ==========================================================================

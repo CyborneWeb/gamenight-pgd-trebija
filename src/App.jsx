@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
 import { STRINGS } from './strings.sl.js';
 import {
   addLateMemberToGroup,
@@ -765,10 +766,12 @@ export function App() {
       : null;
 
   return (
-    <div
-      className={`app-shell ${readOnly ? 'spectator-mode' : ''}`}
-      data-reduced-motion={reducedMotion ? 'true' : 'false'}
-    >
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
+        <div
+          className={`app-shell ${readOnly ? 'spectator-mode' : ''}`}
+          data-reduced-motion={reducedMotion ? 'true' : 'false'}
+        >
       <Header
         mode={route.mode}
         snapshotTimeLabel={
@@ -883,7 +886,13 @@ export function App() {
 
         {/* Main step views */}
         {activeState && summary && (
-          <div key={activeStep} className="step-transition">
+          <m.div
+            key={activeStep}
+            className="step-transition"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
             {activeStep === 'members' && (
               <MembersStep
                 members={activeState.members}
@@ -980,7 +989,7 @@ export function App() {
                 reducedMotion={reducedMotion}
               />
             )}
-          </div>
+          </m.div>
         )}
       </main>
 
@@ -1038,6 +1047,8 @@ export function App() {
       )}
 
       <Toast message={toast?.message} tone={toast?.tone} />
-    </div>
+        </div>
+      </MotionConfig>
+    </LazyMotion>
   );
 }

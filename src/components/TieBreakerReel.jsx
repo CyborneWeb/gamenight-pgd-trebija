@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { m } from 'motion/react';
 import { STRINGS } from '../strings.sl.js';
 import { MOTION_TIMINGS } from '../motion.js';
 
@@ -77,9 +78,13 @@ export function TieBreakerReel({
           ? STRINGS.results.tieBreakerChosen(targetGame.name)
           : STRINGS.results.tieBreakerSpinning}
       </div>
-      <div className={`reel-window ${landed ? 'reel-window-landed' : ''}`}>
+      <m.div
+        className={`reel-window ${landed ? 'reel-window-landed' : ''}`}
+        animate={landed ? { scale: [0.95, 1.04, 1] } : { scale: 1 }}
+        transition={{ type: 'spring', stiffness: 360, damping: 20 }}
+      >
         <div className="reel-item">{displayGame?.name || targetGame.name}</div>
-      </div>
+      </m.div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { m } from 'motion/react';
 import { STRINGS } from '../strings.sl.js';
 import { matchKey, groupInitials } from '../logic/tournament.js';
 import { Leaderboard } from './Leaderboard.jsx';
@@ -420,7 +421,12 @@ export function TournamentStep({
                     aria-valuemin={0}
                     aria-valuemax={100}
                   >
-                    <div className="progress-fill" style={{ width: `${pct}%` }} />
+                    <m.div
+                      className="progress-fill"
+                      initial={false}
+                      animate={{ scaleX: pct / 100 }}
+                      transition={{ type: 'spring', stiffness: 240, damping: 26 }}
+                    />
                   </div>
 
                   {!isCollapsed && (
