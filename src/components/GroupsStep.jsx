@@ -41,6 +41,7 @@ export function GroupsStep({
   const activeDragRef = useRef(null);
   const dropTargetRef = useRef(null);
   const ghostRef = useRef(null);
+  const groupCardRefs = useRef(new Map());
   const onMoveMemberRef = useRef(onMoveMember);
   onMoveMemberRef.current = onMoveMember;
 
@@ -226,6 +227,30 @@ export function GroupsStep({
 
   const visibleGroups = isAnimating ? groups.slice(0, revealedGroupsCount) : groups;
 
+  // Auto-scroll smoothly to the newly revealed group (especially helpful in vertical mobile lists)
+  useEffect(() => {
+    if (!isAnimating || revealedGroupsCount <= 0) return undefined;
+    const latestGroup = groups[revealedGroupsCount - 1];
+    if (!latestGroup) return undefined;
+
+    const rafId = window.requestAnimationFrame(() => {
+      const el = groupCardRefs.current.get(latestGroup.id);
+      if (!el || typeof el.scrollIntoView !== 'function') return;
+      const rect = el.getBoundingClientRect();
+      const isNarrow = window.innerWidth < 768;
+      const isOutsideComfortZone = rect.bottom > window.innerHeight - 48 || rect.top < 88;
+      if (isNarrow || isOutsideComfortZone) {
+        el.scrollIntoView({
+          behavior: reducedMotion ? 'auto' : 'smooth',
+          block: 'center',
+          inline: 'nearest',
+        });
+      }
+    });
+
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isAnimating, revealedGroupsCount, groups, reducedMotion]);
+
   return (
     <section className="panel" aria-labelledby="groups-heading">
       <div className="panel-header">
@@ -350,21 +375,42 @@ export function GroupsStep({
               const isDropTarget = dropTargetGroupId === group.id;
               const isSourceGroup = activeDrag?.fromGroupId === group.id;
               const isLatestRevealed = isAnimating && groupIdx === revealedGroupsCount - 1;
+              const isPreviouslyRevealed = isAnimating && groupIdx < revealedGroupsCount - 1;
               const isEmptyGroup = !isAnimating && group.memberIds.length === 0;
 
               return (
                 <m.div
                   key={group.id}
+                  ref={(el) => {
+                    if (el) groupCardRefs.current.set(group.id, el);
+                    else groupCardRefs.current.delete(group.id);
+                  }}
                   data-group-drop-id={group.id}
                   className={`group-card ${isDropTarget ? 'group-card-drop' : ''} ${
                     activeDrag && !isSourceGroup && !isDropTarget ? 'group-card-drop-ready' : ''
                   } ${isLatestRevealed ? 'group-card-revealing' : ''} ${
-                    isEmptyGroup ? 'group-card-empty' : ''
-                  }`}
+                    isPreviouslyRevealed ? 'group-card-reveal-dim' : ''
+                  } ${isEmptyGroup ? 'group-card-empty' : ''}`}
                   initial={isAnimating ? { opacity: 0, x: -32, scale: 0.96 } : false}
-                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  animate={{
+                    opacity: isPreviouslyRevealed ? 0.58 : 1,
+                    x: 0,
+                    scale: isLatestRevealed ? 1.01 : 1,
+                  }}
                   transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
                 >
+                  {isLatestRevealed && (
+                    <div className="group-reveal-pointer" aria-hidden="true">
+                      <m.span
+                        className="group-reveal-arrow"
+                        animate={{ x: [0, 5, 0] }}
+                        transition={{ duration: 0.85, repeat: Infinity, ease: 'easeInOut' }}
+                      >
+                        ➜
+                      </m.span>
+                      <span>{STRINGS.groups.revealingNowBadge}</span>
+                    </div>
+                  )}
                   <div className="group-card-header">
                     {canEdit ? (
                       <input

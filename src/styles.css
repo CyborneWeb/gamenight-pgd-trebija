@@ -1301,10 +1301,33 @@ select {
 }
 
 .group-card-revealing {
-  border-color: rgba(251, 191, 36, 0.8);
+  position: relative;
+  border-color: var(--gold);
+  border-left: 4px solid var(--ember);
   box-shadow:
-    0 0 26px rgba(249, 115, 22, 0.28),
-    inset 0 1px 0 rgba(254, 240, 138, 0.25);
+    0 0 28px rgba(249, 115, 22, 0.34),
+    inset 0 1px 0 rgba(254, 240, 138, 0.3);
+}
+
+.group-reveal-pointer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  padding: 0.16rem 0.6rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--red), var(--ember));
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.group-reveal-arrow {
+  display: inline-block;
+  font-size: 0.85rem;
+  line-height: 1;
 }
 
 .groups-grid {
@@ -1313,6 +1336,7 @@ select {
   gap: 0.85rem;
   margin-top: 0.75rem;
   overflow-x: clip;
+  padding: 0.25rem 0.15rem;
 }
 
 .group-card {

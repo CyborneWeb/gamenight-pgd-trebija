@@ -161,6 +161,7 @@ export const STRINGS = {
     reshuffleButton: 'Ponovno premešaj',
     skipAnimation: 'Preskoči animacijo',
     revealingGroupsStatus: (shown, total) => `Razkrivam skupine: ${shown} / ${total}`,
+    revealingNowBadge: 'Novo',
     shufflingPoolTitle: 'Mešanje članov …',
     dealingStatus: (dealt, total) => `Razdeljevanje: ${dealt} / ${total}`,
     lockButton: 'Zakleni skupine in začni turnir',
