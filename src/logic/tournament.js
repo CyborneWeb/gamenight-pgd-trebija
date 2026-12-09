@@ -977,6 +977,77 @@ export function addLateGroup(
 }
 
 /**
+ * Rename an existing group by ID without affecting any match results,
+ * match history, active matches, bonus points, tie-breakers, or winner state.
+ * All tournament data is keyed by stable group IDs, so scores and progress
+ * automatically stay attached to the renamed group.
+ *
+ * @param {object} state
+ * @param {string} groupId
+ * @param {string} rawName
+ * @returns {{ ok: boolean, error?: 'empty' | 'not_found' | 'duplicate', group?: object, previousName?: string, nextState?: object }}
+ */
+export function renameGroup(state, groupId, rawName) {
+  const cleanName = normalizeName(rawName);
+  if (!cleanName) {
+    return { ok: false, error: 'empty' };
+  }
+
+  const groups = Array.isArray(state?.groups) ? state.groups : [];
+  const target = groups.find((g) => g.id === groupId);
+  if (!target) {
+    return { ok: false, error: 'not_found' };
+  }
+
+  const key = nameKey(cleanName);
+  if (groups.some((g) => g.id !== groupId && nameKey(g.name) === key)) {
+    return { ok: false, error: 'duplicate' };
+  }
+
+  const updatedGroup = { ...target, name: cleanName };
+  return {
+    ok: true,
+    group: updatedGroup,
+    previousName: target.name,
+    nextState: {
+      ...state,
+      groups: groups.map((g) => (g.id === groupId ? updatedGroup : g)),
+    },
+  };
+}
+
+/**
+ * Pick a random funny team name suggestion that is not already used by another group
+ * (and preferably different from `currentName`).
+ *
+ * @param {Array<{id?: string, name: string}>} existingGroups
+ * @param {string[]} suggestions
+ * @param {string} [currentName]
+ * @param {() => number} [rng]
+ * @returns {string | null}
+ */
+export function pickFunnyTeamName(
+  existingGroups = [],
+  suggestions = [],
+  currentName = '',
+  rng = Math.random
+) {
+  if (!Array.isArray(suggestions) || suggestions.length === 0) return null;
+  const usedKeys = new Set((existingGroups || []).map((g) => nameKey(g.name)));
+  const currentKey = nameKey(currentName);
+  if (currentKey) usedKeys.add(currentKey);
+
+  const unused = suggestions.filter((name) => !usedKeys.has(nameKey(name)));
+  const pool =
+    unused.length > 0
+      ? unused
+      : suggestions.filter((name) => nameKey(name) !== currentKey);
+  const finalPool = pool.length > 0 ? pool : suggestions;
+  const idx = Math.floor(rng() * finalPool.length);
+  return finalPool[Math.min(idx, finalPool.length - 1)] || null;
+}
+
+/**
  * Get short initials for a group name (useful in compact matrix cells).
  */
 export function groupInitials(name) {

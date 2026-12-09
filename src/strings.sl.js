@@ -65,6 +65,35 @@ export const PLURALS = {
   draw: ['izenačenje', 'izenačenji', 'izenačenja', 'izenačenj'],
 };
 
+export const FUNNY_TEAM_NAMES = [
+  // Gasilska operativa & humor
+  'Alarm ob tretji zjutraj',
+  'Zadnji iz garaže',
+  'Ročnik na polno',
+  'Brez panike, imamo trojak',
+  'Hitri in gasilni',
+  'Komandir ima vedno prav',
+  'C-cev se ne da',
+  'Vaja dela poveljnika',
+  'Dimna zavesa',
+  'Izvoz v minuti',
+  'Brez lestve ne gre',
+  'Rdeča luč, zelena pot',
+  'Suha vaja, mokra zmaga',
+  'Gasilci na dopustu',
+  'Polna sirena, prazna glava',
+  'Sami veterani',
+  'Trebija na 10 barov',
+  // Nekaj šank / gasilska veselica for
+  'Hidrant na špricer',
+  'Gasilci žeje',
+  'Dežurni za točilnim',
+  'Intervencija na šanku',
+  'Gasimo od znotraj',
+  'Še ena pa gremo',
+  'Brez vode, samo pena',
+];
+
 export const STRINGS = {
   app: {
     title: 'Zaključek operative 2026',
@@ -160,14 +189,30 @@ export const STRINGS = {
     generateButton: 'Naključno sestavi skupine',
     reshuffleButton: 'Ponovno premešaj',
     skipAnimation: 'Preskoči animacijo',
-    revealingGroupsStatus: (shown, total) => `Razkrivam skupine: ${shown} / ${total}`,
-    revealingNowBadge: 'Novo',
+    revealingGroupsStatus: (shown, total) => `Skupina ${shown} / ${total}`,
+    revealingNowBadge: 'Nova ekipa',
+    revealingCompleteBadge: 'Ekipa sestavljena!',
     shufflingPoolTitle: 'Mešanje članov …',
     dealingStatus: (dealt, total) => `Razdeljevanje: ${dealt} / ${total}`,
     lockButton: 'Zakleni skupine in začni turnir',
     unlockButton: 'Odkleni skupine',
     lockedBadge: 'Skupine so zaklenjene',
     editGroupNameLabel: 'Ime skupine',
+    renameGroupButton: 'Preimenuj skupino',
+    renameGroupTitle: 'Preimenuj skupino',
+    renameGroupLabel: 'Novo ime skupine',
+    renameGroupMembersLabel: 'Člani skupine',
+    renameGroupPreserveHint:
+      'Vse dosedanje točke, odigrane tekme, bonusi in napredek skupine se samodejno ohranijo.',
+    renameGroupErrorEmpty: 'Vnesi ime skupine.',
+    renameGroupErrorDuplicate: 'Skupina s tem imenom že obstaja.',
+    renameGroupSave: 'Shrani ime',
+    renameGroupSuccess: (oldName, newName) =>
+      `Skupina »${oldName}« je preimenovana v »${newName}«.`,
+    randomNameButton: 'Naključno ime',
+    randomNameTitle: 'Predlagaj zabavno gasilsko ime ekipe',
+    nameSuggestionsHeading: 'Predlogi imen za ekipo',
+    nameSuggestionsRefresh: 'Drugi predlogi',
     defaultGroupName: (n) => `Skupina ${n}`,
     moveMemberButton: 'Prestavi',
     moveMemberTitle: (name) => `Prestavi člana: ${name}`,
@@ -251,6 +296,12 @@ export const STRINGS = {
     schedulerFreeTeams: (names) => `Proste ekipe: ${names}`,
     schedulerCollapse: 'Skrij',
     schedulerExpand: 'Prikaži',
+    highlightBannerRemaining: (groupName, count) =>
+      `${groupName} — še ${formatCount(count, PLURALS.match)} do konca`,
+    highlightBannerAllDone: (groupName) => `${groupName} je že odigrala vse tekme!`,
+    highlightClear: 'Počisti izbor',
+    highlightGameRemaining: (count) => `Še ${formatCount(count, PLURALS.match)}`,
+    highlightCellLabel: 'Še igra',
   },
 
   leaderboard: {
@@ -275,6 +326,8 @@ export const STRINGS = {
     winnerBadge: 'Zmagovalec',
     streakTitle: (n) => `Vroč niz: ${formatCount(n, PLURALS.win)} zapored`,
     bonusTooltip: (pts) => `Dodatne točke: ${pts > 0 ? '+' : ''}${formatNumberSl(pts)}`,
+    selectGroupHint: 'Klikni ekipo za označbo njenih še neodigranih tekem.',
+    clearSelection: 'Počisti',
   },
 
   bonus: {
@@ -374,8 +427,7 @@ export const STRINGS = {
     stageUnrolling: (place) => `Razvijamo cev za ${place}. mesto …`,
     placeLabel: (rank) => `${rank}. mesto`,
     stageSuspenseTitle: '1. mesto …',
-    stageSuspenseHint: 'Tlak v cevi narašča … Kdo je zmagovalec večera?',
-    pressureLabel: 'Tlak',
+    stageSuspenseHint: 'Kdo je zmagovalec večera?',
     tieBreakerNote: 'Zmagovalec po razrešitvi neodločenega izida',
   },
 
@@ -391,6 +443,12 @@ export const STRINGS = {
     snapshotError: 'Posnetka stanja ni bilo mogoče ustvariti.',
     connectedCount: (count) => `Povezanih: ${formatCount(count, PLURALS.spectator)}`,
     qrAlt: 'QR koda za pridružitev kot gledalec',
+    cornerQrTitle: 'Pridruži se v živo',
+    cornerQrStartBtn: 'QR za gledalce',
+    cornerQrStarting: 'Vzpostavljam QR …',
+    cornerQrMinimize: 'Strni QR kodo',
+    cornerQrExpand: 'Prikaži QR kodo',
+    cornerQrOpenShare: 'Odpri možnosti deljenja',
     hostNoteTitle: 'Pomembno pri deljenju v živo',
     hostNoteBody: 'Naprava voditelja mora ostati odprta z aplikacijo v ospredju (mobilni brskalniki lahko prekinejo zavihke v ozadju). Deljenje v živo zahteva internetno povezavo na vseh napravah. Če omrežje blokira povezavo, uporabi »Kopiraj povezavo do posnetka«.',
     hostStatusStarting: 'Vzpostavljanje sobe …',

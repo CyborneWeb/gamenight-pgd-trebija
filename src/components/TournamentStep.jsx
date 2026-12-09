@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { m } from 'motion/react';
-import { STRINGS } from '../strings.sl.js';
+import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
 import { matchKey } from '../logic/tournament.js';
 import { computeMatchupSuggestions } from '../logic/scheduler.js';
 import { Leaderboard } from './Leaderboard.jsx';
@@ -80,6 +80,7 @@ export function MatchGrid({
   readOnly,
   onSetResult,
   activeKeys = null,
+  highlightedGroupId = null,
   recentKey = null,
   recentAction = null, // 'set' | 'clear' | null
 }) {
@@ -125,7 +126,13 @@ export function MatchGrid({
             <tr>
               <th className="matrix-corner">{STRINGS.tournament.matrixCorner}</th>
               {groups.map((colGroup) => (
-                <th key={colGroup.id} className="matrix-col-head" title={colGroup.name}>
+                <th
+                  key={colGroup.id}
+                  className={`matrix-col-head ${
+                    highlightedGroupId === colGroup.id ? 'matrix-head-highlighted' : ''
+                  }`}
+                  title={colGroup.name}
+                >
                   <span className="matrix-head-name">{colGroup.name}</span>
                 </th>
               ))}
@@ -134,7 +141,12 @@ export function MatchGrid({
           <tbody>
             {groups.map((rowGroup, rIdx) => (
               <tr key={rowGroup.id}>
-                <th className="matrix-row-head" title={rowGroup.name}>
+                <th
+                  className={`matrix-row-head ${
+                    highlightedGroupId === rowGroup.id ? 'matrix-head-highlighted' : ''
+                  }`}
+                  title={rowGroup.name}
+                >
                   {rowGroup.name}
                 </th>
                 {groups.map((colGroup, cIdx) => {
@@ -157,6 +169,12 @@ export function MatchGrid({
                   const isDraw = val === 'draw';
                   const isPlayed = isWinA || isWinB || isDraw;
                   const isActiveMatch = !isPlayed && Boolean(activeKeys?.has(key));
+                  const involvesHighlighted = Boolean(
+                    highlightedGroupId &&
+                      (rowGroup.id === highlightedGroupId || colGroup.id === highlightedGroupId)
+                  );
+                  const isHighlightedRemaining = involvesHighlighted && !isPlayed;
+                  const isDimmed = Boolean(highlightedGroupId && !isHighlightedRemaining);
                   const isJustUpdated = recentKey === key;
 
                   let stateClass = isActiveMatch ? 'matrix-cell-active' : 'matrix-cell-empty';
@@ -187,6 +205,8 @@ export function MatchGrid({
                       <button
                         type="button"
                         className={`matrix-cell-btn ${stateClass} ${
+                          isHighlightedRemaining ? 'matrix-cell-remaining' : ''
+                        } ${isDimmed ? 'matrix-cell-dimmed' : ''} ${
                           isJustUpdated
                             ? recentAction === 'clear'
                               ? 'cell-clear'
@@ -215,6 +235,10 @@ export function MatchGrid({
                           <span className="cell-active-label">
                             <span className="cell-active-dot" aria-hidden="true" />
                             <span>{STRINGS.tournament.schedulerActiveCellBadge}</span>
+                          </span>
+                        ) : isHighlightedRemaining ? (
+                          <span className="cell-remaining-label">
+                            {STRINGS.tournament.highlightCellLabel}
                           </span>
                         ) : (
                           <span className="cell-placeholder">—</span>
@@ -255,6 +279,7 @@ export function TournamentStep({
   onReleaseActiveMatch = null,
   onOpenLateArrival = null,
   onOpenBonusPoints = null,
+  onRequestRenameGroup = null,
   onGoToResults,
   onRevealWinner = null,
   registerLeaderboardRowEl = null,
@@ -267,6 +292,14 @@ export function TournamentStep({
   const [schedulerOpen, setSchedulerOpen] = useState(true);
   const [skippedSignatures, setSkippedSignatures] = useState(() => new Set());
   const [quickPicker, setQuickPicker] = useState(null); // { gameId, gameName, key, aGroup, bGroup, current }
+  const [highlightedGroupId, setHighlightedGroupId] = useState(null);
+
+  // Clear highlight if the selected group was removed
+  useEffect(() => {
+    if (highlightedGroupId && !groups.some((g) => g.id === highlightedGroupId)) {
+      setHighlightedGroupId(null);
+    }
+  }, [highlightedGroupId, groups]);
 
   // Reset skipped suggestions whenever match state changes so newly freed teams/games get fresh picks
   useEffect(() => {
@@ -281,6 +314,30 @@ export function TournamentStep({
       ),
     [groups, games, results, matchHistory, activeMatches, skippedSignatures]
   );
+
+  // Compute remaining unplayed matches per game for the clicked leaderboard team
+  const highlightedGroup = useMemo(
+    () => (highlightedGroupId ? groups.find((g) => g.id === highlightedGroupId) || null : null),
+    [highlightedGroupId, groups]
+  );
+
+  const highlightStats = useMemo(() => {
+    if (!highlightedGroupId) return { totalRemaining: 0, byGame: {} };
+    const byGame = {};
+    let totalRemaining = 0;
+    for (const game of games) {
+      const gameResults = results[game.id] || {};
+      let rem = 0;
+      for (const other of groups) {
+        if (other.id === highlightedGroupId) continue;
+        const key = matchKey(highlightedGroupId, other.id);
+        if (!gameResults[key]) rem += 1;
+      }
+      byGame[game.id] = rem;
+      totalRemaining += rem;
+    }
+    return { totalRemaining, byGame };
+  }, [highlightedGroupId, games, groups, results]);
 
   if (!locked) {
     return (
@@ -576,6 +633,28 @@ export function TournamentStep({
             </div>
           )}
 
+          {highlightedGroup && (
+            <div className="notice notice-info notice-flex highlight-team-banner">
+              <span>
+                <strong>
+                  {highlightStats.totalRemaining > 0
+                    ? STRINGS.tournament.highlightBannerRemaining(
+                        highlightedGroup.name,
+                        highlightStats.totalRemaining
+                      )
+                    : STRINGS.tournament.highlightBannerAllDone(highlightedGroup.name)}
+                </strong>
+              </span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-xs"
+                onClick={() => setHighlightedGroupId(null)}
+              >
+                {STRINGS.tournament.highlightClear} ✕
+              </button>
+            </div>
+          )}
+
           {games.length > 1 && (
             <div className="game-toolbar">
               <div className="game-filter-pills" role="tablist" aria-label={STRINGS.games.title}>
@@ -590,6 +669,7 @@ export function TournamentStep({
                 </button>
                 {games.map((g) => {
                   const prog = summary.gameProgress[g.id] || { played: 0, total: 0 };
+                  const teamRem = highlightedGroup ? highlightStats.byGame[g.id] || 0 : 0;
                   return (
                     <button
                       key={g.id}
@@ -598,12 +678,12 @@ export function TournamentStep({
                       aria-selected={selectedGameFilter === g.id}
                       className={`filter-pill ${selectedGameFilter === g.id ? 'active' : ''} ${
                         prog.isComplete ? 'filter-pill-done' : ''
-                      }`}
+                      } ${teamRem > 0 ? 'filter-pill-highlight' : ''}`}
                       onClick={() => setSelectedGameFilter(g.id)}
                     >
                       <span>{g.name}</span>
                       <span className="filter-pill-count">
-                        {prog.played}/{prog.total}
+                        {teamRem > 0 ? `+${teamRem}` : `${prog.played}/${prog.total}`}
                       </span>
                     </button>
                   );
@@ -634,11 +714,16 @@ export function TournamentStep({
               const isCollapsed =
                 selectedGameFilter === 'all' && collapsedGames.has(game.id);
               const gameResults = results[game.id] || {};
+              const teamRemainingInGame = highlightedGroup
+                ? highlightStats.byGame[game.id] || 0
+                : 0;
 
               return (
                 <article
                   key={game.id}
-                  className={`game-card ${prog.isComplete ? 'game-card-complete' : ''}`}
+                  className={`game-card ${prog.isComplete ? 'game-card-complete' : ''} ${
+                    teamRemainingInGame > 0 ? 'game-card-has-remaining' : ''
+                  }`}
                 >
                   <div className="game-card-head">
                     <button
@@ -653,6 +738,11 @@ export function TournamentStep({
                       <h3 className="game-card-title">{game.name}</h3>
                     </button>
                     <div className="game-card-progress-meta">
+                      {teamRemainingInGame > 0 && (
+                        <span className="mini-badge badge-bonus">
+                          {STRINGS.tournament.highlightGameRemaining(teamRemainingInGame)}
+                        </span>
+                      )}
                       <span className="progress-text">
                         {STRINGS.tournament.progressLabel(prog.played, prog.total)}
                       </span>
@@ -686,6 +776,7 @@ export function TournamentStep({
                         resultsMap={gameResults}
                         readOnly={readOnly}
                         activeKeys={schedule.activeKeysByGame[game.id] || null}
+                        highlightedGroupId={highlightedGroupId}
                         recentKey={
                           lastUpdatedCell?.gameId === game.id ? lastUpdatedCell.key : null
                         }
@@ -737,6 +828,9 @@ export function TournamentStep({
             summary={summary}
             games={games}
             compact
+            selectedGroupId={highlightedGroupId}
+            onSelectGroup={setHighlightedGroupId}
+            onRequestRenameGroup={!readOnly ? onRequestRenameGroup : null}
             registerRowEl={registerLeaderboardRowEl}
             AnimatedNumber={AnimatedNumber}
             reducedMotion={reducedMotion}

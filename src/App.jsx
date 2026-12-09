@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
-import { STRINGS } from './strings.sl.js';
+import { FUNNY_TEAM_NAMES, STRINGS } from './strings.sl.js';
 import {
   addLateGroup,
   addLateMemberToGroup,
@@ -9,8 +9,10 @@ import {
   computeTournamentSummary,
   matchKey,
   moveMemberToGroup,
+  pickFunnyTeamName,
   pickTieBreakerGame,
   pruneEmptyGroups,
+  renameGroup,
   resolveTieBreakerVotes,
   sortByNameSl,
   splitIntoGroups,
@@ -40,9 +42,10 @@ import { ResultsStep } from './components/ResultsStep.jsx';
 import { TieBreakerReel } from './components/TieBreakerReel.jsx';
 import { WinnerCelebration } from './components/WinnerCelebration.jsx';
 import { SettingsDialog } from './components/SettingsDialog.jsx';
-import { ShareDialog, JoinSpectatorDialog } from './components/ShareDialog.jsx';
+import { ShareDialog, JoinSpectatorDialog, CornerQrWidget } from './components/ShareDialog.jsx';
 import { LateArrivalDialog } from './components/LateArrivalDialog.jsx';
 import { BonusPointsDialog } from './components/BonusPointsDialog.jsx';
+import { RenameGroupDialog } from './components/RenameGroupDialog.jsx';
 import { Toast } from './components/ConfirmDialog.jsx';
 
 const STORAGE_KEY = 'pgd_trebija_gamenight_state_v1';
@@ -55,9 +58,11 @@ const STEP_ORDER = ['members', 'games', 'groups', 'tournament', 'results'];
 
 const IDLE_SHUFFLE = {
   active: false,
+  activeGroupIndex: -1,
+  spotlightStage: 'idle', // 'idle' | 'selecting' | 'complete' | 'shrinking'
   revealedGroups: 0,
   totalGroups: 0,
-  memberStaggerSec: 0.06,
+  memberStaggerSec: 0.22,
   shuffleKey: 0,
 };
 
@@ -146,6 +151,7 @@ export function App() {
   const [joinOpen, setJoinOpen] = useState(false);
   const [lateArrivalOpen, setLateArrivalOpen] = useState(false);
   const [bonusOpen, setBonusOpen] = useState(false);
+  const [renamingGroupId, setRenamingGroupId] = useState(null);
   const [toast, setToast] = useState(null);
 
   const [animationsEnabled, setAnimationsEnabled] = useState(loadAnimPreference);
@@ -400,54 +406,79 @@ export function App() {
     setActiveStep('members');
   }
 
-  // Deliberate, impactful group-by-group slide-in reveal (1 state update per group; GPU-composited via Motion)
+  // Full-screen team-by-team spotlight reveal:
+  // Each team pops up full-screen -> members slide in one by one -> holds ~1s -> shrinks into grid
   const playShuffleShowpiece = useCallback(
     (nextGroups, shuffleKey = Date.now()) => {
       cancelShuffleAnimation();
       if (reducedMotion || nextGroups.length === 0) return;
 
       const totalGroups = nextGroups.length;
-      const memberStaggerSec = totalGroups >= 8 ? 0.1 : 0.14;
+      const memberStaggerSec = totalGroups >= 8 ? 0.45 : 0.65;
       const memberStaggerMs = Math.round(memberStaggerSec * 1000);
-      const cardIntroMs = 280;
-      const pauseBetweenGroupsMs = totalGroups >= 8 ? 340 : 480;
-
-      setShuffleAnim({
-        active: true,
-        revealedGroups: 1,
-        totalGroups,
-        memberStaggerSec,
-        shuffleKey,
-      });
+      const cardIntroMs = 520;
+      const memberAnimMs = 550;
+      const holdCompleteMs = 1500; // Wait ~1.5s once the full team is selected
+      const shrinkMs = 580;
 
       const timers = [];
-      let elapsedMs = 0;
+      let cursor = 0;
+
+      const schedule = (delay, state) => {
+        if (delay === 0) {
+          setShuffleAnim(state);
+          return;
+        }
+        const id = window.setTimeout(() => setShuffleAnim(state), delay);
+        timers.push(id);
+      };
 
       for (let idx = 0; idx < totalGroups; idx += 1) {
-        const countInGroup = Math.max(1, nextGroups[idx].memberIds.length);
-        const groupDurationMs =
-          cardIntroMs + countInGroup * memberStaggerMs + pauseBetweenGroupsMs;
-        elapsedMs += groupDurationMs;
+        const memberCount = Math.max(1, nextGroups[idx].memberIds.length);
+        const selectingDurationMs =
+          cardIntroMs + (memberCount - 1) * memberStaggerMs + memberAnimMs;
 
-        if (idx + 1 < totalGroups) {
-          const nextCount = idx + 2;
-          const t = window.setTimeout(() => {
-            setShuffleAnim({
-              active: true,
-              revealedGroups: nextCount,
-              totalGroups,
-              memberStaggerSec,
-              shuffleKey,
-            });
-          }, elapsedMs);
-          timers.push(t);
-        }
+        // 1. Present team full-screen and slide members in
+        schedule(cursor, {
+          active: true,
+          activeGroupIndex: idx,
+          spotlightStage: 'selecting',
+          revealedGroups: idx,
+          totalGroups,
+          memberStaggerSec,
+          shuffleKey,
+        });
+        cursor += selectingDurationMs;
+
+        // 2. Team fully selected -> hold full-screen for ~1s with golden glow
+        schedule(cursor, {
+          active: true,
+          activeGroupIndex: idx,
+          spotlightStage: 'complete',
+          revealedGroups: idx,
+          totalGroups,
+          memberStaggerSec,
+          shuffleKey,
+        });
+        cursor += holdCompleteMs;
+
+        // 3. Smoothly shrink team down into the groups grid
+        schedule(cursor, {
+          active: true,
+          activeGroupIndex: idx,
+          spotlightStage: 'shrinking',
+          revealedGroups: idx + 1,
+          totalGroups,
+          memberStaggerSec,
+          shuffleKey,
+        });
+        cursor += shrinkMs;
       }
 
       const endTimer = window.setTimeout(() => {
         setShuffleAnim(IDLE_SHUFFLE);
         shuffleTimersRef.current = [];
-      }, elapsedMs + 280);
+      }, cursor);
       timers.push(endTimer);
 
       shuffleTimersRef.current = timers;
@@ -543,6 +574,34 @@ export function App() {
       ...prev,
       groups: prev.groups.map((g) => (g.id === groupId ? { ...g, name } : g)),
     }));
+  }
+
+  function handleCommitRenameGroup(groupId, rawName) {
+    if (readOnly) return { ok: false, error: 'readonly' };
+    const outcome = renameGroup(hostState, groupId, rawName);
+    if (!outcome.ok) return outcome;
+    setHostState(outcome.nextState);
+    if (outcome.previousName !== outcome.group.name) {
+      showToast(
+        STRINGS.groups.renameGroupSuccess(outcome.previousName, outcome.group.name),
+        'success'
+      );
+    }
+    return outcome;
+  }
+
+  function handleRollGroupName(groupId) {
+    if (readOnly) return;
+    setHostState((prev) => {
+      const target = prev.groups.find((g) => g.id === groupId);
+      if (!target) return prev;
+      const rolled = pickFunnyTeamName(prev.groups, FUNNY_TEAM_NAMES, target.name);
+      if (!rolled) return prev;
+      return {
+        ...prev,
+        groups: prev.groups.map((g) => (g.id === groupId ? { ...g, name: rolled } : g)),
+      };
+    });
   }
 
   function handleMoveMember(memberId, targetGroupId) {
@@ -1122,12 +1181,16 @@ export function App() {
                 }
                 onGenerateGroups={handleGenerateGroups}
                 onRenameGroup={handleRenameGroup}
+                onRequestRenameGroup={!readOnly ? setRenamingGroupId : null}
+                onRollGroupName={!readOnly ? handleRollGroupName : null}
                 onMoveMember={handleMoveMember}
                 onLockGroups={handleLockGroups}
                 onUnlockGroups={handleUnlockGroups}
                 onOpenLateArrival={() => setLateArrivalOpen(true)}
                 onGoToTournament={() => setActiveStep('tournament')}
                 revealActive={shuffleAnim.active}
+                activeRevealGroupIndex={shuffleAnim.activeGroupIndex}
+                revealSpotlightStage={shuffleAnim.spotlightStage}
                 revealedGroupsCount={shuffleAnim.revealedGroups}
                 revealMemberStaggerSec={shuffleAnim.memberStaggerSec}
                 revealKey={shuffleAnim.shuffleKey}
@@ -1152,6 +1215,7 @@ export function App() {
                 onReleaseActiveMatch={handleReleaseActiveMatch}
                 onOpenLateArrival={() => setLateArrivalOpen(true)}
                 onOpenBonusPoints={() => setBonusOpen(true)}
+                onRequestRenameGroup={!readOnly ? setRenamingGroupId : null}
                 onGoToResults={() => setActiveStep('results')}
                 onRevealWinner={handleRevealWinner}
                 registerLeaderboardRowEl={registerLeaderboardRowEl}
@@ -1173,6 +1237,7 @@ export function App() {
                 onStartTieBreaker={handleStartTieBreaker}
                 onSetTieBreakerResult={handleSetTieBreakerResult}
                 onOpenBonusPoints={() => setBonusOpen(true)}
+                onRequestRenameGroup={!readOnly ? setRenamingGroupId : null}
                 onOpenCelebration={() => setCelebrationOpen(true)}
                 onRevealWinner={handleRevealWinner}
                 TieBreakerReelComponent={TieBreakerReel}
@@ -1200,6 +1265,10 @@ export function App() {
 
       {!readOnly && (
         <>
+          <CornerQrWidget
+            hostShare={hostShare}
+            onOpenShareDialog={() => setShareOpen(true)}
+          />
           <ShareDialog
             open={shareOpen}
             onClose={() => setShareOpen(false)}
@@ -1230,6 +1299,14 @@ export function App() {
             bonusPoints={hostState.bonusPoints || []}
             onAddBonus={handleAddBonusPoint}
             onRemoveBonus={handleRemoveBonusPoint}
+          />
+          <RenameGroupDialog
+            open={Boolean(renamingGroupId)}
+            group={hostState.groups.find((g) => g.id === renamingGroupId) || null}
+            groups={hostState.groups}
+            members={hostState.members}
+            onClose={() => setRenamingGroupId(null)}
+            onConfirmRename={handleCommitRenameGroup}
           />
           <SettingsDialog
             open={settingsOpen}

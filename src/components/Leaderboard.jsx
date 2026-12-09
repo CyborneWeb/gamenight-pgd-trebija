@@ -7,6 +7,9 @@ export function Leaderboard({
   games,
   compact = false,
   defaultShowPerGame = false,
+  selectedGroupId = null,
+  onSelectGroup = null,
+  onRequestRenameGroup = null,
   registerRowEl = null,
   AnimatedNumber = null,
   reducedMotion = false,
@@ -35,16 +38,33 @@ export function Leaderboard({
     <div className={`leaderboard-card ${compact ? 'leaderboard-compact' : ''}`}>
       <div className="leaderboard-header">
         <h3 className="leaderboard-title">{STRINGS.leaderboard.title}</h3>
-        {games.length > 0 && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-xs no-print"
-            onClick={() => setShowPerGame((v) => !v)}
-          >
-            {showPerGame ? STRINGS.leaderboard.hidePerGame : STRINGS.leaderboard.showPerGame}
-          </button>
-        )}
+        <div className="leaderboard-header-actions no-print">
+          {selectedGroupId && onSelectGroup && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-xs"
+              onClick={() => onSelectGroup(null)}
+            >
+              {STRINGS.leaderboard.clearSelection} ✕
+            </button>
+          )}
+          {games.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-xs"
+              onClick={() => setShowPerGame((v) => !v)}
+            >
+              {showPerGame ? STRINGS.leaderboard.hidePerGame : STRINGS.leaderboard.showPerGame}
+            </button>
+          )}
+        </div>
       </div>
+
+      {onSelectGroup && (
+        <p className="subtle-hint lb-select-hint no-print">
+          {STRINGS.leaderboard.selectGroupHint}
+        </p>
+      )}
 
       <div className="table-scroll">
         <table className="lb-table">
@@ -67,13 +87,35 @@ export function Leaderboard({
           <tbody>
             {rows.map((row) => {
               const isLeader = hasAnyPlayed && row.rank === 1;
+              const isSelected = Boolean(selectedGroupId && row.groupId === selectedGroupId);
+              const isInteractive = Boolean(onSelectGroup);
               return (
                 <tr
                   key={row.groupId}
                   ref={registerRowEl ? (el) => registerRowEl(row.groupId, el) : undefined}
                   className={`lb-row ${isLeader ? 'lb-row-leader' : ''} ${
                     row.isWinner ? 'lb-row-winner' : ''
+                  } ${isInteractive ? 'lb-row-selectable' : ''} ${
+                    isSelected ? 'lb-row-selected' : ''
                   }`}
+                  tabIndex={isInteractive ? 0 : undefined}
+                  aria-selected={isInteractive ? isSelected : undefined}
+                  onClick={
+                    isInteractive
+                      ? () => onSelectGroup(isSelected ? null : row.groupId)
+                      : undefined
+                  }
+                  onKeyDown={
+                    isInteractive
+                      ? (e) => {
+                          if (e.target !== e.currentTarget) return;
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            onSelectGroup(isSelected ? null : row.groupId);
+                          }
+                        }
+                      : undefined
+                  }
                 >
                   <td className="col-rank">
                     <span className={`rank-badge ${isLeader ? 'rank-first' : ''}`}>
@@ -88,6 +130,33 @@ export function Leaderboard({
                         />
                       )}
                       <span className="lb-group-name">{row.name}</span>
+                      {onRequestRenameGroup && (
+                        <button
+                          type="button"
+                          className="btn-rename-inline no-print"
+                          title={STRINGS.groups.renameGroupButton}
+                          aria-label={`${STRINGS.groups.renameGroupButton}: ${row.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onRequestRenameGroup(row.groupId);
+                          }}
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            width="13"
+                            height="13"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+                          </svg>
+                        </button>
+                      )}
                       {row.currentStreak >= 2 && (
                         <span
                           className="mini-badge badge-streak"

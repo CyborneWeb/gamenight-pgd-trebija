@@ -9,7 +9,7 @@ import {
   normalizeRoomCode,
 } from '../logic/sharing.js';
 
-function QrSvg({ value }) {
+function QrSvg({ value, className = '' }) {
   const svgMarkup = useMemo(() => {
     if (!value) return '';
     const qr = qrcode(0, 'M');
@@ -20,11 +20,136 @@ function QrSvg({ value }) {
 
   return (
     <div
-      className="qr-wrap"
+      className={`qr-wrap ${className}`.trim()}
       role="img"
       aria-label={STRINGS.sharing.qrAlt}
       dangerouslySetInnerHTML={{ __html: svgMarkup }}
     />
+  );
+}
+
+/**
+ * Persistent corner QR widget for the host screen so spectators can scan and join
+ * anytime without the host needing to open the "Deli" dialog.
+ */
+export function CornerQrWidget({ hostShare, onOpenShareDialog }) {
+  const [expanded, setExpanded] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
+
+  const isLive = Boolean(
+    (hostShare.status === 'active' || hostShare.status === 'starting') && hostShare.roomCode
+  );
+  const watchUrl = isLive ? buildAppHashUrl(`#/watch/${hostShare.roomCode}`) : '';
+
+  function handleQuickStart() {
+    setExpanded(true);
+    hostShare.startSharing(hostShare.resumeCode || undefined);
+  }
+
+  // Idle / error state: compact 1-tap corner button to launch live QR directly
+  if (!isLive) {
+    return (
+      <div className="corner-qr-dock no-print">
+        <button
+          type="button"
+          className="corner-qr-pill corner-qr-pill-idle"
+          onClick={handleQuickStart}
+          disabled={hostShare.status === 'starting'}
+          title={STRINGS.sharing.startSharing}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 20h2" />
+          </svg>
+          <span>
+            {hostShare.status === 'starting'
+              ? STRINGS.sharing.cornerQrStarting
+              : STRINGS.sharing.cornerQrStartBtn}
+          </span>
+        </button>
+      </div>
+    );
+  }
+
+  // Live but collapsed to compact pill
+  if (!expanded) {
+    return (
+      <div className="corner-qr-dock no-print">
+        <button
+          type="button"
+          className="corner-qr-pill corner-qr-pill-live"
+          onClick={() => setExpanded(true)}
+          aria-label={STRINGS.sharing.cornerQrExpand}
+          title={STRINGS.sharing.cornerQrExpand}
+        >
+          <span className="live-dot" aria-hidden="true" />
+          <span className="corner-qr-pill-code">{hostShare.roomCode}</span>
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <path d="M14 14h3v3h-3zM18 18h3v3h-3z" />
+          </svg>
+        </button>
+      </div>
+    );
+  }
+
+  // Live & expanded: scannable corner QR card
+  return (
+    <aside className="corner-qr-dock no-print" aria-label={STRINGS.sharing.qrAlt}>
+      <div className="corner-qr-card">
+        <div className="corner-qr-header">
+          <span className="corner-qr-status">
+            <span className="live-dot" aria-hidden="true" />
+            <span>{STRINGS.sharing.cornerQrTitle}</span>
+          </span>
+          <button
+            type="button"
+            className="corner-qr-min-btn"
+            onClick={() => setExpanded(false)}
+            aria-label={STRINGS.sharing.cornerQrMinimize}
+            title={STRINGS.sharing.cornerQrMinimize}
+          >
+            −
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className="corner-qr-click-area"
+          onClick={onOpenShareDialog}
+          title={STRINGS.sharing.cornerQrOpenShare}
+        >
+          <QrSvg value={watchUrl} className="corner-qr-wrap" />
+          <span className="corner-qr-code">{hostShare.roomCode}</span>
+          <span className="corner-qr-meta">
+            {STRINGS.sharing.connectedCount(hostShare.spectatorCount)}
+          </span>
+        </button>
+      </div>
+    </aside>
   );
 }
 

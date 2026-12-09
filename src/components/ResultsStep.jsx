@@ -62,6 +62,7 @@ export function ResultsStep({
   onStartTieBreaker,
   onSetTieBreakerResult,
   onOpenBonusPoints = null,
+  onRequestRenameGroup = null,
   onOpenCelebration,
   onRevealWinner = null,
   TieBreakerReelComponent = null,
@@ -547,6 +548,7 @@ export function ResultsStep({
           summary={summary}
           games={games}
           defaultShowPerGame
+          onRequestRenameGroup={!readOnly ? onRequestRenameGroup : null}
           registerRowEl={registerLeaderboardRowEl}
           AnimatedNumber={AnimatedNumber}
           reducedMotion={reducedMotion}

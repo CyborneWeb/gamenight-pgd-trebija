@@ -136,7 +136,6 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
   stations,
   reachedCount,
   revealedCount,
-  isSuspense,
   isFinale,
   reducedMotion,
 }) {
@@ -145,7 +144,6 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
   const hoseWeaveRef = useRef(null);
   const hoseSheenRef = useRef(null);
   const hoseGlowRef = useRef(null);
-  const hoseSurgeRef = useRef(null);
 
   // Sync SVG geometry & coil transform directly from hoseX MotionValue (0 React re-renders, 100% browser-safe)
   useEffect(() => {
@@ -160,7 +158,6 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
       if (hoseWeaveRef.current) hoseWeaveRef.current.setAttribute('width', wStr);
       if (hoseSheenRef.current) hoseSheenRef.current.setAttribute('width', swStr);
       if (hoseGlowRef.current) hoseGlowRef.current.setAttribute('width', wStr);
-      if (hoseSurgeRef.current) hoseSurgeRef.current.setAttribute('width', wStr);
 
       if (coilGroupRef.current) {
         const t = Math.max(0, Math.min(1, (clampedX - HOSE_IDLE_X) / (HOSE_FINAL_X - HOSE_IDLE_X)));
@@ -176,13 +173,11 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
 
     applyHoseX(hoseX.get());
     return hoseX.on('change', applyHoseX);
-  }, [hoseX, isSuspense, isFinale]);
+  }, [hoseX, isFinale]);
 
   return (
     <div
-      className={`hose-track-wrap ${isSuspense ? 'hose-is-pressurized' : ''} ${
-        isFinale ? 'hose-is-finale' : ''
-      }`}
+      className={`hose-track-wrap ${isFinale ? 'hose-is-finale' : ''}`}
       aria-hidden="true"
     >
       <svg
@@ -196,12 +191,6 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
             <stop offset="32%" stopColor="#d4f31c" />
             <stop offset="72%" stopColor="#a9cb0e" />
             <stop offset="100%" stopColor="#6f8c06" />
-          </linearGradient>
-
-          <linearGradient id="hose-surge-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="rgba(56, 189, 248, 0)" />
-            <stop offset="50%" stopColor="rgba(255, 255, 255, 0.85)" />
-            <stop offset="100%" stopColor="rgba(251, 191, 36, 0)" />
           </linearGradient>
 
           <linearGradient id="storz-metal" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -250,7 +239,7 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
 
         {/* Unrolled neon yellow-green woven fire hose */}
         <g>
-          {(isSuspense || isFinale) && (
+          {isFinale && (
             <rect
               ref={hoseGlowRef}
               x={HOSE_START_X}
@@ -258,7 +247,7 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
               width="0"
               height="30"
               rx="9"
-              fill={isFinale ? 'rgba(251, 191, 36, 0.22)' : 'rgba(212, 243, 28, 0.24)'}
+              fill="rgba(251, 191, 36, 0.22)"
             />
           )}
           <rect
@@ -290,19 +279,6 @@ const FireHoseTrack = React.memo(function FireHoseTrack({
             rx="2"
             fill="rgba(255,255,255,0.34)"
           />
-          {isSuspense && !reducedMotion && (
-            <m.rect
-              ref={hoseSurgeRef}
-              x={HOSE_START_X}
-              y={HOSE_TRACK_Y - 10}
-              width="0"
-              height="20"
-              rx="6"
-              fill="url(#hose-surge-grad)"
-              animate={{ opacity: [0.22, 0.85, 0.22] }}
-              transition={{ duration: 0.75, repeat: Infinity, ease: 'easeInOut' }}
-            />
-          )}
         </g>
 
         {/* Storz coupling milestone nodes aligned beneath each podium station */}
@@ -447,13 +423,11 @@ export function WinnerCelebration({
   const burstQueueRef = useRef([]);
   const ceremonyTimersRef = useRef([]);
   const activeAnimationsRef = useRef([]);
-  const pressureTextRef = useRef(null);
   const finaleActiveRef = useRef(false);
   const suspenseActiveRef = useRef(false);
 
-  // Zero-re-render MotionValues for the rolling fire hose & pressure gauge
+  // Zero-re-render MotionValue for the rolling fire hose
   const hoseX = useMotionValue(HOSE_IDLE_X);
-  const pressure = useMotionValue(0);
 
   const [replaySeed, setReplaySeed] = useState(0);
   const [phase, setPhase] = useState('intro'); // 'intro' | 'rolling' | 'revealed' | 'suspense' | 'finale'
@@ -487,7 +461,6 @@ export function WinnerCelebration({
     if (count === 0) return;
     stopCeremonyDrivers();
     hoseX.set(HOSE_FINAL_X);
-    pressure.set(1);
     setPhase('finale');
     setReachedCount(count);
     setRevealedCount(count);
@@ -495,16 +468,7 @@ export function WinnerCelebration({
     if (!reducedMotion) {
       triggerBurst(0.5, 0.45, GOLD_BURST, 68);
     }
-  }, [count, stopCeremonyDrivers, hoseX, pressure, reducedMotion, triggerBurst]);
-
-  // Update pressure bar numeric readout directly without React re-renders
-  useEffect(() => {
-    return pressure.on('change', (latest) => {
-      if (pressureTextRef.current) {
-        pressureTextRef.current.textContent = `${(latest * 10).toFixed(1).replace('.', ',')} bar`;
-      }
-    });
-  }, [pressure]);
+  }, [count, stopCeremonyDrivers, hoseX, reducedMotion, triggerBurst]);
 
   // Keyboard Escape handling
   useEffect(() => {
@@ -535,7 +499,6 @@ export function WinnerCelebration({
 
     if (reducedMotion) {
       hoseX.set(HOSE_FINAL_X);
-      pressure.set(1);
       setPhase('finale');
       setReachedCount(count);
       setRevealedCount(count);
@@ -559,7 +522,6 @@ export function WinnerCelebration({
     const entries = podiumEntriesRef.current;
 
     hoseX.set(HOSE_IDLE_X);
-    pressure.set(0);
     setPhase('intro');
     setReachedCount(0);
     setRevealedCount(0);
@@ -600,17 +562,12 @@ export function WinnerCelebration({
     });
     cursor += 900;
 
-    // Suspense build-up before revealing 1st place (single MotionValue tween: 0 React re-renders!)
-    const suspenseDurationMs = 2600;
+    // Short suspense pause before revealing 1st place
+    const suspenseDurationMs = 1900;
     schedule(cursor, () => {
       setPhase('suspense');
       setReachedCount(count);
       setStatusText(STRINGS.celebration.stageSuspenseHint);
-      const ctrl = animate(pressure, 1, {
-        duration: suspenseDurationMs / 1000,
-        ease: [0.25, 0.46, 0.45, 0.94],
-      });
-      activeAnimationsRef.current.push(ctrl);
     });
     cursor += suspenseDurationMs;
 
@@ -626,7 +583,7 @@ export function WinnerCelebration({
     });
 
     return stopCeremonyDrivers;
-  }, [mode, count, ceremonyKey, stations, reducedMotion, replaySeed, hoseX, pressure, triggerBurst, stopCeremonyDrivers]);
+  }, [mode, count, ceremonyKey, stations, reducedMotion, replaySeed, hoseX, triggerBurst, stopCeremonyDrivers]);
 
   // High-FPS Zero-ShadowBlur Sprite Canvas Engine
   useEffect(() => {
@@ -942,27 +899,13 @@ export function WinnerCelebration({
                 )}
               </div>
 
-              {/* Dynamic Stage Banner / GPU Pressure Gauge / Finale Winner Spotlight */}
+              {/* Dynamic Stage Banner / Finale Winner Spotlight */}
               {!isFinale ? (
                 <div
                   className={`ceremony-status-banner ${isSuspense ? 'is-suspense' : ''}`}
                   aria-live="polite"
                 >
                   <span className="ceremony-status-text">{statusText}</span>
-                  {isSuspense && (
-                    <div className="pressure-meter">
-                      <div className="pressure-meter-labels">
-                        <span>{STRINGS.celebration.pressureLabel}</span>
-                        <strong ref={pressureTextRef}>0,0 bar</strong>
-                      </div>
-                      <div className="pressure-meter-track">
-                        <m.div
-                          className="pressure-meter-fill"
-                          style={{ scaleX: pressure }}
-                        />
-                      </div>
-                    </div>
-                  )}
                 </div>
               ) : (
                 championEntry && (
@@ -1107,7 +1050,6 @@ export function WinnerCelebration({
                 stations={stations}
                 reachedCount={reachedCount}
                 revealedCount={revealedCount}
-                isSuspense={isSuspense}
                 isFinale={isFinale}
                 reducedMotion={reducedMotion}
               />

@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { m } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
-import { FlameIcon } from './Header.jsx';
+import { FlameIcon, StationLogo } from './Header.jsx';
 import { NumberInput } from './NumberInput.jsx';
 
 export function GroupsStep({
@@ -17,15 +17,19 @@ export function GroupsStep({
   onChangeLeftoverMode,
   onGenerateGroups,
   onRenameGroup,
+  onRequestRenameGroup = null,
+  onRollGroupName = null,
   onMoveMember,
   onLockGroups,
   onUnlockGroups,
   onOpenLateArrival = null,
   onGoToTournament,
-  // Lightweight group-by-group reveal props
+  // Full-screen team-by-team spotlight reveal props
   revealActive = false,
+  activeRevealGroupIndex = -1,
+  revealSpotlightStage = 'idle', // 'idle' | 'selecting' | 'complete' | 'shrinking'
   revealedGroupsCount = 0,
-  revealMemberStaggerSec = 0.06,
+  revealMemberStaggerSec = 0.22,
   revealKey = 0,
   onSkipReveal = null,
   reducedMotion = false,
@@ -226,8 +230,20 @@ export function GroupsStep({
   }
 
   const visibleGroups = isAnimating ? groups.slice(0, revealedGroupsCount) : groups;
+  const spotlightGroup =
+    isAnimating && activeRevealGroupIndex >= 0 ? groups[activeRevealGroupIndex] || null : null;
 
-  // Auto-scroll smoothly to the newly revealed group (especially helpful in vertical mobile lists)
+  // Allow Escape key to skip the full-screen team spotlight reveal
+  useEffect(() => {
+    if (!isAnimating || !onSkipReveal) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onSkipReveal();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAnimating, onSkipReveal]);
+
+  // Auto-scroll smoothly to the newly settled group behind the overlay (for narrow screens)
   useEffect(() => {
     if (!isAnimating || revealedGroupsCount <= 0) return undefined;
     const latestGroup = groups[revealedGroupsCount - 1];
@@ -391,35 +407,69 @@ export function GroupsStep({
                   } ${isLatestRevealed ? 'group-card-revealing' : ''} ${
                     isPreviouslyRevealed ? 'group-card-reveal-dim' : ''
                   } ${isEmptyGroup ? 'group-card-empty' : ''}`}
-                  initial={isAnimating ? { opacity: 0, x: -32, scale: 0.96 } : false}
+                  initial={isAnimating ? { opacity: 0, scale: 0.92 } : false}
                   animate={{
-                    opacity: isPreviouslyRevealed ? 0.58 : 1,
-                    x: 0,
-                    scale: isLatestRevealed ? 1.01 : 1,
+                    opacity: 1,
+                    scale: 1,
                   }}
-                  transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
                 >
-                  {isLatestRevealed && (
-                    <div className="group-reveal-pointer" aria-hidden="true">
-                      <m.span
-                        className="group-reveal-arrow"
-                        animate={{ x: [0, 5, 0] }}
-                        transition={{ duration: 0.85, repeat: Infinity, ease: 'easeInOut' }}
-                      >
-                        ➜
-                      </m.span>
-                      <span>{STRINGS.groups.revealingNowBadge}</span>
-                    </div>
-                  )}
                   <div className="group-card-header">
                     {canEdit ? (
-                      <input
-                        type="text"
-                        className="group-name-input"
-                        aria-label={STRINGS.groups.editGroupNameLabel}
-                        value={group.name}
-                        onChange={(e) => onRenameGroup(group.id, e.target.value)}
-                      />
+                      <div className="group-name-edit-wrap">
+                        <input
+                          type="text"
+                          className="group-name-input"
+                          aria-label={STRINGS.groups.editGroupNameLabel}
+                          value={group.name}
+                          onChange={(e) => onRenameGroup(group.id, e.target.value)}
+                          onBlur={(e) => {
+                            if (!e.target.value.trim()) {
+                              onRenameGroup(
+                                group.id,
+                                STRINGS.groups.defaultGroupName(groupIdx + 1)
+                              );
+                            }
+                          }}
+                        />
+                        {onRollGroupName && (
+                          <button
+                            type="button"
+                            className="btn-roll-name"
+                            title={STRINGS.groups.randomNameTitle}
+                            aria-label={`${STRINGS.groups.randomNameButton}: ${group.name}`}
+                            onClick={() => onRollGroupName(group.id)}
+                          >
+                            🎲
+                          </button>
+                        )}
+                      </div>
+                    ) : !readOnly && onRequestRenameGroup ? (
+                      <div className="group-name-locked-wrap">
+                        <h3 className="group-name-static">{group.name}</h3>
+                        <button
+                          type="button"
+                          className="btn-rename-inline"
+                          title={STRINGS.groups.renameGroupButton}
+                          aria-label={`${STRINGS.groups.renameGroupButton}: ${group.name}`}
+                          onClick={() => onRequestRenameGroup(group.id)}
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            width="15"
+                            height="15"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.1"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+                          </svg>
+                        </button>
+                      </div>
                     ) : (
                       <h3 className="group-name-static">{group.name}</h3>
                     )}
@@ -440,18 +490,11 @@ export function GroupsStep({
                         if (!member) return null;
                         const isBeingDragged = activeDrag?.memberId === member.id;
                         return (
-                          <m.li
+                          <li
                             key={member.id}
                             className={`member-chip ${canDragMembers ? 'member-chip-draggable' : ''} ${
                               isBeingDragged ? 'member-chip-dragging' : ''
                             }`}
-                            initial={isAnimating ? { opacity: 0, x: -24, scale: 0.96 } : false}
-                            animate={{ opacity: 1, x: 0, scale: 1 }}
-                            transition={{
-                              duration: 0.34,
-                              delay: isAnimating ? 0.2 + memberIdx * revealMemberStaggerSec : 0,
-                              ease: [0.16, 1, 0.3, 1],
-                            }}
                             onPointerDown={(e) => handleChipPointerDown(e, member, group.id)}
                           >
                             <div className="member-chip-lead">
@@ -494,7 +537,7 @@ export function GroupsStep({
                                 {STRINGS.groups.moveMemberButton}
                               </button>
                             )}
-                          </m.li>
+                          </li>
                         );
                       })}
                     </ul>
@@ -505,6 +548,104 @@ export function GroupsStep({
           </div>
         </>
       )}
+
+      {/* Full-screen Team Spotlight Overlay during group reveal */}
+      <AnimatePresence>
+        {isAnimating && spotlightGroup && (
+          <m.div
+            key={`spotlight-overlay-${revealKey}`}
+            className="group-spotlight-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-live="polite"
+            aria-label={spotlightGroup.name}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+          >
+            <div className="group-spotlight-topbar">
+              <div className="ceremony-brand">
+                <div className="ceremony-mini-emblem">
+                  <StationLogo className="ceremony-mini-logo" decorative />
+                </div>
+                <div>
+                  <div className="ceremony-eyebrow">{STRINGS.app.subtitle}</div>
+                  <div className="group-spotlight-counter">
+                    {STRINGS.groups.revealingGroupsStatus(
+                      activeRevealGroupIndex + 1,
+                      groups.length
+                    )}
+                  </div>
+                </div>
+              </div>
+              {onSkipReveal && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm ceremony-skip-btn"
+                  onClick={onSkipReveal}
+                >
+                  {STRINGS.groups.skipAnimation} →
+                </button>
+              )}
+            </div>
+
+            <div className="group-spotlight-center">
+              <m.div
+                key={`${revealKey}-${spotlightGroup.id}`}
+                className={`group-spotlight-card ${
+                  revealSpotlightStage === 'complete' ? 'is-complete' : ''
+                }`}
+                initial={{ opacity: 0, scale: 0.86, y: 26 }}
+                animate={
+                  revealSpotlightStage === 'shrinking'
+                    ? { opacity: 0, scale: 0.42, y: 90 }
+                    : { opacity: 1, scale: 1, y: 0 }
+                }
+                transition={
+                  revealSpotlightStage === 'shrinking'
+                    ? { duration: 0.55, ease: [0.4, 0, 0.2, 1] }
+                    : { duration: 0.52, ease: [0.16, 1, 0.3, 1] }
+                }
+              >
+                <div className="group-spotlight-badge">
+                  <FlameIcon animated />
+                  <span>
+                    {revealSpotlightStage === 'complete'
+                      ? STRINGS.groups.revealingCompleteBadge
+                      : STRINGS.groups.revealingNowBadge}
+                  </span>
+                </div>
+
+                <h2 className="group-spotlight-name">{spotlightGroup.name}</h2>
+
+                <ul className="group-spotlight-members">
+                  {spotlightGroup.memberIds.map((memberId, mIdx) => {
+                    const member = membersById.get(memberId);
+                    if (!member) return null;
+                    return (
+                      <m.li
+                        key={member.id}
+                        className="group-spotlight-member"
+                        initial={{ opacity: 0, x: -48, scale: 0.94 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        transition={{
+                          duration: 0.55,
+                          delay: 0.45 + mIdx * revealMemberStaggerSec,
+                          ease: [0.16, 1, 0.3, 1],
+                        }}
+                      >
+                        <span className="group-spotlight-member-num">{mIdx + 1}.</span>
+                        <span className="group-spotlight-member-name">{member.name}</span>
+                      </m.li>
+                    );
+                  })}
+                </ul>
+              </m.div>
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
 
       {/* Floating GPU-positioned drag preview chip */}
       {activeDrag && (

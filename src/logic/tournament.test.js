@@ -18,9 +18,12 @@ import {
   addLateGroup,
   pruneEmptyGroups,
   nextAvailableGroupName,
+  renameGroup,
+  pickFunnyTeamName,
   sortByNameSl,
 } from './tournament.js';
-import { formatCount, pluralWord, PLURALS } from '../strings.sl.js';
+import { computeMatchupSuggestions } from './scheduler.js';
+import { FUNNY_TEAM_NAMES, formatCount, pluralWord, PLURALS } from '../strings.sl.js';
 
 function makeMembers(count) {
   return Array.from({ length: count }, (_, i) => ({
@@ -550,5 +553,121 @@ describe('Win streaks, bonus points, and special awards', () => {
       includeFunLastPlace: false,
     });
     expect(awardsNoFun.some((a) => a.type === 'wooden-spoon')).toBe(false);
+  });
+});
+
+describe('Mid-tournament group renaming and funny name picker', () => {
+  it('preserves all scores, match progress, streaks, bonus points, active matches, and tie-breakers on rename', () => {
+    const state = createInitialState();
+    state.members = makeMembers(6);
+    state.games = [
+      { id: 'game1', name: 'Pikado' },
+      { id: 'game2', name: 'Kegljanje' },
+    ];
+    state.groups = [
+      { id: 'g1', name: 'Skupina 1', memberIds: ['m_1', 'm_2'] },
+      { id: 'g2', name: 'Skupina 2', memberIds: ['m_3', 'm_4'] },
+      { id: 'g3', name: 'Skupina 3', memberIds: ['m_5', 'm_6'] },
+    ];
+    state.locked = true;
+
+    const k12 = matchKey('g1', 'g2');
+    const k13 = matchKey('g1', 'g3');
+    const k23 = matchKey('g2', 'g3');
+
+    state.results = {
+      game1: { [k12]: 'g1', [k13]: 'g1', [k23]: 'draw' },
+      game2: { [k12]: 'g1' },
+    };
+    state.matchHistory = [
+      { gameId: 'game1', key: k12, value: 'g1', at: 1 },
+      { gameId: 'game1', key: k13, value: 'g1', at: 2 },
+      { gameId: 'game1', key: k23, value: 'draw', at: 3 },
+      { gameId: 'game2', key: k12, value: 'g1', at: 4 },
+    ];
+    state.activeMatches = [
+      { gameId: 'game2', key: k13, a: 'g1', b: 'g3', startedAt: 5 },
+    ];
+    state.bonusPoints = [
+      { id: 'bp1', groupId: 'g1', points: 1.5, reason: 'Kviz', createdAt: 6 },
+    ];
+    state.tieBreakers = [
+      { id: 'tb1', gameId: 'game1', groupIds: ['g1', 'g2'], results: { [k12]: 'g1' } },
+    ];
+    state.winnerEvent = { winnerId: 'g1', timestamp: 99 };
+    state.winnerRevealed = true;
+
+    const beforeSummary = computeTournamentSummary(state);
+    const outcome = renameGroup(state, 'g1', '  Hidrant na špricer  ');
+
+    expect(outcome.ok).toBe(true);
+    expect(outcome.previousName).toBe('Skupina 1');
+    expect(outcome.group.name).toBe('Hidrant na špricer');
+
+    const next = outcome.nextState;
+    expect(next.locked).toBe(true);
+    expect(next.results).toEqual(state.results);
+    expect(next.matchHistory).toEqual(state.matchHistory);
+    expect(next.activeMatches).toEqual(state.activeMatches);
+    expect(next.bonusPoints).toEqual(state.bonusPoints);
+    expect(next.tieBreakers).toEqual(state.tieBreakers);
+    expect(next.winnerEvent).toEqual(state.winnerEvent);
+    expect(next.winnerRevealed).toBe(true);
+
+    const afterSummary = computeTournamentSummary(next);
+    expect(afterSummary.totalPlayedMatches).toBe(beforeSummary.totalPlayedMatches);
+    expect(afterSummary.totalRegularMatches).toBe(beforeSummary.totalRegularMatches);
+
+    const renamedRow = afterSummary.rows.find((r) => r.groupId === 'g1');
+    const oldRow = beforeSummary.rows.find((r) => r.groupId === 'g1');
+    expect(renamedRow.name).toBe('Hidrant na špricer');
+    expect(renamedRow.points).toBe(oldRow.points);
+    expect(renamedRow.wins).toBe(oldRow.wins);
+    expect(renamedRow.draws).toBe(oldRow.draws);
+    expect(renamedRow.losses).toBe(oldRow.losses);
+    expect(renamedRow.bonusPoints).toBe(1.5);
+    expect(renamedRow.currentStreak).toBe(3);
+    expect(renamedRow.perGame).toEqual(oldRow.perGame);
+
+    // Active matches and matchup suggestions reflect the new name immediately
+    const schedule = computeMatchupSuggestions(next);
+    expect(schedule.activeMatches[0].aName).toBe('Hidrant na špricer');
+
+    // Special awards also use the renamed group name
+    const awards = computeSpecialAwards(afterSummary, next.games, {
+      includeFunLastPlace: false,
+    });
+    expect(awards.find((a) => a.id === 'hot-streak').winners).toEqual(['Hidrant na špricer']);
+  });
+
+  it('validates empty, duplicate, and unknown group renames cleanly', () => {
+    const state = createInitialState();
+    state.groups = [
+      { id: 'g1', name: 'Skupina 1', memberIds: [] },
+      { id: 'g2', name: 'Gasilci žeje', memberIds: [] },
+    ];
+
+    expect(renameGroup(state, 'g1', '   ')).toEqual({ ok: false, error: 'empty' });
+    expect(renameGroup(state, 'missing', 'Novo ime')).toEqual({
+      ok: false,
+      error: 'not_found',
+    });
+    expect(renameGroup(state, 'g1', 'gasilci ŽEJE')).toEqual({
+      ok: false,
+      error: 'duplicate',
+    });
+
+    // Changing casing of its own name is allowed
+    const recase = renameGroup(state, 'g2', 'GASILCI ŽEJE');
+    expect(recase.ok).toBe(true);
+    expect(recase.group.name).toBe('GASILCI ŽEJE');
+  });
+
+  it('picks unused funny firefighter team names without colliding with existing groups', () => {
+    expect(FUNNY_TEAM_NAMES.length).toBeGreaterThanOrEqual(20);
+    const sample = ['Hidrant na špricer', 'Gasilci žeje', 'C-cev za pivo'];
+    const existing = [{ id: 'g1', name: 'Hidrant na špricer' }];
+    const picked = pickFunnyTeamName(existing, sample, 'Gasilci žeje', () => 0);
+    expect(picked).toBe('C-cev za pivo');
   });
 });
