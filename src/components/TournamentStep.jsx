@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { m } from 'motion/react';
 import { STRINGS } from '../strings.sl.js';
-import { matchKey } from '../logic/tournament.js';
+import { getOfficialGameRuleKey, matchKey } from '../logic/tournament.js';
 import { computeMatchupSuggestions } from '../logic/scheduler.js';
 import { Leaderboard } from './Leaderboard.jsx';
+import { GameRulesBlock } from './GamesStep.jsx';
+
+const PDF_RULES_URL = `${import.meta.env.BASE_URL}pravila-iger-pgd-trebija.pdf`;
 
 /**
  * Reusable match result picker modal used by both MatchGrid cells and active/suggested match cards.
@@ -262,6 +265,7 @@ export function TournamentStep({
   reducedMotion = false,
 }) {
   const [collapsedGames, setCollapsedGames] = useState(() => new Set());
+  const [openRulesGames, setOpenRulesGames] = useState(() => new Set());
   const [selectedGameFilter, setSelectedGameFilter] = useState('all');
   const [lastUpdatedCell, setLastUpdatedCell] = useState(null); // { gameId, key, seq }
   const [schedulerOpen, setSchedulerOpen] = useState(true);
@@ -307,6 +311,15 @@ export function TournamentStep({
     });
   }
 
+  function toggleGameRules(gameId) {
+    setOpenRulesGames((prev) => {
+      const next = new Set(prev);
+      if (next.has(gameId)) next.delete(gameId);
+      else next.add(gameId);
+      return next;
+    });
+  }
+
   function expandAll() {
     setCollapsedGames(new Set());
   }
@@ -338,6 +351,14 @@ export function TournamentStep({
                   summary.totalRegularMatches
                 )}
               </span>
+              <a
+                href={PDF_RULES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-ghost btn-sm pdf-link-btn"
+              >
+                {STRINGS.games.downloadPdf}
+              </a>
               {!readOnly && onOpenBonusPoints && (
                 <button
                   type="button"
@@ -634,6 +655,8 @@ export function TournamentStep({
               const isCollapsed =
                 selectedGameFilter === 'all' && collapsedGames.has(game.id);
               const gameResults = results[game.id] || {};
+              const ruleKey = getOfficialGameRuleKey(game);
+              const rulesExpanded = Boolean(ruleKey && openRulesGames.has(game.id));
 
               return (
                 <article
@@ -653,6 +676,16 @@ export function TournamentStep({
                       <h3 className="game-card-title">{game.name}</h3>
                     </button>
                     <div className="game-card-progress-meta">
+                      {ruleKey && (
+                        <button
+                          type="button"
+                          className={`btn btn-ghost btn-xs ${rulesExpanded ? 'rules-btn-active' : ''}`}
+                          aria-expanded={rulesExpanded}
+                          onClick={() => toggleGameRules(game.id)}
+                        >
+                          {rulesExpanded ? STRINGS.games.hideRules : STRINGS.games.showRules}
+                        </button>
+                      )}
                       <span className="progress-text">
                         {STRINGS.tournament.progressLabel(prog.played, prog.total)}
                       </span>
@@ -663,6 +696,12 @@ export function TournamentStep({
                       )}
                     </div>
                   </div>
+
+                  {rulesExpanded && (
+                    <div className="game-card-rules-wrap">
+                      <GameRulesBlock ruleKey={ruleKey} />
+                    </div>
+                  )}
 
                   <div
                     className={`progress-track ${prog.isComplete ? 'progress-burst' : ''}`}

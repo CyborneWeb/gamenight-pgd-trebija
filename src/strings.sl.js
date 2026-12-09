@@ -136,18 +136,103 @@ export const STRINGS = {
 
   games: {
     title: 'Igre',
-    description: 'Dodaj igre, ki se bodo igrale na turnirju. Več iger lahko poteka hkrati na različnih lokacijah',
-    inputLabel: 'Ime igre',
-    inputPlaceholder: 'Npr. Cornhole (Štrbunk), Pikado, Kegljanje...',
+    description: 'Uradne igre turnirja s kratkimi pravili. Več iger lahko poteka hkrati na različnih lokacijah, po želji pa lahko dodaš tudi dodatne igre.',
+    inputLabel: 'Ime dodatne igre',
+    inputPlaceholder: 'Npr. Pikado, Šnops, Metanje vrvi …',
     addButton: 'Dodaj igro',
     removeButton: 'Odstrani',
-    emptyState: 'Še ni dodanih iger. Dodaj vsaj eno igro za večer.',
+    emptyState: 'Še ni dodanih iger. Dodaj igro ali obnovi uradne igre večera.',
     errorEmpty: 'Vnesi ime igre.',
     errorDuplicate: 'Igra s tem imenom je že na seznamu.',
     lockedNotice: 'Turnir že poteka. Odstranitev igre izbriše tudi njene rezultate.',
     confirmRemoveGameTitle: 'Odstrani igro?',
     confirmRemoveGameBody: (name) => `Ali res želiš odstraniti igro »${name}« in vse njene že vpisane rezultate?`,
     nextStep: 'Naprej na skupine',
+    officialBadge: 'Uradna igra',
+    showRules: 'Pravila',
+    hideRules: 'Skrij pravila',
+    restoreOfficial: 'Obnovi uradne igre',
+    downloadPdf: 'Pravila za tisk (PDF)',
+    generalRulesTitle: 'Splošna pravila turnirja',
+    generalRulesPoints: [
+      'Igra se po sistemu vsak z vsakim na vseh postajah, ne glede na število ekip.',
+      'Brez merjenja časa: vsaka igra ima vnaprej določeno največje število rund, da poteka hitro in se ne vleče v neskončnost.',
+      'Pri neenakem številu članov v ekipah imata obe ekipi v posamezni rundi enako število metov (z izmeničnim dopolnjevanjem).',
+      'Ob izenačenju po rednih rundah se odigra največ 1 odločilna runda ali pa se zabeleži izenačenje.',
+    ],
+  },
+
+  officialGameRules: {
+    cornhole: {
+      name: 'Cornhole',
+      badges: ['6 rund', '6–8 m'],
+      points: [
+        {
+          label: 'Postavitev',
+          text: 'Dve deski na razdalji 6 do 8 m. Igralci stojijo in mečejo izza sprednjega roba svoje deske.',
+        },
+        {
+          label: 'Trajanje in metanje',
+          text: 'Točno 6 rund brez merjenja časa. Ekipi mečeta izmenično; vsak član vrže po 1 vrečko na rundo (obe ekipi imata enako število vrečk na rundo).',
+        },
+        {
+          label: 'Točkovanje (brez odštevanja)',
+          text: 'Vrečka v luknji = 3 točke (velja tudi, če jo potisne naslednja ali pade po odboju od tal). Vrečka na deski = 1 točka (ne sme se dotikati tal). Na tleh = 0 točk.',
+        },
+        {
+          label: 'Zmagovalec',
+          text: 'Zmaga ekipa z višjim skupnim seštevkom po 6 rundah. Ob izenačenju se odigra največ 1 odločilna runda (enako število vrečk na ekipo) ali izenačenje.',
+        },
+      ],
+    },
+    'beer-pong': {
+      name: 'Beer Pong',
+      badges: ['Največ 6 rund', '10 ali 15 kozarcev'],
+      points: [
+        {
+          label: 'Postavitev',
+          text: 'Večji trikotnik kozarcev, napolnjenih do 1/4–1/3: 10 kozarcev (4–3–2–1) ali 15 kozarcev (5–4–3–2–1), odvisno od mize. Komolec pri metu ne sme čez rob mize.',
+        },
+        {
+          label: 'Trajanje in metanje',
+          text: 'Največ 6 rund na ekipo. V vsaki rundi vrže vsak član po 1 žogico (pri neenakih ekipah imata obe ekipi enako število metov na rundo).',
+        },
+        {
+          label: 'Vračanje žogic (Balls back)',
+          text: 'Če zadenejo vsi meti ekipe v isti rundi, dobi ekipa žogice nazaj za en bonus met v isti rundi (največ enkrat na rundo).',
+        },
+        {
+          label: 'Odbitek (Bounce)',
+          text: 'Žogica po odboju od mize šteje za 2 kozarca (nasprotnik izbere drugi kozarec); po odboju jo nasprotnik sme odbiti stran.',
+        },
+        {
+          label: 'Hitra pravila in zmagovalec',
+          text: 'Brez preurejanja kozarcev (re-rack); zadeti kozarec se takoj umakne in spije izmenično. Zmaga ekipa, ki prva počisti vse kozarce ali jih ima po 6 rundah več (ob izenačenju največ 1 odločilna runda ali izenačenje).',
+        },
+      ],
+    },
+    'kegljanje-s-cevjo': {
+      name: 'Gasilsko kegljanje s cevjo',
+      badges: ['3 runde', '8–10 m'],
+      points: [
+        {
+          label: 'Postavitev',
+          text: '6 plastenk (do 1/4 polnih z vodo ali peskom) v trikotniku (3–2–1) na razdalji 8 do 10 m od štartne črte. Na štartu sta pripravljeni 2 dvojno zviti C-cevi.',
+        },
+        {
+          label: 'Trajanje in hitra menjava',
+          text: 'Točno 3 runde (po 1 met na ekipo v rundi; ekipi se izmenjujeta, člani pa se pri metih menjavajo). Po metu se plastenke poberejo in cev navije, medtem ko naslednja ekipa že meče z drugo cevjo.',
+        },
+        {
+          label: 'Način meta',
+          text: 'Gasilec na štartni črti prime obe spojki na dnu dvojno zvite C-cevi in zviti del z zamahom zaluča naprej po tleh, da se cev razvije proti plastenkam, obe spojki pa ostaneta v rokah.',
+        },
+        {
+          label: 'Točkovanje in zmagovalec',
+          text: 'Vsaka podrta plastenka = 1 točka. Strike (vseh 6 podrtih z enim metom) = 6 + 2 bonus = 8 točk. Zmaga višji seštevek po 3 rundah (ob izenačenju največ 1 odločilna runda z enim izbranim članom ali izenačenje).',
+        },
+      ],
+    },
   },
 
   groups: {

@@ -9,15 +9,40 @@ export const DEFAULT_SCORING = {
   loss: 0,
 };
 
+export const DEFAULT_OFFICIAL_GAMES = [
+  { id: 'cornhole', name: 'Cornhole' },
+  { id: 'beer-pong', name: 'Beer Pong' },
+  { id: 'kegljanje-s-cevjo', name: 'Gasilsko kegljanje s cevjo' },
+];
+
 const EPS = 1e-9;
 
 /**
- * Create a clean initial tournament state.
+ * Resolve a game object to one of the hardcoded official rule keys, or null for custom games.
+ */
+export function getOfficialGameRuleKey(game) {
+  if (!game) return null;
+  if (
+    game.id === 'cornhole' ||
+    game.id === 'beer-pong' ||
+    game.id === 'kegljanje-s-cevjo'
+  ) {
+    return game.id;
+  }
+  const key = nameKey(game.name);
+  if (key.includes('cornhole') || key.includes('štrbunk')) return 'cornhole';
+  if (key.includes('beer pong') || key.includes('beerpong')) return 'beer-pong';
+  if (key.includes('kegljanje')) return 'kegljanje-s-cevjo';
+  return null;
+}
+
+/**
+ * Create a clean initial tournament state preloaded with the 3 official games.
  */
 export function createInitialState() {
   return {
     members: [],
-    games: [],
+    games: DEFAULT_OFFICIAL_GAMES.map((g) => ({ ...g })),
     groupSize: 4,
     leftoverMode: 'extra', // 'extra' | 'distribute'
     groups: [],

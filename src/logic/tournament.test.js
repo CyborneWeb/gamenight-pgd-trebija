@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
+  DEFAULT_OFFICIAL_GAMES,
   DEFAULT_SCORING,
   createInitialState,
+  getOfficialGameRuleKey,
   splitIntoGroups,
   generateRoundRobinPairs,
   expectedMatchCount,
@@ -550,5 +552,28 @@ describe('Win streaks, bonus points, and special awards', () => {
       includeFunLastPlace: false,
     });
     expect(awardsNoFun.some((a) => a.type === 'wooden-spoon')).toBe(false);
+  });
+});
+
+describe('Hardcoded official games and rules mapping', () => {
+  it('preloads Cornhole, Beer Pong, and Gasilsko kegljanje s cevjo in initial state', () => {
+    const state = createInitialState();
+    expect(state.games).toHaveLength(3);
+    expect(state.games.map((g) => g.id)).toEqual([
+      'cornhole',
+      'beer-pong',
+      'kegljanje-s-cevjo',
+    ]);
+    expect(state.games).toEqual(DEFAULT_OFFICIAL_GAMES);
+  });
+
+  it('matches official rule keys by id or Slovenian game name', () => {
+    expect(getOfficialGameRuleKey({ id: 'cornhole', name: 'Cornhole' })).toBe('cornhole');
+    expect(getOfficialGameRuleKey({ id: 'g_1', name: 'Štrbunk' })).toBe('cornhole');
+    expect(getOfficialGameRuleKey({ id: 'g_2', name: 'Beer Pong' })).toBe('beer-pong');
+    expect(getOfficialGameRuleKey({ id: 'g_3', name: 'Kegljanje s cevjo' })).toBe(
+      'kegljanje-s-cevjo'
+    );
+    expect(getOfficialGameRuleKey({ id: 'g_4', name: 'Pikado' })).toBeNull();
   });
 });

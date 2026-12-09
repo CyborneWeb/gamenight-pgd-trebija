@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
 import { STRINGS } from './strings.sl.js';
 import {
+  DEFAULT_OFFICIAL_GAMES,
   addLateGroup,
   addLateMemberToGroup,
   createId,
   createInitialState,
   computeTournamentSummary,
+  getOfficialGameRuleKey,
   matchKey,
   moveMemberToGroup,
   pickTieBreakerGame,
@@ -513,6 +515,23 @@ export function App() {
         matchHistory: (prev.matchHistory || []).filter((e) => e.gameId !== gameId),
         activeMatches: (prev.activeMatches || []).filter((m) => m.gameId !== gameId),
         tieBreakers: prev.tieBreakers.filter((tb) => tb.gameId !== gameId),
+      };
+    });
+  }
+
+  function handleRestoreOfficialGames() {
+    if (readOnly) return;
+    setHostState((prev) => {
+      const existingKeys = new Set(
+        prev.games.map((g) => getOfficialGameRuleKey(g)).filter(Boolean)
+      );
+      const missing = DEFAULT_OFFICIAL_GAMES.filter((og) => !existingKeys.has(og.id)).map(
+        (og) => ({ ...og })
+      );
+      if (missing.length === 0) return prev;
+      return {
+        ...prev,
+        games: [...missing, ...prev.games],
       };
     });
   }
@@ -1103,6 +1122,7 @@ export function App() {
                 readOnly={readOnly}
                 onAddGame={handleAddGame}
                 onRemoveGame={handleRemoveGame}
+                onRestoreOfficialGames={handleRestoreOfficialGames}
                 onNext={() => setActiveStep('groups')}
               />
             )}
