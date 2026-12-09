@@ -465,18 +465,29 @@ def build_page_2(logo_arr):
 
     draw_dimension_arrow(ax, 20.5, ground_y - 4.8, 49.5, ground_y - 4.8, "6 – 8 m", color=C_RED, text_offset_y=-3.0)
 
-    # Parabolic throw arc clearly above board labels
-    arc = FancyArrowPatch(
-        (17.5, ground_y + 8.6),
-        (52.5, ground_y + 7.8),
-        connectionstyle="arc3,rad=-0.30",
+    # Parabolic throw arcs showing alternating sides per round (A-B-A-B from same side)
+    arc_odd = FancyArrowPatch(
+        (17.5, ground_y + 9.2),
+        (52.5, ground_y + 9.2),
+        connectionstyle="arc3,rad=-0.32",
         arrowstyle="-|>,head_length=5.5,head_width=3.2",
         color=C_EMBER,
         linewidth=1.6,
         linestyle="--",
     )
-    ax.add_patch(arc)
-    ax.text(35.0, ground_y + 17.5, "Meče se izza sprednjega roba svoje deske", fontsize=7.8, fontweight="bold", color=C_EMBER, ha="center")
+    arc_even = FancyArrowPatch(
+        (52.2, ground_y + 7.2),
+        (17.8, ground_y + 7.2),
+        connectionstyle="arc3,rad=0.22",
+        arrowstyle="-|>,head_length=5.2,head_width=3.0",
+        color=C_BLUE,
+        linewidth=1.4,
+        linestyle=":",
+    )
+    ax.add_patch(arc_odd)
+    ax.add_patch(arc_even)
+    ax.text(35.0, ground_y + 18.6, "Liha runda (1., 3., 5.): obe ekipi z iste strani (A–B–A–B…)", fontsize=7.3, fontweight="bold", color=C_EMBER, ha="center")
+    ax.text(35.0, ground_y + 4.0, "Soda runda (2., 4., 6.): menjava strani ← nazaj", fontsize=7.1, fontweight="bold", color=C_BLUE, ha="center")
 
     # Divider
     ax.plot([64.5, 64.5], [diag_y + 2.8, diag_y + diag_h - 5.5], color=C_BORDER, linestyle="--", linewidth=1.0)
@@ -542,10 +553,10 @@ def build_page_2(logo_arr):
         74.0,
         "POSTAVITEV, TRAJANJE IN METANJE",
         [
-            ("Postavitev", "Dve deski stojita na razdalji 6 do 8 metrov (merjeno med sprednjima robovoma desk)."),
+            ("Postavitev", "Dve deski stojita na razdalji 6 do 8 metrov (merjeno med sprednjima robovoma desk). Igralci vedno mečejo izza sprednjega roba deske, pri kateri stojijo."),
             ("Število vrečk", "Vsak član ekipe vrže po 1 vrečko na rundo. Če imata ekipi različno število članov, imata v vsaki rundi vseeno enako število vrečk (manjša ekipa se pri dodatnem metu izmenjuje)."),
             ("Trajanje", "Igra se točno 6 rund brez merjenja časa, da tekma poteka hitro in predvidljivo."),
-            ("Način metanja", "Igralci stojijo za sprednjim robom svoje deske. Ekipi mečeta izmenično (1. član Ekipe A, 1. član Ekipe B, 2. član Ekipe A itd.)."),
+            ("Način metanja in menjava strani", "V eni rundi obe ekipi stojita na isti strani in izmenično mečeta na isto nasprotno desko (vrstni red A–B–A–B…). V naslednji rundi se stran zamenja in vrečke se z nasprotne deske mečejo nazaj proti originalni."),
         ],
         accent_color=C_RED,
     )

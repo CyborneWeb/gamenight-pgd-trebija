@@ -169,11 +169,11 @@ export const STRINGS = {
       points: [
         {
           label: 'Postavitev',
-          text: 'Dve deski na razdalji 6 do 8 m. Igralci stojijo in mečejo izza sprednjega roba svoje deske.',
+          text: 'Dve deski na razdalji 6 do 8 m. V posamezni rundi obe ekipi stojita na isti strani in mečeta izza sprednjega roba deske proti nasprotni deski.',
         },
         {
           label: 'Trajanje in metanje',
-          text: 'Točno 6 rund brez merjenja časa. Ekipi mečeta izmenično; vsak član vrže po 1 vrečko na rundo (obe ekipi imata enako število vrečk na rundo).',
+          text: 'Točno 6 rund brez merjenja časa. V eni rundi obe ekipi mečeta z iste strani na isto desko z izmeničnimi meti (A–B–A–B …; vsak član vrže 1 vrečko, pri neenakih ekipah imata obe enako število metov). V naslednji rundi se stran zamenja in vrečke se mečejo z nasprotne deske nazaj proti originalni.',
         },
         {
           label: 'Točkovanje (brez odštevanja)',
