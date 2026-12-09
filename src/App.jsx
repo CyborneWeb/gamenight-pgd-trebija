@@ -7,6 +7,7 @@ import {
   createId,
   createInitialState,
   computeTournamentSummary,
+  matchKey,
   moveMemberToGroup,
   pickTieBreakerGame,
   pruneEmptyGroups,
@@ -14,6 +15,7 @@ import {
   sortByNameSl,
   splitIntoGroups,
 } from './logic/tournament.js';
+import { computeMatchupSuggestions } from './logic/scheduler.js';
 import {
   decodeSnapshotFromHashData,
   extractSyncState,
@@ -42,12 +44,14 @@ import { WinnerCelebration } from './components/WinnerCelebration.jsx';
 import { SettingsDialog } from './components/SettingsDialog.jsx';
 import { ShareDialog, JoinSpectatorDialog } from './components/ShareDialog.jsx';
 import { LateArrivalDialog } from './components/LateArrivalDialog.jsx';
+import { BonusPointsDialog } from './components/BonusPointsDialog.jsx';
 import { Toast } from './components/ConfirmDialog.jsx';
 
 const STORAGE_KEY = 'pgd_trebija_gamenight_state_v1';
 const ANIM_PREF_KEY = 'pgd_trebija_gamenight_anim_v1';
 const WAKE_LOCK_PREF_KEY = 'pgd_trebija_gamenight_wakelock_v1';
 const THEME_PREF_KEY = 'pgd_trebija_gamenight_theme_v1';
+const FUN_AWARD_PREF_KEY = 'pgd_trebija_gamenight_funaward_v1';
 
 const STEP_ORDER = ['members', 'games', 'groups', 'tournament', 'results'];
 
@@ -103,6 +107,17 @@ function loadThemePreference() {
   return 'dark';
 }
 
+function loadFunAwardPreference() {
+  try {
+    const raw = window.localStorage.getItem(FUN_AWARD_PREF_KEY);
+    if (raw === 'false') return false;
+    if (raw === 'true') return true;
+  } catch {
+    // ignore storage errors
+  }
+  return true;
+}
+
 function formatTimeSl(timestamp) {
   try {
     return new Date(timestamp).toLocaleTimeString('sl-SI', {
@@ -152,11 +167,13 @@ export function App() {
   const [shareOpen, setShareOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const [lateArrivalOpen, setLateArrivalOpen] = useState(false);
+  const [bonusOpen, setBonusOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
   const [animationsEnabled, setAnimationsEnabled] = useState(loadAnimPreference);
   const [keepAwakeEnabled, setKeepAwakeEnabled] = useState(loadWakeLockPreference);
   const [theme, setTheme] = useState(loadThemePreference);
+  const [funAwardEnabled, setFunAwardEnabled] = useState(loadFunAwardPreference);
   const osReducedMotion = usePrefersReducedMotion();
   const reducedMotion = osReducedMotion || !animationsEnabled;
 
@@ -287,6 +304,14 @@ export function App() {
       // ignore storage errors
     }
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(FUN_AWARD_PREF_KEY, String(funAwardEnabled));
+    } catch {
+      // ignore storage errors
+    }
+  }, [funAwardEnabled]);
 
   // Live sharing hooks (lazy-loads PeerJS only when actively used)
   const hostShare = useHost(hostState);
@@ -519,6 +544,8 @@ export function App() {
         ...prev,
         games: prev.games.filter((g) => g.id !== gameId),
         results: nextResults,
+        matchHistory: (prev.matchHistory || []).filter((e) => e.gameId !== gameId),
+        activeMatches: (prev.activeMatches || []).filter((m) => m.gameId !== gameId),
         tieBreakers: prev.tieBreakers.filter((tb) => tb.gameId !== gameId),
       };
     });
@@ -609,6 +636,9 @@ export function App() {
         groups: pruned,
         locked: true,
         results: {},
+        matchHistory: [],
+        activeMatches: [],
+        bonusPoints: [],
         tieBreakers: [],
         tieBreakerEvent: null,
         winnerEvent: null,
@@ -639,9 +669,23 @@ export function App() {
       } else {
         gameMap[key] = val;
       }
+      const nextHistory = (prev.matchHistory || []).filter(
+        (entry) => !(entry.gameId === gameId && entry.key === key)
+      );
+      if (val !== null) {
+        nextHistory.push({ gameId, key, value: val, at: Date.now() });
+      }
+      const nextActiveMatches =
+        val !== null
+          ? (prev.activeMatches || []).filter(
+              (m) => !(m.gameId === gameId && matchKey(m.a, m.b) === key)
+            )
+          : prev.activeMatches || [];
       const nextState = {
         ...prev,
         results: { ...prev.results, [gameId]: gameMap },
+        matchHistory: nextHistory,
+        activeMatches: nextActiveMatches,
         tieBreakers: [],
         tieBreakerEvent: null,
       };
@@ -655,6 +699,115 @@ export function App() {
       }
       return nextState;
     });
+  }
+
+  function handleStartActiveMatches(matchList) {
+    if (readOnly || !Array.isArray(matchList) || matchList.length === 0) return;
+    setHostState((prev) => {
+      const currentActive = computeMatchupSuggestions(prev).activeMatches;
+      const busyGames = new Set(currentActive.map((m) => m.gameId));
+      const busyGroups = new Set();
+      for (const m of currentActive) {
+        busyGroups.add(m.a);
+        busyGroups.add(m.b);
+      }
+
+      const additions = [];
+      const now = Date.now();
+      for (const item of matchList) {
+        if (!item || !item.gameId || !item.a || !item.b || item.a === item.b) continue;
+        const key = matchKey(item.a, item.b);
+        if (prev.results?.[item.gameId]?.[key]) continue;
+        if (busyGames.has(item.gameId) || busyGroups.has(item.a) || busyGroups.has(item.b)) {
+          continue;
+        }
+        busyGames.add(item.gameId);
+        busyGroups.add(item.a);
+        busyGroups.add(item.b);
+        additions.push({
+          gameId: item.gameId,
+          key,
+          a: item.a,
+          b: item.b,
+          startedAt: now,
+        });
+      }
+
+      if (additions.length === 0) return prev;
+      return {
+        ...prev,
+        activeMatches: [
+          ...currentActive.map(({ gameId, key, a, b, startedAt }) => ({
+            gameId,
+            key,
+            a,
+            b,
+            startedAt,
+          })),
+          ...additions,
+        ],
+      };
+    });
+  }
+
+  function handleReleaseActiveMatch(gameId, key) {
+    if (readOnly) return;
+    setHostState((prev) => ({
+      ...prev,
+      activeMatches: (prev.activeMatches || []).filter(
+        (m) => !(m.gameId === gameId && matchKey(m.a, m.b) === key)
+      ),
+    }));
+  }
+
+  function handleAddBonusPoint(groupId, points, reason) {
+    if (readOnly) return;
+    const pts = Math.round(Number(points) * 1000) / 1000;
+    if (!Number.isFinite(pts) || Math.abs(pts) < 1e-9) return;
+    const targetGroup = hostState.groups.find((g) => g.id === groupId);
+    if (!targetGroup) return;
+
+    setHostState((prev) => {
+      const entry = {
+        id: createId('bp'),
+        groupId,
+        points: pts,
+        reason: reason || '',
+        createdAt: Date.now(),
+      };
+      const nextState = {
+        ...prev,
+        bonusPoints: [...(prev.bonusPoints || []), entry],
+        tieBreakers: [],
+        tieBreakerEvent: null,
+      };
+      const nextSummary = computeTournamentSummary(nextState);
+      if (!nextSummary.winnerId || nextSummary.winnerId !== prev.winnerEvent?.winnerId) {
+        nextState.winnerEvent = null;
+        nextState.winnerRevealed = false;
+      }
+      return nextState;
+    });
+    showToast(STRINGS.bonus.addedToast(targetGroup.name, pts), 'success');
+  }
+
+  function handleRemoveBonusPoint(entryId) {
+    if (readOnly) return;
+    setHostState((prev) => {
+      const nextState = {
+        ...prev,
+        bonusPoints: (prev.bonusPoints || []).filter((e) => e.id !== entryId),
+        tieBreakers: [],
+        tieBreakerEvent: null,
+      };
+      const nextSummary = computeTournamentSummary(nextState);
+      if (!nextSummary.winnerId || nextSummary.winnerId !== prev.winnerEvent?.winnerId) {
+        nextState.winnerEvent = null;
+        nextState.winnerRevealed = false;
+      }
+      return nextState;
+    });
+    showToast(STRINGS.bonus.removedToast, 'info');
   }
 
   function handleStartTieBreaker(options = { mode: 'random' }) {
@@ -799,6 +952,9 @@ export function App() {
       groups: [],
       locked: false,
       results: {},
+      matchHistory: [],
+      activeMatches: [],
+      bonusPoints: [],
       tieBreakers: [],
       tieBreakerEvent: null,
       winnerEvent: null,
@@ -1019,12 +1175,17 @@ export function App() {
                 groups={activeState.groups}
                 games={activeState.games}
                 results={activeState.results}
+                matchHistory={activeState.matchHistory || []}
+                activeMatches={activeState.activeMatches || []}
                 locked={activeState.locked}
                 readOnly={readOnly}
                 summary={summary}
                 resultsSealed={resultsSealed}
                 onSetMatchResult={handleSetMatchResult}
+                onStartActiveMatches={handleStartActiveMatches}
+                onReleaseActiveMatch={handleReleaseActiveMatch}
                 onOpenLateArrival={() => setLateArrivalOpen(true)}
+                onOpenBonusPoints={() => setBonusOpen(true)}
                 onGoToResults={() => setActiveStep('results')}
                 onRevealWinner={handleRevealWinner}
                 registerLeaderboardRowEl={registerLeaderboardRowEl}
@@ -1042,8 +1203,10 @@ export function App() {
                 summary={summary}
                 readOnly={readOnly}
                 resultsSealed={resultsSealed}
+                showFunLastPlaceAward={funAwardEnabled}
                 onStartTieBreaker={handleStartTieBreaker}
                 onSetTieBreakerResult={handleSetTieBreakerResult}
+                onOpenBonusPoints={() => setBonusOpen(true)}
                 onOpenCelebration={() => setCelebrationOpen(true)}
                 onRevealWinner={handleRevealWinner}
                 TieBreakerReelComponent={TieBreakerReel}
@@ -1093,6 +1256,15 @@ export function App() {
             onAddLateMember={handleAddLateMember}
             onAddLateGroup={handleAddLateGroup}
           />
+          <BonusPointsDialog
+            open={bonusOpen}
+            onClose={() => setBonusOpen(false)}
+            groups={hostState.groups}
+            summary={summary}
+            bonusPoints={hostState.bonusPoints || []}
+            onAddBonus={handleAddBonusPoint}
+            onRemoveBonus={handleRemoveBonusPoint}
+          />
           <SettingsDialog
             open={settingsOpen}
             onClose={() => setSettingsOpen(false)}
@@ -1101,6 +1273,8 @@ export function App() {
             animationsEnabled={animationsEnabled}
             osReducedMotion={osReducedMotion}
             onToggleAnimations={() => setAnimationsEnabled((v) => !v)}
+            funAwardEnabled={funAwardEnabled}
+            onToggleFunAward={() => setFunAwardEnabled((v) => !v)}
             keepAwakeEnabled={keepAwakeEnabled}
             wakeLock={wakeLock}
             onToggleKeepAwake={() => setKeepAwakeEnabled((v) => !v)}

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
-import { tallyTieBreakerVotes } from '../logic/tournament.js';
+import { computeSpecialAwards, tallyTieBreakerVotes } from '../logic/tournament.js';
 import { Leaderboard } from './Leaderboard.jsx';
 import { MatchGrid } from './TournamentStep.jsx';
 import { StationLogo } from './Header.jsx';
@@ -13,6 +13,43 @@ function selectionModeLabel(mode) {
   return null;
 }
 
+function formatAwardMeta(award) {
+  switch (award.type) {
+    case 'hot-streak':
+      return {
+        icon: '🔥',
+        title: STRINGS.awards.hotStreakTitle,
+        stat: STRINGS.awards.hotStreakStat(award.value),
+      };
+    case 'game-king':
+      return {
+        icon: '🏆',
+        title: STRINGS.awards.gameKingTitle(award.gameName),
+        stat: STRINGS.awards.gameKingStat(award.value),
+      };
+    case 'bonus-king':
+      return {
+        icon: '⭐',
+        title: STRINGS.awards.bonusKingTitle,
+        stat: STRINGS.awards.bonusKingStat(award.value),
+      };
+    case 'draw-king':
+      return {
+        icon: '🤝',
+        title: STRINGS.awards.drawKingTitle,
+        stat: STRINGS.awards.drawKingStat(award.value),
+      };
+    case 'wooden-spoon':
+      return {
+        icon: '🚒',
+        title: STRINGS.awards.woodenSpoonTitle,
+        stat: STRINGS.awards.woodenSpoonStat(award.value),
+      };
+    default:
+      return { icon: '🏅', title: '', stat: '' };
+  }
+}
+
 export function ResultsStep({
   groups,
   members,
@@ -21,8 +58,10 @@ export function ResultsStep({
   summary,
   readOnly,
   resultsSealed = false,
+  showFunLastPlaceAward = true,
   onStartTieBreaker,
   onSetTieBreakerResult,
+  onOpenBonusPoints = null,
   onOpenCelebration,
   onRevealWinner = null,
   TieBreakerReelComponent = null,
@@ -70,6 +109,16 @@ export function ResultsStep({
   const allTiedTeamsVoted =
     tiedGroups.length > 0 && tiedGroups.every((g) => Boolean(teamVotes[g.id]));
 
+  const specialAwards = useMemo(
+    () =>
+      !resultsSealed && summary.allRegularMatchesPlayed
+        ? computeSpecialAwards(summary, games, {
+            includeFunLastPlace: showFunLastPlaceAward,
+          })
+        : [],
+    [resultsSealed, summary, games, showFunLastPlaceAward]
+  );
+
   const winnerRow = summary.winnerId
     ? summary.rows.find((r) => r.groupId === summary.winnerId)
     : null;
@@ -91,6 +140,15 @@ export function ResultsStep({
         </div>
         {!resultsSealed && (
           <div className="panel-header-meta no-print">
+            {!readOnly && onOpenBonusPoints && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={onOpenBonusPoints}
+              >
+                + {STRINGS.bonus.buttonLabel}
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -455,6 +513,32 @@ export function ResultsStep({
               </article>
             );
           })}
+        </div>
+      )}
+
+      {!resultsSealed && specialAwards.length > 0 && (
+        <div className="awards-section">
+          <h3 className="section-subheading">{STRINGS.awards.sectionTitle}</h3>
+          <div className="awards-grid">
+            {specialAwards.map((award) => {
+              const meta = formatAwardMeta(award);
+              return (
+                <article
+                  key={award.id}
+                  className={`award-card award-tone-${award.tone}`}
+                >
+                  <div className="award-card-top">
+                    <span className="award-icon" aria-hidden="true">
+                      {meta.icon}
+                    </span>
+                    <span className="award-stat-pill">{meta.stat}</span>
+                  </div>
+                  <div className="award-title">{meta.title}</div>
+                  <div className="award-winners">{award.winners.join(', ')}</div>
+                </article>
+              );
+            })}
+          </div>
         </div>
       )}
 

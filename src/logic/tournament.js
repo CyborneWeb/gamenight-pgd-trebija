@@ -24,6 +24,9 @@ export function createInitialState() {
     locked: false,
     scoring: { ...DEFAULT_SCORING },
     results: {},
+    matchHistory: [],
+    activeMatches: [],
+    bonusPoints: [],
     tieBreakers: [],
     tieBreakerEvent: null,
     winnerEvent: null,
@@ -285,18 +288,89 @@ export function computeTieBreakerStandings(round, groupsById, scoring = DEFAULT_
 }
 
 /**
- * Compute full tournament leaderboard, per-game progress, tie detection, and overall winner state.
+ * Compute chronological current & best win streaks for every group across all regular games.
+ * Uses `matchHistory` when available and falls back to iterating `results` for legacy states.
+ */
+export function computeGroupStreaks(groups, games, results = {}, matchHistory = []) {
+  const streaks = new Map();
+  for (const g of groups || []) {
+    streaks.set(g.id, { currentStreak: 0, bestStreak: 0 });
+  }
+
+  const validGames = new Set((games || []).map((g) => g.id));
+  const pairs = generateRoundRobinPairs(groups || []);
+  const pairByKey = new Map(pairs.map((p) => [p.key, p]));
+
+  // Build ordered timeline: matchHistory entries that still match current results,
+  // followed by any played matches not present in matchHistory (legacy backups).
+  const ordered = [];
+  const seen = new Set();
+
+  if (Array.isArray(matchHistory)) {
+    for (const entry of matchHistory) {
+      if (!entry || !validGames.has(entry.gameId)) continue;
+      const pair = pairByKey.get(entry.key);
+      if (!pair) continue;
+      const currentVal = results?.[entry.gameId]?.[entry.key];
+      if (!currentVal) continue;
+      const sig = `${entry.gameId}::${entry.key}`;
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      ordered.push({ pair, winner: currentVal });
+    }
+  }
+
+  for (const game of games || []) {
+    const gameResults = results?.[game.id] || {};
+    for (const pair of pairs) {
+      const sig = `${game.id}::${pair.key}`;
+      if (seen.has(sig)) continue;
+      const val = gameResults[pair.key];
+      if (!val) continue;
+      seen.add(sig);
+      ordered.push({ pair, winner: val });
+    }
+  }
+
+  for (const { pair, winner } of ordered) {
+    const statA = streaks.get(pair.a);
+    const statB = streaks.get(pair.b);
+    if (!statA || !statB) continue;
+
+    if (winner === pair.a) {
+      statA.currentStreak += 1;
+      if (statA.currentStreak > statA.bestStreak) statA.bestStreak = statA.currentStreak;
+      statB.currentStreak = 0;
+    } else if (winner === pair.b) {
+      statB.currentStreak += 1;
+      if (statB.currentStreak > statB.bestStreak) statB.bestStreak = statB.currentStreak;
+      statA.currentStreak = 0;
+    } else if (winner === 'draw') {
+      statA.currentStreak = 0;
+      statB.currentStreak = 0;
+    }
+  }
+
+  return streaks;
+}
+
+/**
+ * Compute full tournament leaderboard, per-game progress, streaks, bonus points,
+ * tie detection, and overall winner state.
  */
 export function computeTournamentSummary(state) {
   const groups = state.groups || [];
   const games = state.games || [];
   const results = state.results || {};
+  const matchHistory = state.matchHistory || [];
+  const bonusPointsList = Array.isArray(state.bonusPoints) ? state.bonusPoints : [];
   const scoring = state.scoring || DEFAULT_SCORING;
   const tieBreakers = state.tieBreakers || [];
 
   const groupsById = new Map(groups.map((g) => [g.id, g]));
   const pairs = generateRoundRobinPairs(groups);
   const matchesPerGame = pairs.length;
+  const streaksByGroup = computeGroupStreaks(groups, games, results, matchHistory);
 
   const stats = new Map();
   for (const g of groups) {
@@ -304,6 +378,7 @@ export function computeTournamentSummary(state) {
     for (const game of games) {
       perGame[game.id] = 0;
     }
+    const streakInfo = streaksByGroup.get(g.id) || { currentStreak: 0, bestStreak: 0 };
     stats.set(g.id, {
       groupId: g.id,
       name: g.name,
@@ -312,8 +387,13 @@ export function computeTournamentSummary(state) {
       draws: 0,
       losses: 0,
       played: 0,
+      matchPoints: 0,
+      bonusPoints: 0,
+      bonusEntries: [],
       points: 0,
       perGame,
+      currentStreak: streakInfo.currentStreak,
+      bestStreak: streakInfo.bestStreak,
       rank: 1,
       isTiedForFirst: false,
       isWinner: false,
@@ -341,8 +421,8 @@ export function computeTournamentSummary(state) {
         rowB.draws += 1;
         rowA.played += 1;
         rowB.played += 1;
-        rowA.points = cleanPoints(rowA.points + scoring.draw);
-        rowB.points = cleanPoints(rowB.points + scoring.draw);
+        rowA.matchPoints = cleanPoints(rowA.matchPoints + scoring.draw);
+        rowB.matchPoints = cleanPoints(rowB.matchPoints + scoring.draw);
         rowA.perGame[game.id] = cleanPoints(rowA.perGame[game.id] + scoring.draw);
         rowB.perGame[game.id] = cleanPoints(rowB.perGame[game.id] + scoring.draw);
       } else if (res === pair.a) {
@@ -351,8 +431,8 @@ export function computeTournamentSummary(state) {
         rowB.losses += 1;
         rowA.played += 1;
         rowB.played += 1;
-        rowA.points = cleanPoints(rowA.points + scoring.win);
-        rowB.points = cleanPoints(rowB.points + scoring.loss);
+        rowA.matchPoints = cleanPoints(rowA.matchPoints + scoring.win);
+        rowB.matchPoints = cleanPoints(rowB.matchPoints + scoring.loss);
         rowA.perGame[game.id] = cleanPoints(rowA.perGame[game.id] + scoring.win);
         rowB.perGame[game.id] = cleanPoints(rowB.perGame[game.id] + scoring.loss);
       } else if (res === pair.b) {
@@ -361,8 +441,8 @@ export function computeTournamentSummary(state) {
         rowA.losses += 1;
         rowA.played += 1;
         rowB.played += 1;
-        rowB.points = cleanPoints(rowB.points + scoring.win);
-        rowA.points = cleanPoints(rowA.points + scoring.loss);
+        rowB.matchPoints = cleanPoints(rowB.matchPoints + scoring.win);
+        rowA.matchPoints = cleanPoints(rowA.matchPoints + scoring.loss);
         rowB.perGame[game.id] = cleanPoints(rowB.perGame[game.id] + scoring.win);
         rowA.perGame[game.id] = cleanPoints(rowA.perGame[game.id] + scoring.loss);
       }
@@ -374,6 +454,23 @@ export function computeTournamentSummary(state) {
       total: matchesPerGame,
       isComplete: matchesPerGame > 0 && playedInGame === matchesPerGame,
     };
+  }
+
+  // Apply bonus/penalty points (e.g. quiz, mini-challenges)
+  let totalBonusEntries = 0;
+  for (const entry of bonusPointsList) {
+    if (!entry || typeof entry.groupId !== 'string') continue;
+    const pts = Number(entry.points);
+    if (!Number.isFinite(pts) || Math.abs(pts) <= EPS) continue;
+    const row = stats.get(entry.groupId);
+    if (!row) continue;
+    totalBonusEntries += 1;
+    row.bonusPoints = cleanPoints(row.bonusPoints + pts);
+    row.bonusEntries.push(entry);
+  }
+
+  for (const row of stats.values()) {
+    row.points = cleanPoints(row.matchPoints + row.bonusPoints);
   }
 
   const rows = [...stats.values()].sort((a, b) => {
@@ -399,7 +496,7 @@ export function computeTournamentSummary(state) {
     totalPlayedMatches === totalRegularMatches;
 
   let regularTiedLeaderIds = [];
-  if (rows.length > 0 && totalPlayedMatches > 0) {
+  if (rows.length > 0 && (totalPlayedMatches > 0 || totalBonusEntries > 0)) {
     const topPoints = rows[0].points;
     regularTiedLeaderIds = rows
       .filter((r) => Math.abs(r.points - topPoints) <= EPS)
@@ -487,6 +584,8 @@ export function computeTournamentSummary(state) {
     gameProgress,
     totalPlayedMatches,
     totalRegularMatches,
+    totalBonusEntries,
+    hasBonusPoints: totalBonusEntries > 0,
     allRegularMatchesPlayed,
     regularTiedLeaderIds,
     tieBreakerStandings,
@@ -496,6 +595,108 @@ export function computeTournamentSummary(state) {
     winnerId,
     wonViaTieBreaker,
   };
+}
+
+/**
+ * Compute special end-of-evening fun awards from tournament summary and game standings.
+ * Pure & deterministic — returns an ordered list of awards ready for display.
+ *
+ * @param {object} summary - Output of computeTournamentSummary
+ * @param {Array<{id: string, name: string}>} games
+ * @param {{ includeFunLastPlace?: boolean }} [options]
+ */
+export function computeSpecialAwards(summary, games = [], options = {}) {
+  const { includeFunLastPlace = true } = options;
+  const rows = summary?.rows || [];
+  if (rows.length < 2 || !summary?.totalPlayedMatches) {
+    return [];
+  }
+
+  const awards = [];
+
+  // 1. Hot Streak of the Evening (longest consecutive win streak >= 2)
+  const maxBestStreak = Math.max(0, ...rows.map((r) => r.bestStreak || 0));
+  if (maxBestStreak >= 2) {
+    const winners = rows.filter((r) => r.bestStreak === maxBestStreak).map((r) => r.name);
+    awards.push({
+      id: 'hot-streak',
+      type: 'hot-streak',
+      tone: 'fire',
+      winners,
+      value: maxBestStreak,
+    });
+  }
+
+  // 2. Masters of Each Individual Game
+  for (const game of games || []) {
+    const prog = summary.gameProgress?.[game.id];
+    if (!prog || prog.played === 0) continue;
+    const maxGamePts = Math.max(...rows.map((r) => r.perGame?.[game.id] ?? 0));
+    if (maxGamePts <= EPS) continue;
+    const topRows = rows.filter((r) => Math.abs((r.perGame?.[game.id] ?? 0) - maxGamePts) <= EPS);
+    // Avoid awarding "master of game" if literally every single team tied for the same score
+    if (topRows.length >= rows.length) continue;
+    awards.push({
+      id: `game-king-${game.id}`,
+      type: 'game-king',
+      tone: 'gold',
+      gameName: game.name,
+      winners: topRows.map((r) => r.name),
+      value: maxGamePts,
+    });
+  }
+
+  // 3. Quiz / Bonus Challenge Masters (if positive bonus points were awarded)
+  const maxBonus = Math.max(0, ...rows.map((r) => r.bonusPoints || 0));
+  if (maxBonus > EPS) {
+    const bonusWinners = rows
+      .filter((r) => Math.abs((r.bonusPoints || 0) - maxBonus) <= EPS)
+      .map((r) => r.name);
+    if (bonusWinners.length < rows.length) {
+      awards.push({
+        id: 'bonus-king',
+        type: 'bonus-king',
+        tone: 'bonus',
+        winners: bonusWinners,
+        value: maxBonus,
+      });
+    }
+  }
+
+  // 4. Kings of Draws (most draws >= 1, when not everyone is tied)
+  const maxDraws = Math.max(0, ...rows.map((r) => r.draws || 0));
+  if (maxDraws >= 1) {
+    const drawWinners = rows.filter((r) => r.draws === maxDraws).map((r) => r.name);
+    if (drawWinners.length < rows.length) {
+      awards.push({
+        id: 'draw-king',
+        type: 'draw-king',
+        tone: 'silver',
+        winners: drawWinners,
+        value: maxDraws,
+      });
+    }
+  }
+
+  // 5. Lighthearted Last Place Award ("Častna gasilska bremza") — optional toggle
+  if (includeFunLastPlace && rows.length >= 3) {
+    const minPts = Math.min(...rows.map((r) => r.points));
+    const maxPts = Math.max(...rows.map((r) => r.points));
+    if (maxPts - minPts > EPS) {
+      const lastRows = rows.filter((r) => Math.abs(r.points - minPts) <= EPS);
+      if (lastRows.length < rows.length) {
+        awards.push({
+          id: 'wooden-spoon',
+          type: 'wooden-spoon',
+          tone: 'fun',
+          winners: lastRows.map((r) => r.name),
+          value: minPts,
+        });
+      }
+    }
+  }
+
+  return awards;
 }
 
 /**

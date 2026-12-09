@@ -11,6 +11,8 @@ export function SettingsDialog({
   animationsEnabled,
   osReducedMotion,
   onToggleAnimations,
+  funAwardEnabled = true,
+  onToggleFunAward = null,
   keepAwakeEnabled,
   wakeLock,
   onToggleKeepAwake,
@@ -118,6 +120,20 @@ export function SettingsDialog({
             <p className="subtle-hint">{STRINGS.settings.animationsReducedOsNote}</p>
           )}
         </div>
+
+        {onToggleFunAward && (
+          <div className="settings-section">
+            <h4 className="settings-heading">{STRINGS.settings.awardsHeading}</h4>
+            <button
+              type="button"
+              className={`btn ${funAwardEnabled ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={onToggleFunAward}
+            >
+              {STRINGS.settings.funAwardToggle(funAwardEnabled)}
+            </button>
+            <p className="subtle-hint">{STRINGS.settings.funAwardHint}</p>
+          </div>
+        )}
 
         <div className="settings-section">
           <h4 className="settings-heading">{STRINGS.settings.wakeLockHeading}</h4>

@@ -61,6 +61,8 @@ export const PLURALS = {
   point: ['točka', 'točki', 'točke', 'točk', 'točke'],
   round: ['krog', 'kroga', 'krogi', 'krogov'],
   vote: ['glas', 'glasova', 'glasovi', 'glasov'],
+  win: ['zmaga', 'zmagi', 'zmage', 'zmag'],
+  draw: ['izenačenje', 'izenačenji', 'izenačenja', 'izenačenj'],
 };
 
 export const STRINGS = {
@@ -232,6 +234,21 @@ export const STRINGS = {
     lockedRequiredNotice: 'Najprej zakleni skupine v zavihku Skupine.',
     allCompleteBanner: 'Vse tekme so odigrane! Oglej si končne rezultate.',
     goToResults: 'Oglej si rezultate',
+    schedulerTitle: 'Predlogi naslednjih tekem',
+    schedulerHint: 'Samo predlog za lažji potek — tekme lahko kadarkoli igraš in vpišeš v poljubnem vrstnem redu.',
+    schedulerActiveHeading: 'Trenutno v teku',
+    schedulerSuggestedHeading: 'Predlagane naslednje tekme',
+    schedulerEmptyActive: 'Nobena tekma še ni označena kot v teku.',
+    schedulerEmptySuggested: 'Trenutno ni prostih ekip in iger za nov predlog. Ko se tekma zaključi, se takoj pojavi nov predlog.',
+    schedulerStartMatch: 'Začni tekmo',
+    schedulerStartAll: 'Začni vse predloge',
+    schedulerEnterResult: 'Vnesi rezultat',
+    schedulerReleaseMatch: 'Sprosti tekmo',
+    schedulerShuffleSuggestion: 'Drugi predlog',
+    schedulerActiveCellBadge: 'V teku',
+    schedulerFreeTeams: (names) => `Proste ekipe: ${names}`,
+    schedulerCollapse: 'Skrij',
+    schedulerExpand: 'Prikaži',
   },
 
   leaderboard: {
@@ -249,10 +266,47 @@ export const STRINGS = {
     perGameTitle: 'Točke po igrah',
     showPerGame: 'Prikaži točke po igrah',
     hidePerGame: 'Skrij točke po igrah',
+    bonusColumn: 'Dodatno',
     totalColumn: 'Skupaj',
     empty: 'Lestvica bo vidna po sestavi skupin.',
     tieBadge: 'Neodločeno',
     winnerBadge: 'Zmagovalec',
+    streakTitle: (n) => `Vroč niz: ${formatCount(n, PLURALS.win)} zapored`,
+    bonusTooltip: (pts) => `Dodatne točke: ${pts > 0 ? '+' : ''}${formatNumberSl(pts)}`,
+  },
+
+  bonus: {
+    buttonLabel: 'Dodatne točke',
+    dialogTitle: 'Dodatne točke (kviz, izzivi)',
+    description: 'Dodaj ali odštej dodatne točke posamezni ekipi (npr. za kviz, gasilski izziv ali bonus). Točke se takoj prištejejo na skupno lestvico.',
+    teamLabel: 'Izberi ekipo',
+    pointsLabel: 'Število točk',
+    reasonLabel: 'Razlog / opis (neobvezno)',
+    reasonPlaceholder: 'Npr. Zmagovalci kviza, gasilski izziv …',
+    presets: ['Kviz', 'Gasilski izziv', 'Fair play', 'Bonus'],
+    addButton: 'Dodaj točke',
+    listHeading: 'Vnesene dodatne točke',
+    emptyList: 'Še ni vnesenih dodatnih točk.',
+    removeButton: 'Odstrani',
+    errorZero: 'Vnesi število točk različno od 0.',
+    errorNoGroup: 'Izberi ekipo.',
+    addedToast: (groupName, pts) =>
+      `${pts > 0 ? '+' : ''}${formatNumberSl(pts)} za ${groupName}.`,
+    removedToast: 'Vnos dodatnih točk je odstranjen.',
+  },
+
+  awards: {
+    sectionTitle: 'Posebna priznanja večera',
+    hotStreakTitle: 'Vroč niz večera',
+    hotStreakStat: (n) => `${formatCount(n, PLURALS.win)} zapored`,
+    gameKingTitle: (gameName) => `Mojstri igre: ${gameName}`,
+    gameKingStat: (pts) => formatCount(pts, PLURALS.point),
+    bonusKingTitle: 'Mojstri dodatnih izzivov',
+    bonusKingStat: (pts) => `+${formatCount(pts, PLURALS.point)}`,
+    drawKingTitle: 'Kralji izenačenj',
+    drawKingStat: (n) => formatCount(n, PLURALS.draw),
+    woodenSpoonTitle: 'Častna gasilska bremza',
+    woodenSpoonStat: (pts) => formatCount(pts, PLURALS.point),
   },
 
   results: {
@@ -376,6 +430,12 @@ export const STRINGS = {
     animationsHeading: 'Animacije',
     animationsToggle: (enabled) => (enabled ? 'Animacije: vklopljene' : 'Animacije: izklopljene'),
     animationsReducedOsNote: 'V operacijskem sistemu je vklopljena nastavitev za zmanjšano gibanje.',
+    awardsHeading: 'Posebna priznanja večera',
+    funAwardToggle: (enabled) =>
+      enabled
+        ? 'Šaljivo priznanje za zadnje mesto: vklopljeno'
+        : 'Šaljivo priznanje za zadnje mesto: izklopljeno',
+    funAwardHint: 'Prikaže šaljivo priznanje »Častna gasilska bremza« na zavihku Rezultati.',
     wakeLockHeading: 'Budnost zaslona (voditelj)',
     wakeLockToggle: (enabled) =>
       enabled ? 'Ohrani zaslon buden: vklopljeno' : 'Ohrani zaslon buden: izklopljeno',

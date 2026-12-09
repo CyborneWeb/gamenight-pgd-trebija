@@ -23,7 +23,7 @@ export function Leaderboard({
     );
   }
 
-  const hasAnyPlayed = summary.totalPlayedMatches > 0;
+  const hasAnyPlayed = summary.totalPlayedMatches > 0 || summary.hasBonusPoints;
   const renderPoints = (val) =>
     AnimatedNumber ? (
       <AnimatedNumber value={val} reducedMotion={reducedMotion} format={formatNumberSl} />
@@ -88,6 +88,25 @@ export function Leaderboard({
                         />
                       )}
                       <span className="lb-group-name">{row.name}</span>
+                      {row.currentStreak >= 2 && (
+                        <span
+                          className="mini-badge badge-streak"
+                          title={STRINGS.leaderboard.streakTitle(row.currentStreak)}
+                        >
+                          {row.currentStreak}× 🔥
+                        </span>
+                      )}
+                      {row.bonusPoints !== 0 && (
+                        <span
+                          className={`mini-badge ${
+                            row.bonusPoints > 0 ? 'badge-bonus' : 'badge-tie'
+                          }`}
+                          title={STRINGS.leaderboard.bonusTooltip(row.bonusPoints)}
+                        >
+                          {row.bonusPoints > 0 ? '+' : ''}
+                          {formatNumberSl(row.bonusPoints)}
+                        </span>
+                      )}
                       {row.isWinner && (
                         <span className="mini-badge badge-gold">
                           {STRINGS.leaderboard.winnerBadge}
@@ -126,6 +145,9 @@ export function Leaderboard({
                       {g.name}
                     </th>
                   ))}
+                  {summary.hasBonusPoints && (
+                    <th className="col-num">{STRINGS.leaderboard.bonusColumn}</th>
+                  )}
                   <th className="col-pts">{STRINGS.leaderboard.totalColumn}</th>
                 </tr>
               </thead>
@@ -138,6 +160,12 @@ export function Leaderboard({
                         {formatNumberSl(row.perGame[g.id] ?? 0)}
                       </td>
                     ))}
+                    {summary.hasBonusPoints && (
+                      <td className="col-num col-bonus">
+                        {row.bonusPoints > 0 ? '+' : ''}
+                        {formatNumberSl(row.bonusPoints || 0)}
+                      </td>
+                    )}
                     <td className="col-pts">
                       <strong>{formatNumberSl(row.points)}</strong>
                     </td>

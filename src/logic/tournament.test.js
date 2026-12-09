@@ -7,6 +7,8 @@ import {
   expectedMatchCount,
   matchKey,
   computeTournamentSummary,
+  computeGroupStreaks,
+  computeSpecialAwards,
   pickTieBreakerGame,
   tallyTieBreakerVotes,
   resolveTieBreakerVotes,
@@ -438,5 +440,115 @@ describe('Tie-breaker game voting resolution', () => {
     expect(resolved.chosenGame.id).toBe('game2');
 
     expect(resolveTieBreakerVotes(games, {}).ok).toBe(false);
+  });
+});
+
+describe('Win streaks, bonus points, and special awards', () => {
+  function sampleTournament() {
+    const state = createInitialState();
+    state.members = makeMembers(6);
+    state.games = [
+      { id: 'game1', name: 'Pikado' },
+      { id: 'game2', name: 'Kegljanje' },
+    ];
+    state.groups = [
+      { id: 'g1', name: 'Ekipa A', memberIds: ['m_1', 'm_2'] },
+      { id: 'g2', name: 'Ekipa B', memberIds: ['m_3', 'm_4'] },
+      { id: 'g3', name: 'Ekipa C', memberIds: ['m_5', 'm_6'] },
+    ];
+    state.locked = true;
+    return state;
+  }
+
+  it('tracks chronological current and best win streaks across games', () => {
+    const state = sampleTournament();
+    const k12 = matchKey('g1', 'g2');
+    const k13 = matchKey('g1', 'g3');
+    const k23 = matchKey('g2', 'g3');
+
+    state.results = {
+      game1: { [k12]: 'g1', [k13]: 'g1', [k23]: 'draw' },
+      game2: { [k12]: 'g1', [k13]: 'g3', [k23]: 'g2' },
+    };
+    // Chronological order: g1 wins 3 in a row, then loses to g3 at the end
+    state.matchHistory = [
+      { gameId: 'game1', key: k12, value: 'g1', at: 1 },
+      { gameId: 'game1', key: k13, value: 'g1', at: 2 },
+      { gameId: 'game1', key: k23, value: 'draw', at: 3 },
+      { gameId: 'game2', key: k12, value: 'g1', at: 4 },
+      { gameId: 'game2', key: k23, value: 'g2', at: 5 },
+      { gameId: 'game2', key: k13, value: 'g3', at: 6 },
+    ];
+
+    const streaks = computeGroupStreaks(state.groups, state.games, state.results, state.matchHistory);
+    expect(streaks.get('g1')).toEqual({ currentStreak: 0, bestStreak: 3 });
+    expect(streaks.get('g2')).toEqual({ currentStreak: 1, bestStreak: 1 });
+    expect(streaks.get('g3')).toEqual({ currentStreak: 1, bestStreak: 1 });
+
+    // If g1 hadn't lost the final match, currentStreak would be 3
+    delete state.results.game2[k13];
+    const streaksLive = computeGroupStreaks(state.groups, state.games, state.results, state.matchHistory);
+    expect(streaksLive.get('g1')).toEqual({ currentStreak: 3, bestStreak: 3 });
+  });
+
+  it('includes bonus and penalty points in standings and computes special awards', () => {
+    const state = sampleTournament();
+    const k12 = matchKey('g1', 'g2');
+    const k13 = matchKey('g1', 'g3');
+    const k23 = matchKey('g2', 'g3');
+
+    // Match points: g1 = 3 (wins game1 & 1 in game2), g2 = 2.5 (draw + 2 wins?), wait:
+    // game1: g1 beats g2, g1 beats g3, g2 draws g3 -> g1: 2, g2: 0.5, g3: 0.5
+    // game2: g2 beats g1, g2 beats g3, g1 draws g3 -> g1: 0.5, g2: 2, g3: 0.5
+    // Match totals: g1 = 2.5, g2 = 2.5, g3 = 1
+    state.results = {
+      game1: { [k12]: 'g1', [k13]: 'g1', [k23]: 'draw' },
+      game2: { [k12]: 'g2', [k23]: 'g2', [k13]: 'draw' },
+    };
+    state.matchHistory = [
+      { gameId: 'game1', key: k12, value: 'g1', at: 1 },
+      { gameId: 'game1', key: k13, value: 'g1', at: 2 },
+      { gameId: 'game1', key: k23, value: 'draw', at: 3 },
+      { gameId: 'game2', key: k12, value: 'g2', at: 4 },
+      { gameId: 'game2', key: k23, value: 'g2', at: 5 },
+      { gameId: 'game2', key: k13, value: 'draw', at: 6 },
+    ];
+    // Quiz bonus breaks the tie in favor of g2 (+2 pts) and gives g3 -0.5 penalty
+    state.bonusPoints = [
+      { id: 'bp1', groupId: 'g2', points: 2, reason: 'Kviz', createdAt: 10 },
+      { id: 'bp2', groupId: 'g3', points: -0.5, reason: 'Kazen', createdAt: 11 },
+    ];
+
+    const summary = computeTournamentSummary(state);
+    expect(summary.hasBonusPoints).toBe(true);
+    expect(summary.winnerId).toBe('g2');
+    expect(summary.rows.map((r) => [r.groupId, r.points, r.bonusPoints])).toEqual([
+      ['g2', 4.5, 2],
+      ['g1', 2.5, 0],
+      ['g3', 0.5, -0.5],
+    ]);
+
+    const awardsWithFun = computeSpecialAwards(summary, state.games, {
+      includeFunLastPlace: true,
+    });
+    expect(awardsWithFun.map((a) => a.type)).toEqual([
+      'hot-streak',
+      'game-king',
+      'game-king',
+      'bonus-king',
+      'draw-king',
+      'wooden-spoon',
+    ]);
+    expect(awardsWithFun.find((a) => a.id === 'hot-streak').winners).toEqual(['Ekipa B', 'Ekipa A']);
+    expect(awardsWithFun.find((a) => a.id === 'game-king-game1').winners).toEqual(['Ekipa A']);
+    expect(awardsWithFun.find((a) => a.id === 'game-king-game2').winners).toEqual(['Ekipa B']);
+    expect(awardsWithFun.find((a) => a.id === 'bonus-king').winners).toEqual(['Ekipa B']);
+    expect(awardsWithFun.find((a) => a.id === 'draw-king').winners).toEqual(['Ekipa C']);
+    expect(awardsWithFun.find((a) => a.id === 'wooden-spoon').winners).toEqual(['Ekipa C']);
+
+    const awardsNoFun = computeSpecialAwards(summary, state.games, {
+      includeFunLastPlace: false,
+    });
+    expect(awardsNoFun.some((a) => a.type === 'wooden-spoon')).toBe(false);
   });
 });

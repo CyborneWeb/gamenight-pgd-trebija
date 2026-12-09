@@ -1,8 +1,75 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { m } from 'motion/react';
 import { STRINGS } from '../strings.sl.js';
 import { matchKey } from '../logic/tournament.js';
+import { computeMatchupSuggestions } from '../logic/scheduler.js';
 import { Leaderboard } from './Leaderboard.jsx';
+
+/**
+ * Reusable match result picker modal used by both MatchGrid cells and active/suggested match cards.
+ */
+function MatchResultPickerModal({ match, onChoose, onClose }) {
+  if (!match) return null;
+  return (
+    <div className="modal-backdrop" role="presentation" onClick={onClose}>
+      <div
+        className="modal-card picker-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="match-picker-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {match.gameName && <div className="picker-game-eyebrow">{match.gameName}</div>}
+        <h3 id="match-picker-title" className="modal-title">
+          {STRINGS.tournament.pickResultTitle(match.aGroup.name, match.bGroup.name)}
+        </h3>
+        <div className="picker-options">
+          <button
+            type="button"
+            className={`btn picker-btn picker-win ${
+              match.current === match.aGroup.id ? 'picker-selected' : ''
+            }`}
+            onClick={() => onChoose(match.aGroup.id)}
+          >
+            {STRINGS.tournament.winnerOption(match.aGroup.name)}
+          </button>
+          <button
+            type="button"
+            className={`btn picker-btn picker-draw ${
+              match.current === 'draw' ? 'picker-selected' : ''
+            }`}
+            onClick={() => onChoose('draw')}
+          >
+            {STRINGS.tournament.drawOption}
+          </button>
+          <button
+            type="button"
+            className={`btn picker-btn picker-win ${
+              match.current === match.bGroup.id ? 'picker-selected' : ''
+            }`}
+            onClick={() => onChoose(match.bGroup.id)}
+          >
+            {STRINGS.tournament.winnerOption(match.bGroup.name)}
+          </button>
+          {match.current && (
+            <button
+              type="button"
+              className="btn btn-danger-ghost picker-clear"
+              onClick={() => onChoose(null)}
+            >
+              {STRINGS.tournament.clearOption}
+            </button>
+          )}
+        </div>
+        <div className="modal-actions">
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            {STRINGS.common.cancel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Reusable upper-triangle round-robin score matrix for both regular games and tie-breakers.
@@ -12,6 +79,7 @@ export function MatchGrid({
   resultsMap,
   readOnly,
   onSetResult,
+  activeKeys = null,
   recentKey = null,
   recentAction = null, // 'set' | 'clear' | null
 }) {
@@ -88,9 +156,10 @@ export function MatchGrid({
                   const isWinB = val === colGroup.id;
                   const isDraw = val === 'draw';
                   const isPlayed = isWinA || isWinB || isDraw;
+                  const isActiveMatch = !isPlayed && Boolean(activeKeys?.has(key));
                   const isJustUpdated = recentKey === key;
 
-                  let stateClass = 'matrix-cell-empty';
+                  let stateClass = isActiveMatch ? 'matrix-cell-active' : 'matrix-cell-empty';
                   let cellLabel = '—';
                   let cellDir = '';
                   let tooltip = `${rowGroup.name} ${STRINGS.tournament.vs} ${colGroup.name}`;
@@ -109,6 +178,8 @@ export function MatchGrid({
                     stateClass = 'matrix-cell-draw';
                     cellLabel = STRINGS.tournament.drawShort;
                     tooltip = STRINGS.tournament.drawOption;
+                  } else if (isActiveMatch) {
+                    tooltip = `${tooltip} (${STRINGS.tournament.schedulerActiveCellBadge})`;
                   }
 
                   return (
@@ -127,9 +198,11 @@ export function MatchGrid({
                         aria-label={`${rowGroup.name} ${STRINGS.tournament.vs} ${colGroup.name}: ${
                           isPlayed
                             ? tooltip
-                            : readOnly
-                              ? STRINGS.tournament.readOnlyUnplayed
-                              : STRINGS.tournament.unplayedCell
+                            : isActiveMatch
+                              ? STRINGS.tournament.schedulerActiveCellBadge
+                              : readOnly
+                                ? STRINGS.tournament.readOnlyUnplayed
+                                : STRINGS.tournament.unplayedCell
                         }`}
                         onClick={() => openPicker(rowGroup, colGroup)}
                       >
@@ -137,6 +210,11 @@ export function MatchGrid({
                           <span className="cell-result">
                             {cellDir && <span className="cell-dir">{cellDir}</span>}
                             <span className="cell-winner-text">{cellLabel}</span>
+                          </span>
+                        ) : isActiveMatch ? (
+                          <span className="cell-active-label">
+                            <span className="cell-active-dot" aria-hidden="true" />
+                            <span>{STRINGS.tournament.schedulerActiveCellBadge}</span>
                           </span>
                         ) : (
                           <span className="cell-placeholder">—</span>
@@ -151,74 +229,12 @@ export function MatchGrid({
         </table>
       </div>
 
-      {pickerMatch && !readOnly && (
-        <div
-          className="modal-backdrop"
-          role="presentation"
-          onClick={() => setPickerMatch(null)}
-        >
-          <div
-            className="modal-card picker-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="match-picker-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 id="match-picker-title" className="modal-title">
-              {STRINGS.tournament.pickResultTitle(
-                pickerMatch.aGroup.name,
-                pickerMatch.bGroup.name
-              )}
-            </h3>
-            <div className="picker-options">
-              <button
-                type="button"
-                className={`btn picker-btn picker-win ${
-                  pickerMatch.current === pickerMatch.aGroup.id ? 'picker-selected' : ''
-                }`}
-                onClick={() => choose(pickerMatch.aGroup.id)}
-              >
-                {STRINGS.tournament.winnerOption(pickerMatch.aGroup.name)}
-              </button>
-              <button
-                type="button"
-                className={`btn picker-btn picker-draw ${
-                  pickerMatch.current === 'draw' ? 'picker-selected' : ''
-                }`}
-                onClick={() => choose('draw')}
-              >
-                {STRINGS.tournament.drawOption}
-              </button>
-              <button
-                type="button"
-                className={`btn picker-btn picker-win ${
-                  pickerMatch.current === pickerMatch.bGroup.id ? 'picker-selected' : ''
-                }`}
-                onClick={() => choose(pickerMatch.bGroup.id)}
-              >
-                {STRINGS.tournament.winnerOption(pickerMatch.bGroup.name)}
-              </button>
-              {pickerMatch.current && (
-                <button
-                  type="button"
-                  className="btn btn-danger-ghost picker-clear"
-                  onClick={() => choose(null)}
-                >
-                  {STRINGS.tournament.clearOption}
-                </button>
-              )}
-            </div>
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setPickerMatch(null)}
-              >
-                {STRINGS.common.cancel}
-              </button>
-            </div>
-          </div>
-        </div>
+      {!readOnly && (
+        <MatchResultPickerModal
+          match={pickerMatch}
+          onChoose={choose}
+          onClose={() => setPickerMatch(null)}
+        />
       )}
     </>
   );
@@ -228,12 +244,17 @@ export function TournamentStep({
   groups,
   games,
   results,
+  matchHistory = [],
+  activeMatches = [],
   locked,
   readOnly,
   summary,
   resultsSealed = false,
   onSetMatchResult,
+  onStartActiveMatches = null,
+  onReleaseActiveMatch = null,
   onOpenLateArrival = null,
+  onOpenBonusPoints = null,
   onGoToResults,
   onRevealWinner = null,
   registerLeaderboardRowEl = null,
@@ -243,6 +264,23 @@ export function TournamentStep({
   const [collapsedGames, setCollapsedGames] = useState(() => new Set());
   const [selectedGameFilter, setSelectedGameFilter] = useState('all');
   const [lastUpdatedCell, setLastUpdatedCell] = useState(null); // { gameId, key, seq }
+  const [schedulerOpen, setSchedulerOpen] = useState(true);
+  const [skippedSignatures, setSkippedSignatures] = useState(() => new Set());
+  const [quickPicker, setQuickPicker] = useState(null); // { gameId, gameName, key, aGroup, bGroup, current }
+
+  // Reset skipped suggestions whenever match state changes so newly freed teams/games get fresh picks
+  useEffect(() => {
+    setSkippedSignatures(new Set());
+  }, [results, activeMatches]);
+
+  const schedule = useMemo(
+    () =>
+      computeMatchupSuggestions(
+        { groups, games, results, matchHistory, activeMatches },
+        { skipSignatures: skippedSignatures }
+      ),
+    [groups, games, results, matchHistory, activeMatches, skippedSignatures]
+  );
 
   if (!locked) {
     return (
@@ -300,6 +338,15 @@ export function TournamentStep({
                   summary.totalRegularMatches
                 )}
               </span>
+              {!readOnly && onOpenBonusPoints && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={onOpenBonusPoints}
+                >
+                  + {STRINGS.bonus.buttonLabel}
+                </button>
+              )}
               {!readOnly && onOpenLateArrival && (
                 <button
                   type="button"
@@ -333,6 +380,198 @@ export function TournamentStep({
                 <button type="button" className="btn btn-accent btn-sm" onClick={onGoToResults}>
                   {STRINGS.tournament.goToResults} →
                 </button>
+              )}
+            </div>
+          )}
+
+          {!summary.allRegularMatchesPlayed && (
+            <div className="scheduler-card">
+              <div className="scheduler-head">
+                <div className="scheduler-head-title">
+                  <h3>{STRINGS.tournament.schedulerTitle}</h3>
+                  <span className="count-pill count-pill-sm">
+                    {schedule.activeMatches.length} / {games.length}
+                  </span>
+                </div>
+                <div className="scheduler-head-actions">
+                  {!readOnly &&
+                    schedulerOpen &&
+                    schedule.suggestions.length >= 2 &&
+                    onStartActiveMatches && (
+                      <button
+                        type="button"
+                        className="btn btn-accent btn-xs"
+                        onClick={() => onStartActiveMatches(schedule.suggestions)}
+                      >
+                        {STRINGS.tournament.schedulerStartAll}
+                      </button>
+                    )}
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-xs"
+                    aria-expanded={schedulerOpen}
+                    onClick={() => setSchedulerOpen((v) => !v)}
+                  >
+                    {schedulerOpen
+                      ? STRINGS.tournament.schedulerCollapse
+                      : STRINGS.tournament.schedulerExpand}
+                  </button>
+                </div>
+              </div>
+
+              {schedulerOpen && (
+                <div className="scheduler-body">
+                  <p className="subtle-hint scheduler-hint">
+                    {STRINGS.tournament.schedulerHint}
+                  </p>
+
+                  <div className="scheduler-columns">
+                    {/* Currently playing stations */}
+                    <div className="scheduler-col">
+                      <h4 className="scheduler-col-heading">
+                        <span className="live-dot" aria-hidden="true" />
+                        {STRINGS.tournament.schedulerActiveHeading}
+                      </h4>
+                      {schedule.activeMatches.length === 0 ? (
+                        <p className="scheduler-empty">
+                          {STRINGS.tournament.schedulerEmptyActive}
+                        </p>
+                      ) : (
+                        <ul className="scheduler-list">
+                          {schedule.activeMatches.map((item) => (
+                            <li
+                              key={`${item.gameId}::${item.key}`}
+                              className="scheduler-item scheduler-item-active"
+                            >
+                              <div className="scheduler-item-info">
+                                <span className="scheduler-game-tag">{item.gameName}</span>
+                                <span className="scheduler-match-teams">
+                                  <strong>{item.aName}</strong>
+                                  <span className="scheduler-vs"> {STRINGS.tournament.vs} </span>
+                                  <strong>{item.bName}</strong>
+                                </span>
+                              </div>
+                              {!readOnly && (
+                                <div className="scheduler-item-actions">
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary btn-xs"
+                                    onClick={() =>
+                                      setQuickPicker({
+                                        gameId: item.gameId,
+                                        gameName: item.gameName,
+                                        key: item.key,
+                                        aGroup: { id: item.a, name: item.aName },
+                                        bGroup: { id: item.b, name: item.bName },
+                                        current: results?.[item.gameId]?.[item.key] ?? null,
+                                      })
+                                    }
+                                  >
+                                    {STRINGS.tournament.schedulerEnterResult}
+                                  </button>
+                                  {onReleaseActiveMatch && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-ghost btn-xs"
+                                      title={STRINGS.tournament.schedulerReleaseMatch}
+                                      aria-label={STRINGS.tournament.schedulerReleaseMatch}
+                                      onClick={() => onReleaseActiveMatch(item.gameId, item.key)}
+                                    >
+                                      ✕
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    {/* Suggested next matchups for free games & free teams */}
+                    <div className="scheduler-col">
+                      <h4 className="scheduler-col-heading">
+                        {STRINGS.tournament.schedulerSuggestedHeading}
+                      </h4>
+                      {schedule.suggestions.length === 0 ? (
+                        <p className="scheduler-empty">
+                          {STRINGS.tournament.schedulerEmptySuggested}
+                        </p>
+                      ) : (
+                        <ul className="scheduler-list">
+                          {schedule.suggestions.map((item) => (
+                            <li
+                              key={item.signature}
+                              className="scheduler-item scheduler-item-suggested"
+                            >
+                              <div className="scheduler-item-info">
+                                <span className="scheduler-game-tag">{item.gameName}</span>
+                                <span className="scheduler-match-teams">
+                                  <strong>{item.aName}</strong>
+                                  <span className="scheduler-vs"> {STRINGS.tournament.vs} </span>
+                                  <strong>{item.bName}</strong>
+                                </span>
+                              </div>
+                              {!readOnly && (
+                                <div className="scheduler-item-actions">
+                                  {onStartActiveMatches && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-secondary btn-xs"
+                                      onClick={() => onStartActiveMatches([item])}
+                                    >
+                                      {STRINGS.tournament.schedulerStartMatch}
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-xs"
+                                    title={STRINGS.tournament.schedulerEnterResult}
+                                    onClick={() =>
+                                      setQuickPicker({
+                                        gameId: item.gameId,
+                                        gameName: item.gameName,
+                                        key: item.key,
+                                        aGroup: { id: item.a, name: item.aName },
+                                        bGroup: { id: item.b, name: item.bName },
+                                        current: results?.[item.gameId]?.[item.key] ?? null,
+                                      })
+                                    }
+                                  >
+                                    ✓
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-xs"
+                                    title={STRINGS.tournament.schedulerShuffleSuggestion}
+                                    aria-label={STRINGS.tournament.schedulerShuffleSuggestion}
+                                    onClick={() =>
+                                      setSkippedSignatures((prev) => {
+                                        const next = new Set(prev);
+                                        next.add(item.signature);
+                                        return next;
+                                      })
+                                    }
+                                  >
+                                    ↻
+                                  </button>
+                                </div>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+
+                  {schedule.freeGroups.length > 0 && schedule.activeMatches.length > 0 && (
+                    <p className="scheduler-free-teams">
+                      {STRINGS.tournament.schedulerFreeTeams(
+                        schedule.freeGroups.map((g) => g.name).join(', ')
+                      )}
+                    </p>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -446,6 +685,7 @@ export function TournamentStep({
                         groups={groups}
                         resultsMap={gameResults}
                         readOnly={readOnly}
+                        activeKeys={schedule.activeKeysByGame[game.id] || null}
                         recentKey={
                           lastUpdatedCell?.gameId === game.id ? lastUpdatedCell.key : null
                         }
@@ -503,6 +743,23 @@ export function TournamentStep({
           />
         )}
       </aside>
+      {!readOnly && (
+        <MatchResultPickerModal
+          match={quickPicker}
+          onChoose={(val) => {
+            if (!quickPicker) return;
+            setLastUpdatedCell({
+              gameId: quickPicker.gameId,
+              key: quickPicker.key,
+              action: val === null ? 'clear' : 'set',
+              seq: Date.now(),
+            });
+            onSetMatchResult(quickPicker.gameId, quickPicker.key, val);
+            setQuickPicker(null);
+          }}
+          onClose={() => setQuickPicker(null)}
+        />
+      )}
     </div>
   );
 }
