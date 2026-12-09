@@ -13,7 +13,13 @@ function pwaAssetsPlugin() {
     name: 'pwa-assets',
     apply: 'build',
     generateBundle(_options, bundle) {
-      const staticAssets = ['manifest.webmanifest', 'pwa-icon.png', 'pwa-icon.svg'];
+      const staticAssets = [
+        'manifest.webmanifest',
+        'pwa-icon.png',
+        'pwa-icon-192.png',
+        'pwa-icon-512.png',
+        'pwa-icon.svg',
+      ];
       const assets = [
         ...Object.keys(bundle).filter((file) => file !== 'sw.js'),
         ...staticAssets,
