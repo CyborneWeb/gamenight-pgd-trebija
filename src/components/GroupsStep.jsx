@@ -361,9 +361,9 @@ export function GroupsStep({
                   } ${isLatestRevealed ? 'group-card-revealing' : ''} ${
                     isEmptyGroup ? 'group-card-empty' : ''
                   }`}
-                  initial={isAnimating ? { opacity: 0, y: 14, scale: 0.96 } : false}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  initial={isAnimating ? { opacity: 0, x: -32, scale: 0.96 } : false}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
                 >
                   <div className="group-card-header">
                     {canEdit ? (
@@ -399,12 +399,12 @@ export function GroupsStep({
                             className={`member-chip ${canDragMembers ? 'member-chip-draggable' : ''} ${
                               isBeingDragged ? 'member-chip-dragging' : ''
                             }`}
-                            initial={isAnimating ? { opacity: 0, y: 8, scale: 0.94 } : false}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            initial={isAnimating ? { opacity: 0, x: -24, scale: 0.96 } : false}
+                            animate={{ opacity: 1, x: 0, scale: 1 }}
                             transition={{
-                              duration: 0.22,
-                              delay: isAnimating ? 0.06 + memberIdx * revealMemberStaggerSec : 0,
-                              ease: [0.22, 1, 0.36, 1],
+                              duration: 0.34,
+                              delay: isAnimating ? 0.2 + memberIdx * revealMemberStaggerSec : 0,
+                              ease: [0.16, 1, 0.3, 1],
                             }}
                             onPointerDown={(e) => handleChipPointerDown(e, member, group.id)}
                           >

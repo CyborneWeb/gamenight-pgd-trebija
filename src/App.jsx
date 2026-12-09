@@ -400,20 +400,17 @@ export function App() {
     setActiveStep('members');
   }
 
-  // Lightweight group-by-group reveal (1 state update per group; member pop-ins run on GPU via Motion)
+  // Deliberate, impactful group-by-group slide-in reveal (1 state update per group; GPU-composited via Motion)
   const playShuffleShowpiece = useCallback(
     (nextGroups, shuffleKey = Date.now()) => {
       cancelShuffleAnimation();
       if (reducedMotion || nextGroups.length === 0) return;
 
       const totalGroups = nextGroups.length;
-      const maxGroupSize = Math.max(1, ...nextGroups.map((g) => g.memberIds.length));
-      // Keep total reveal crisp (~1.8s–3.6s regardless of group count)
-      const perGroupMs = Math.max(240, Math.min(480, Math.round(3000 / totalGroups)));
-      const memberStaggerSec = Math.max(
-        0.035,
-        Math.min(0.075, (perGroupMs * 0.65) / 1000 / maxGroupSize)
-      );
+      const memberStaggerSec = totalGroups >= 8 ? 0.1 : 0.14;
+      const memberStaggerMs = Math.round(memberStaggerSec * 1000);
+      const cardIntroMs = 280;
+      const pauseBetweenGroupsMs = totalGroups >= 8 ? 340 : 480;
 
       setShuffleAnim({
         active: true,
@@ -424,23 +421,33 @@ export function App() {
       });
 
       const timers = [];
-      for (let idx = 1; idx < totalGroups; idx += 1) {
-        const t = window.setTimeout(() => {
-          setShuffleAnim({
-            active: true,
-            revealedGroups: idx + 1,
-            totalGroups,
-            memberStaggerSec,
-            shuffleKey,
-          });
-        }, idx * perGroupMs);
-        timers.push(t);
+      let elapsedMs = 0;
+
+      for (let idx = 0; idx < totalGroups; idx += 1) {
+        const countInGroup = Math.max(1, nextGroups[idx].memberIds.length);
+        const groupDurationMs =
+          cardIntroMs + countInGroup * memberStaggerMs + pauseBetweenGroupsMs;
+        elapsedMs += groupDurationMs;
+
+        if (idx + 1 < totalGroups) {
+          const nextCount = idx + 2;
+          const t = window.setTimeout(() => {
+            setShuffleAnim({
+              active: true,
+              revealedGroups: nextCount,
+              totalGroups,
+              memberStaggerSec,
+              shuffleKey,
+            });
+          }, elapsedMs);
+          timers.push(t);
+        }
       }
 
       const endTimer = window.setTimeout(() => {
         setShuffleAnim(IDLE_SHUFFLE);
         shuffleTimersRef.current = [];
-      }, totalGroups * perGroupMs + 420);
+      }, elapsedMs + 280);
       timers.push(endTimer);
 
       shuffleTimersRef.current = timers;
