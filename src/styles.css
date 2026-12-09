@@ -1279,43 +1279,30 @@ select {
   gap: 0.5rem;
 }
 
-.shuffle-pool {
-  margin: 0 0 1.25rem;
-  padding: 1rem;
-  border-radius: var(--radius-md);
-  background: radial-gradient(circle at 50% 0%, rgba(249, 115, 22, 0.18), var(--surface-elevated));
-  border: 1px solid rgba(249, 115, 22, 0.5);
-  text-align: center;
-}
-
-.shuffle-pool-header {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-  color: var(--gold);
-  font-size: 1.02rem;
-}
-
-.shuffle-pool-chips {
+.group-reveal-bar {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
-  min-height: 44px;
+  margin: 0 0 0.85rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
 }
 
-.pool-chip {
+.group-reveal-status {
   display: inline-flex;
   align-items: center;
-  padding: 0.4rem 0.8rem;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--warn-border);
-  color: var(--text-strong);
-  font-weight: 600;
-  font-size: 0.92rem;
-  will-change: transform;
+  gap: 0.45rem;
+  color: var(--gold);
+  font-size: 0.94rem;
+}
+
+.group-card-revealing {
+  border-color: rgba(251, 191, 36, 0.72);
+  box-shadow: 0 0 20px rgba(249, 115, 22, 0.22);
 }
 
 .groups-grid {

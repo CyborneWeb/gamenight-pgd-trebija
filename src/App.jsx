@@ -25,8 +25,6 @@ import {
 import { buildPodiumEntries, isResultsSealed } from './logic/podium.js';
 import {
   AnimatedNumber,
-  MOTION_TIMINGS,
-  computeDealStagger,
   useFlip,
   usePrefersReducedMotion,
 } from './motion.js';
@@ -56,11 +54,11 @@ const FUN_AWARD_PREF_KEY = 'pgd_trebija_gamenight_funaward_v1';
 const STEP_ORDER = ['members', 'games', 'groups', 'tournament', 'results'];
 
 const IDLE_SHUFFLE = {
-  stage: 'idle',
-  visibleSet: null,
-  dealtCount: 0,
-  total: 0,
-  completedGroupIds: null,
+  active: false,
+  revealedGroups: 0,
+  totalGroups: 0,
+  memberStaggerSec: 0.06,
+  shuffleKey: 0,
 };
 
 function loadHostState() {
@@ -137,26 +135,6 @@ function chooseBestSpectatorStep(state) {
   if (state.groups.length > 0) return 'groups';
   if (state.games.length > 0) return 'games';
   return 'members';
-}
-
-/**
- * Build a card-dealing order (round-robin across groups) from already-computed groups.
- */
-function buildDealSequence(groups) {
-  const sequence = [];
-  const maxLen = Math.max(0, ...groups.map((g) => g.memberIds.length));
-  for (let slot = 0; slot < maxLen; slot += 1) {
-    for (const group of groups) {
-      if (slot < group.memberIds.length) {
-        sequence.push({
-          memberId: group.memberIds[slot],
-          groupId: group.id,
-          isLastInGroup: slot === group.memberIds.length - 1,
-        });
-      }
-    }
-  }
-  return sequence;
 }
 
 export function App() {
@@ -389,21 +367,12 @@ export function App() {
     }
   }, [resultsSealed]);
 
-  // FLIP animation keys & element registrars
+  // FLIP animation registrar for live leaderboard rank reordering
   const leaderboardOrderKey = useMemo(
     () => (summary ? summary.rows.map((r) => r.groupId).join('|') : ''),
     [summary]
   );
   const registerLeaderboardRowEl = useFlip(leaderboardOrderKey, !reducedMotion);
-
-  const groupLayoutKey = useMemo(() => {
-    if (!activeState) return '';
-    const structure = activeState.groups
-      .map((g) => `${g.id}:${g.memberIds.join(',')}`)
-      .join('|');
-    return `${structure}#${shuffleAnim.stage}#${shuffleAnim.dealtCount}`;
-  }, [activeState, shuffleAnim.stage, shuffleAnim.dealtCount]);
-  const registerGroupChipEl = useFlip(groupLayoutKey, !reducedMotion);
 
   const canAccessGroups = Boolean(activeState && activeState.members.length >= 2);
   const canAccessTournament = Boolean(
@@ -431,59 +400,49 @@ export function App() {
     setActiveStep('members');
   }
 
-  // Multi-stage group shuffle visual showpiece (runs strictly on top of already-computed groups)
+  // Lightweight group-by-group reveal (1 state update per group; member pop-ins run on GPU via Motion)
   const playShuffleShowpiece = useCallback(
-    (nextGroups) => {
+    (nextGroups, shuffleKey = Date.now()) => {
       cancelShuffleAnimation();
       if (reducedMotion || nextGroups.length === 0) return;
 
-      const sequence = buildDealSequence(nextGroups);
-      if (sequence.length === 0) return;
+      const totalGroups = nextGroups.length;
+      const maxGroupSize = Math.max(1, ...nextGroups.map((g) => g.memberIds.length));
+      // Keep total reveal crisp (~1.8s–3.6s regardless of group count)
+      const perGroupMs = Math.max(240, Math.min(480, Math.round(3000 / totalGroups)));
+      const memberStaggerSec = Math.max(
+        0.035,
+        Math.min(0.075, (perGroupMs * 0.65) / 1000 / maxGroupSize)
+      );
 
-      const stagger = computeDealStagger(sequence.length);
-
-      // Stage 1: Pop all members into central swirling pool
       setShuffleAnim({
-        stage: 'pool',
-        visibleSet: new Set(),
-        dealtCount: 0,
-        total: sequence.length,
-        completedGroupIds: new Set(),
+        active: true,
+        revealedGroups: 1,
+        totalGroups,
+        memberStaggerSec,
+        shuffleKey,
       });
 
       const timers = [];
+      for (let idx = 1; idx < totalGroups; idx += 1) {
+        const t = window.setTimeout(() => {
+          setShuffleAnim({
+            active: true,
+            revealedGroups: idx + 1,
+            totalGroups,
+            memberStaggerSec,
+            shuffleKey,
+          });
+        }, idx * perGroupMs);
+        timers.push(t);
+      }
 
-      // Stage 2: Deal cards one by one into group cards (FLIP animates pool -> card)
-      const dealStartTimer = window.setTimeout(() => {
-        const revealed = new Set();
-        const completed = new Set();
+      const endTimer = window.setTimeout(() => {
+        setShuffleAnim(IDLE_SHUFFLE);
+        shuffleTimersRef.current = [];
+      }, totalGroups * perGroupMs + 420);
+      timers.push(endTimer);
 
-        sequence.forEach((step, idx) => {
-          const t = window.setTimeout(() => {
-            revealed.add(step.memberId);
-            if (step.isLastInGroup) {
-              completed.add(step.groupId);
-            }
-            setShuffleAnim({
-              stage: 'dealing',
-              visibleSet: new Set(revealed),
-              dealtCount: idx + 1,
-              total: sequence.length,
-              completedGroupIds: new Set(completed),
-            });
-          }, idx * stagger);
-          timers.push(t);
-        });
-
-        // Stage 3: Settle back to idle cleanly after final group highlight
-        const endTimer = window.setTimeout(() => {
-          setShuffleAnim(IDLE_SHUFFLE);
-          shuffleTimersRef.current = [];
-        }, sequence.length * stagger + MOTION_TIMINGS.groupCompleteHighlightMs);
-        timers.push(endTimer);
-      }, MOTION_TIMINGS.shufflePoolDurationMs);
-
-      timers.push(dealStartTimer);
       shuffleTimersRef.current = timers;
     },
     [cancelShuffleAnimation, reducedMotion]
@@ -562,12 +521,13 @@ export function App() {
       Math.random,
       STRINGS.groups.defaultGroupName
     );
+    const nextShuffleId = (hostState.shuffleId || 0) + 1;
     setHostState((prev) => ({
       ...prev,
       groups: nextGroups,
-      shuffleId: (prev.shuffleId || 0) + 1,
+      shuffleId: nextShuffleId,
     }));
-    playShuffleShowpiece(nextGroups);
+    playShuffleShowpiece(nextGroups, nextShuffleId);
   }
 
   function handleRenameGroup(groupId, name) {
@@ -1160,13 +1120,12 @@ export function App() {
                 onUnlockGroups={handleUnlockGroups}
                 onOpenLateArrival={() => setLateArrivalOpen(true)}
                 onGoToTournament={() => setActiveStep('tournament')}
-                shuffleStage={shuffleAnim.stage}
-                dealtCount={shuffleAnim.dealtCount}
-                totalToDeal={shuffleAnim.total}
-                visibleMemberSet={shuffleAnim.visibleSet}
-                completedGroupIds={shuffleAnim.completedGroupIds}
-                onSkipShuffle={cancelShuffleAnimation}
-                registerFlipEl={registerGroupChipEl}
+                revealActive={shuffleAnim.active}
+                revealedGroupsCount={shuffleAnim.revealedGroups}
+                revealMemberStaggerSec={shuffleAnim.memberStaggerSec}
+                revealKey={shuffleAnim.shuffleKey}
+                onSkipReveal={cancelShuffleAnimation}
+                reducedMotion={reducedMotion}
               />
             )}
 

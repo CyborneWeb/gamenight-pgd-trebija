@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { m } from 'motion/react';
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { FlameIcon } from './Header.jsx';
@@ -21,14 +22,13 @@ export function GroupsStep({
   onUnlockGroups,
   onOpenLateArrival = null,
   onGoToTournament,
-  // Optional animation props populated in animation layer
-  shuffleStage = 'idle', // 'idle' | 'pool' | 'dealing'
-  dealtCount = 0,
-  totalToDeal = 0,
-  visibleMemberSet = null,
-  completedGroupIds = null,
-  onSkipShuffle = null,
-  registerFlipEl = null,
+  // Lightweight group-by-group reveal props
+  revealActive = false,
+  revealedGroupsCount = 0,
+  revealMemberStaggerSec = 0.06,
+  revealKey = 0,
+  onSkipReveal = null,
+  reducedMotion = false,
 }) {
   const [confirmLockOpen, setConfirmLockOpen] = useState(false);
   const [confirmUnlockOpen, setConfirmUnlockOpen] = useState(false);
@@ -57,7 +57,7 @@ export function GroupsStep({
   );
   const emptyGroupCount = groups.length - nonEmptyGroupCount;
   const canLock = canEdit && nonEmptyGroupCount >= 2 && gamesCount >= 1;
-  const isAnimating = shuffleStage !== 'idle';
+  const isAnimating = revealActive && !reducedMotion;
   const canDragMembers = canEdit && !isAnimating && groups.length > 1;
 
   function findDropGroupIdAtPoint(clientX, clientY, fromGroupId) {
@@ -224,13 +224,7 @@ export function GroupsStep({
     };
   }
 
-  // Members currently still sitting in the dealing pool during multi-stage shuffle
-  const poolMembers = useMemo(() => {
-    if (!isAnimating) return [];
-    if (shuffleStage === 'pool') return members;
-    if (!visibleMemberSet) return [];
-    return members.filter((m) => !visibleMemberSet.has(m.id));
-  }, [isAnimating, shuffleStage, members, visibleMemberSet]);
+  const visibleGroups = isAnimating ? groups.slice(0, revealedGroupsCount) : groups;
 
   return (
     <section className="panel" aria-labelledby="groups-heading">
@@ -305,8 +299,8 @@ export function GroupsStep({
             >
               {hasGroups ? STRINGS.groups.reshuffleButton : STRINGS.groups.generateButton}
             </button>
-            {isAnimating && onSkipShuffle && (
-              <button type="button" className="btn btn-secondary" onClick={onSkipShuffle}>
+            {isAnimating && onSkipReveal && (
+              <button type="button" className="btn btn-secondary" onClick={onSkipReveal}>
                 {STRINGS.groups.skipAnimation}
               </button>
             )}
@@ -315,27 +309,21 @@ export function GroupsStep({
       )}
 
       {isAnimating && (
-        <div className="shuffle-pool" aria-live="polite">
-          <div className="shuffle-pool-header">
+        <div className="group-reveal-bar" aria-live="polite">
+          <div className="group-reveal-status">
             <FlameIcon animated />
             <strong>
-              {shuffleStage === 'pool'
-                ? STRINGS.groups.shufflingPoolTitle
-                : STRINGS.groups.dealingStatus(dealtCount, totalToDeal)}
+              {STRINGS.groups.revealingGroupsStatus(
+                Math.min(revealedGroupsCount, groups.length),
+                groups.length
+              )}
             </strong>
           </div>
-          <div className="shuffle-pool-chips">
-            {poolMembers.map((member, idx) => (
-              <span
-                key={member.id}
-                ref={registerFlipEl ? (el) => registerFlipEl(member.id, el) : undefined}
-                className={`pool-chip ${shuffleStage === 'pool' ? 'pool-swirl' : ''}`}
-                style={{ '--chip-i': idx }}
-              >
-                {member.name}
-              </span>
-            ))}
-          </div>
+          {onSkipReveal && (
+            <button type="button" className="btn btn-ghost btn-xs" onClick={onSkipReveal}>
+              {STRINGS.groups.skipAnimation} →
+            </button>
+          )}
         </div>
       )}
 
@@ -358,67 +346,66 @@ export function GroupsStep({
           )}
 
           <div className="groups-grid">
-            {groups.map((group) => {
+            {visibleGroups.map((group, groupIdx) => {
               const isDropTarget = dropTargetGroupId === group.id;
               const isSourceGroup = activeDrag?.fromGroupId === group.id;
-              const isJustCompleted = completedGroupIds?.has(group.id);
+              const isLatestRevealed = isAnimating && groupIdx === revealedGroupsCount - 1;
               const isEmptyGroup = !isAnimating && group.memberIds.length === 0;
-              const displayedMemberIds =
-                isAnimating && visibleMemberSet
-                  ? group.memberIds.filter((id) => visibleMemberSet.has(id))
-                  : isAnimating && shuffleStage === 'pool'
-                    ? []
-                    : group.memberIds;
 
               return (
-                <div
+                <m.div
                   key={group.id}
                   data-group-drop-id={group.id}
                   className={`group-card ${isDropTarget ? 'group-card-drop' : ''} ${
                     activeDrag && !isSourceGroup && !isDropTarget ? 'group-card-drop-ready' : ''
-                  } ${isJustCompleted ? 'group-card-complete' : ''} ${
+                  } ${isLatestRevealed ? 'group-card-revealing' : ''} ${
                     isEmptyGroup ? 'group-card-empty' : ''
                   }`}
+                  initial={isAnimating ? { opacity: 0, y: 14, scale: 0.96 } : false}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <div className="group-card-header">
                     {canEdit ? (
                       <input
                         type="text"
-                        className={`group-name-input ${isJustCompleted ? 'name-pop' : ''}`}
+                        className="group-name-input"
                         aria-label={STRINGS.groups.editGroupNameLabel}
                         value={group.name}
                         onChange={(e) => onRenameGroup(group.id, e.target.value)}
                       />
                     ) : (
-                      <h3 className={`group-name-static ${isJustCompleted ? 'name-pop' : ''}`}>
-                        {group.name}
-                      </h3>
+                      <h3 className="group-name-static">{group.name}</h3>
                     )}
                     <div className="group-card-meta">
-                      {isJustCompleted && <FlameIcon className="group-complete-flame" animated />}
+                      {isLatestRevealed && <FlameIcon className="group-complete-flame" animated />}
                       <span className="count-pill count-pill-sm">
                         {formatCount(group.memberIds.length, PLURALS.member)}
                       </span>
                     </div>
                   </div>
 
-                  {displayedMemberIds.length === 0 ? (
-                    <p className="group-empty">
-                      {isAnimating ? '…' : STRINGS.groups.groupEmpty}
-                    </p>
+                  {group.memberIds.length === 0 ? (
+                    <p className="group-empty">{STRINGS.groups.groupEmpty}</p>
                   ) : (
                     <ul className="group-member-list">
-                      {displayedMemberIds.map((memberId) => {
+                      {group.memberIds.map((memberId, memberIdx) => {
                         const member = membersById.get(memberId);
                         if (!member) return null;
                         const isBeingDragged = activeDrag?.memberId === member.id;
                         return (
-                          <li
+                          <m.li
                             key={member.id}
-                            ref={registerFlipEl ? (el) => registerFlipEl(member.id, el) : undefined}
                             className={`member-chip ${canDragMembers ? 'member-chip-draggable' : ''} ${
                               isBeingDragged ? 'member-chip-dragging' : ''
                             }`}
+                            initial={isAnimating ? { opacity: 0, y: 8, scale: 0.94 } : false}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={{
+                              duration: 0.22,
+                              delay: isAnimating ? 0.06 + memberIdx * revealMemberStaggerSec : 0,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
                             onPointerDown={(e) => handleChipPointerDown(e, member, group.id)}
                           >
                             <div className="member-chip-lead">
@@ -461,12 +448,12 @@ export function GroupsStep({
                                 {STRINGS.groups.moveMemberButton}
                               </button>
                             )}
-                          </li>
+                          </m.li>
                         );
                       })}
                     </ul>
                   )}
-                </div>
+                </m.div>
               );
             })}
           </div>
