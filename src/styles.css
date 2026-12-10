@@ -2444,11 +2444,12 @@ body.is-dragging-member {
 
 .scheduler-item {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.55rem 0.7rem;
+  justify-content: center;
+  text-align: center;
+  gap: 0.55rem;
+  padding: 0.7rem 0.85rem;
   border-radius: var(--radius-sm);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -2466,8 +2467,10 @@ body.is-dragging-member {
 .scheduler-item-info {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  align-items: center;
+  gap: 0.22rem;
   min-width: 0;
+  width: 100%;
 }
 
 .scheduler-game-tag {
@@ -2479,7 +2482,7 @@ body.is-dragging-member {
 }
 
 .scheduler-match-teams {
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   color: var(--text-strong);
   word-break: break-word;
 }
@@ -2491,8 +2494,10 @@ body.is-dragging-member {
 
 .scheduler-item-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.3rem;
+  justify-content: center;
+  gap: 0.35rem;
   flex-shrink: 0;
 }
 
