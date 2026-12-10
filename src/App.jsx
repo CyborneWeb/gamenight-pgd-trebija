@@ -55,7 +55,6 @@ const STORAGE_KEY = 'pgd_trebija_gamenight_state_v1';
 const ANIM_PREF_KEY = 'pgd_trebija_gamenight_anim_v1';
 const WAKE_LOCK_PREF_KEY = 'pgd_trebija_gamenight_wakelock_v1';
 const THEME_PREF_KEY = 'pgd_trebija_gamenight_theme_v1';
-const FUN_AWARD_PREF_KEY = 'pgd_trebija_gamenight_funaward_v1';
 const MY_TEAM_PREF_KEY = 'pgd_trebija_gamenight_my_team_v1';
 
 const STEP_ORDER = ['members', 'games', 'groups', 'tournament', 'results'];
@@ -114,17 +113,6 @@ function loadThemePreference() {
   return 'dark';
 }
 
-function loadFunAwardPreference() {
-  try {
-    const raw = window.localStorage.getItem(FUN_AWARD_PREF_KEY);
-    if (raw === 'false') return false;
-    if (raw === 'true') return true;
-  } catch {
-    // ignore storage errors
-  }
-  return true;
-}
-
 function loadMyTeamPreference() {
   try {
     const raw = window.localStorage.getItem(MY_TEAM_PREF_KEY);
@@ -173,7 +161,6 @@ export function App() {
   const [animationsEnabled, setAnimationsEnabled] = useState(loadAnimPreference);
   const [keepAwakeEnabled, setKeepAwakeEnabled] = useState(loadWakeLockPreference);
   const [theme, setTheme] = useState(loadThemePreference);
-  const [funAwardEnabled, setFunAwardEnabled] = useState(loadFunAwardPreference);
   const osReducedMotion = usePrefersReducedMotion();
   const reducedMotion = osReducedMotion || !animationsEnabled;
 
@@ -304,14 +291,6 @@ export function App() {
       // ignore storage errors
     }
   }, [theme]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(FUN_AWARD_PREF_KEY, String(funAwardEnabled));
-    } catch {
-      // ignore storage errors
-    }
-  }, [funAwardEnabled]);
 
   useEffect(() => {
     try {
@@ -1337,7 +1316,6 @@ export function App() {
                 summary={summary}
                 readOnly={readOnly}
                 resultsSealed={resultsSealed}
-                showFunLastPlaceAward={funAwardEnabled}
                 onStartTieBreaker={handleStartTieBreaker}
                 onSetTieBreakerResult={handleSetTieBreakerResult}
                 onOpenBonusPoints={() => setBonusOpen(true)}
@@ -1466,8 +1444,6 @@ export function App() {
             animationsEnabled={animationsEnabled}
             osReducedMotion={osReducedMotion}
             onToggleAnimations={() => setAnimationsEnabled((v) => !v)}
-            funAwardEnabled={funAwardEnabled}
-            onToggleFunAward={() => setFunAwardEnabled((v) => !v)}
             keepAwakeEnabled={keepAwakeEnabled}
             wakeLock={wakeLock}
             onToggleKeepAwake={() => setKeepAwakeEnabled((v) => !v)}

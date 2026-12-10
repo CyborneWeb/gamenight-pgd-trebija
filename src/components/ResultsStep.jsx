@@ -39,12 +39,6 @@ function formatAwardMeta(award) {
         title: STRINGS.awards.drawKingTitle,
         stat: STRINGS.awards.drawKingStat(award.value),
       };
-    case 'wooden-spoon':
-      return {
-        icon: '🚒',
-        title: STRINGS.awards.woodenSpoonTitle,
-        stat: STRINGS.awards.woodenSpoonStat(award.value),
-      };
     default:
       return { icon: '🏅', title: '', stat: '' };
   }
@@ -58,7 +52,6 @@ export function ResultsStep({
   summary,
   readOnly,
   resultsSealed = false,
-  showFunLastPlaceAward = true,
   onStartTieBreaker,
   onSetTieBreakerResult,
   onOpenBonusPoints = null,
@@ -115,11 +108,9 @@ export function ResultsStep({
   const specialAwards = useMemo(
     () =>
       !resultsSealed && summary.allRegularMatchesPlayed
-        ? computeSpecialAwards(summary, games, {
-            includeFunLastPlace: showFunLastPlaceAward,
-          })
+        ? computeSpecialAwards(summary, games)
         : [],
-    [resultsSealed, summary, games, showFunLastPlaceAward]
+    [resultsSealed, summary, games]
   );
 
   const winnerRow = summary.winnerId

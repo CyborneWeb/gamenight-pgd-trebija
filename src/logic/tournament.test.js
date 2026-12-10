@@ -532,28 +532,19 @@ describe('Win streaks, bonus points, and special awards', () => {
       ['g3', 0.5, -0.5],
     ]);
 
-    const awardsWithFun = computeSpecialAwards(summary, state.games, {
-      includeFunLastPlace: true,
-    });
-    expect(awardsWithFun.map((a) => a.type)).toEqual([
+    const awards = computeSpecialAwards(summary, state.games);
+    expect(awards.map((a) => a.type)).toEqual([
       'hot-streak',
       'game-king',
       'game-king',
       'bonus-king',
       'draw-king',
-      'wooden-spoon',
     ]);
-    expect(awardsWithFun.find((a) => a.id === 'hot-streak').winners).toEqual(['Ekipa B', 'Ekipa A']);
-    expect(awardsWithFun.find((a) => a.id === 'game-king-game1').winners).toEqual(['Ekipa A']);
-    expect(awardsWithFun.find((a) => a.id === 'game-king-game2').winners).toEqual(['Ekipa B']);
-    expect(awardsWithFun.find((a) => a.id === 'bonus-king').winners).toEqual(['Ekipa B']);
-    expect(awardsWithFun.find((a) => a.id === 'draw-king').winners).toEqual(['Ekipa C']);
-    expect(awardsWithFun.find((a) => a.id === 'wooden-spoon').winners).toEqual(['Ekipa C']);
-
-    const awardsNoFun = computeSpecialAwards(summary, state.games, {
-      includeFunLastPlace: false,
-    });
-    expect(awardsNoFun.some((a) => a.type === 'wooden-spoon')).toBe(false);
+    expect(awards.find((a) => a.id === 'hot-streak').winners).toEqual(['Ekipa B', 'Ekipa A']);
+    expect(awards.find((a) => a.id === 'game-king-game1').winners).toEqual(['Ekipa A']);
+    expect(awards.find((a) => a.id === 'game-king-game2').winners).toEqual(['Ekipa B']);
+    expect(awards.find((a) => a.id === 'bonus-king').winners).toEqual(['Ekipa B']);
+    expect(awards.find((a) => a.id === 'draw-king').winners).toEqual(['Ekipa C']);
   });
 });
 
@@ -635,9 +626,7 @@ describe('Mid-tournament group renaming and funny name picker', () => {
     expect(schedule.activeMatches[0].aName).toBe('Hidrant na špricer');
 
     // Special awards also use the renamed group name
-    const awards = computeSpecialAwards(afterSummary, next.games, {
-      includeFunLastPlace: false,
-    });
+    const awards = computeSpecialAwards(afterSummary, next.games);
     expect(awards.find((a) => a.id === 'hot-streak').winners).toEqual(['Hidrant na špricer']);
   });
 

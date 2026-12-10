@@ -535,8 +535,6 @@ export const STRINGS = {
     bonusKingStat: (pts) => `+${formatCount(pts, PLURALS.point)}`,
     drawKingTitle: 'Kralji izenačenj',
     drawKingStat: (n) => formatCount(n, PLURALS.draw),
-    woodenSpoonTitle: 'Častna gasilska bremza',
-    woodenSpoonStat: (pts) => formatCount(pts, PLURALS.point),
   },
 
   results: {
@@ -665,12 +663,6 @@ export const STRINGS = {
     animationsHeading: 'Animacije',
     animationsToggle: (enabled) => (enabled ? 'Animacije: vklopljene' : 'Animacije: izklopljene'),
     animationsReducedOsNote: 'V operacijskem sistemu je vklopljena nastavitev za zmanjšano gibanje.',
-    awardsHeading: 'Posebna priznanja večera',
-    funAwardToggle: (enabled) =>
-      enabled
-        ? 'Šaljivo priznanje za zadnje mesto: vklopljeno'
-        : 'Šaljivo priznanje za zadnje mesto: izklopljeno',
-    funAwardHint: 'Prikaže šaljivo priznanje »Častna gasilska bremza« na zavihku Rezultati.',
     wakeLockHeading: 'Budnost zaslona (voditelj)',
     wakeLockToggle: (enabled) =>
       enabled ? 'Ohrani zaslon buden: vklopljeno' : 'Ohrani zaslon buden: izklopljeno',

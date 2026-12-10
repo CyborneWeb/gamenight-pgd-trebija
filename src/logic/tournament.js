@@ -631,10 +631,8 @@ export function computeTournamentSummary(state) {
  *
  * @param {object} summary - Output of computeTournamentSummary
  * @param {Array<{id: string, name: string}>} games
- * @param {{ includeFunLastPlace?: boolean }} [options]
  */
-export function computeSpecialAwards(summary, games = [], options = {}) {
-  const { includeFunLastPlace = true } = options;
+export function computeSpecialAwards(summary, games = []) {
   const rows = summary?.rows || [];
   if (rows.length < 2 || !summary?.totalPlayedMatches) {
     return [];
@@ -703,24 +701,6 @@ export function computeSpecialAwards(summary, games = [], options = {}) {
         winners: drawWinners,
         value: maxDraws,
       });
-    }
-  }
-
-  // 5. Lighthearted Last Place Award ("Častna gasilska bremza") — optional toggle
-  if (includeFunLastPlace && rows.length >= 3) {
-    const minPts = Math.min(...rows.map((r) => r.points));
-    const maxPts = Math.max(...rows.map((r) => r.points));
-    if (maxPts - minPts > EPS) {
-      const lastRows = rows.filter((r) => Math.abs(r.points - minPts) <= EPS);
-      if (lastRows.length < rows.length) {
-        awards.push({
-          id: 'wooden-spoon',
-          type: 'wooden-spoon',
-          tone: 'fun',
-          winners: lastRows.map((r) => r.name),
-          value: minPts,
-        });
-      }
     }
   }
 
