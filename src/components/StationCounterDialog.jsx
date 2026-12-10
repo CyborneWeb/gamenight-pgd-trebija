@@ -220,13 +220,6 @@ export function StationCounterDialog({
           <div className="counter-btn-stack">
             <button
               type="button"
-              className="btn btn-accent btn-sm"
-              onClick={() => setCounter((prev) => adjustRoundPoints(prev, side, 6))}
-            >
-              {STRINGS.stationCounter.vrvCenterBonusBtn}
-            </button>
-            <button
-              type="button"
               className="btn btn-primary btn-sm"
               onClick={() => setCounter((prev) => adjustRoundPoints(prev, side, 5))}
             >

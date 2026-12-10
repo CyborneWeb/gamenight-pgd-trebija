@@ -827,7 +827,7 @@ def build_poster_4(logo_arr):
         logo_arr,
         "POSTAJA 4",
         "METANJE REŠEVALNE VRVI",
-        [("TOČNO 3 RUNDE", True), ("CENTER = 5 (+1 BONUS)", False), ("KONEC VRVI V ROKI", False)],
+        [("TOČNO 3 RUNDE", True), ("CENTER = 5 TOČK", False), ("KONEC VRVI V ROKI", False)],
         accent_color=C_BLUE,
     )
 
@@ -836,9 +836,9 @@ def build_poster_4(logo_arr):
         116.8,
         [
             {
-                "value": "5 (+1)",
+                "value": "5 TOČK",
                 "title": "Center tarče",
-                "note": "Točen center = 6 točk!",
+                "note": "Notranji krog tarče",
                 "color": C_RED,
                 "bg": C_RED_SOFT,
             },
@@ -880,8 +880,8 @@ def build_poster_4(logo_arr):
                 "Zalučaj reševalno vrv v vreči (metalko) proti tarči na tleh, konec vrvi pa obdrži v roki.",
             ),
             (
-                "Točkovanje in bonus za točen center",
-                "Vse točke ekipe se sproti seštevajo: center prinese 5 točk, srednji krog 3 točke, zunanji krog 1 točko, met izven tarče 0 točk. Če metalka zadene točno središče (center), ekipa dobi še +1 bonus točko (skupaj 6 točk).",
+                "Točkovanje (končni položaj vreče)",
+                "Vse točke ekipe se sproti seštevajo: center prinese 5 točk, srednji krog 3 točke, zunanji krog 1 točko, met izven tarče 0 točk. Šteje se samo končni položaj vreče — v kateri coni leži večina vreče, tista cona velja.",
             ),
             (
                 "Hitra menjava",
@@ -924,7 +924,7 @@ def build_poster_4(logo_arr):
     ax.add_patch(Circle((tcx, tcy), r_outer, facecolor=C_BLUE_BG, edgecolor=C_BLUE, linewidth=1.4))
     ax.add_patch(Circle((tcx, tcy), r_outer * 0.66, facecolor=C_AMBER_BG, edgecolor=C_EMBER, linewidth=1.3))
     ax.add_patch(Circle((tcx, tcy), r_outer * 0.34, facecolor=C_RED_SOFT, edgecolor=C_RED, linewidth=1.5))
-    ax.text(tcx, tcy, "5+1", fontsize=7.6, fontweight="bold", color=C_RED, ha="center", va="center")
+    ax.text(tcx, tcy, "5 t.", fontsize=7.6, fontweight="bold", color=C_RED, ha="center", va="center")
     ax.text(tcx, tcy + r_outer * 0.49, "3 t.", fontsize=7.2, fontweight="bold", color=C_EMBER, ha="center", va="center")
     ax.text(tcx, tcy + r_outer * 0.81, "1 t.", fontsize=7.2, fontweight="bold", color=C_BLUE, ha="center", va="center")
 
@@ -943,7 +943,7 @@ def build_poster_4(logo_arr):
     )
     ax.text(38.2, mid_y + 3.4, "OPOMNIK PRI METU", fontsize=9.4, fontweight="bold", color=C_BLUE, va="center")
     ax.text(38.2, mid_y + 0.1, "•  Konec vrvi obdrži v roki!", fontsize=8.8, fontweight="bold", color=C_DARK, va="center")
-    ax.text(38.2, mid_y - 3.1, "•  Točen zadetek centra prinese skupaj 6 točk (5 + 1 bonus).", fontsize=8.6, color=C_TEXT, va="center")
+    ax.text(38.2, mid_y - 3.1, "•  Šteje končni položaj vreče — kjer je večina vreče, ta cona velja.", fontsize=8.4, color=C_TEXT, va="center")
 
     return fig
 

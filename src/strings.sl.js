@@ -253,7 +253,7 @@ export const STRINGS = {
         },
         {
           label: 'Točkovanje (vse se sešteva)',
-          text: 'Center = 5 točk (ob zadetku točno v center še bonus +1 točka = 6 točk). Srednji krog = 3 točke. Zunanji krog = 1 točka. Izven tarče = 0 točk.',
+          text: 'Center = 5 točk, srednji krog = 3 točke, zunanji krog = 1 točka, izven tarče = 0 točk. Šteje se samo končni položaj vreče — v kateri coni leži večina vreče, tista cona velja.',
         },
         {
           label: 'Hitra menjava in zmagovalec',
@@ -493,12 +493,11 @@ export const STRINGS = {
     kegljanjePointsShort: (pts) => `${pts} t.`,
 
     // Metanje reševalne vrvi specific
-    vrvCenterBonusBtn: '+6 Točen center (+1)',
     vrvCenterBtn: '+5 Center',
     vrvMiddleBtn: '+3 Srednji krog',
     vrvOuterBtn: '+1 Zunanji krog',
     vrvUndoBtn: '−1',
-    vrvHint: 'Konec vrvi ostane na štartu (10–12 m do tarče Ø 3 m).',
+    vrvHint: 'Šteje končni položaj vreče (kjer leži večina vreče). Konec vrvi ostane v roki.',
 
     // Generic game
     genericPlusBtn: '+1 Točka',

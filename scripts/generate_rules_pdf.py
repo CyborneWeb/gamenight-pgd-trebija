@@ -360,7 +360,7 @@ def build_page_1(logo_arr):
         (
             "POSTAJA 4",
             "METANJE REŠEVALNE VRVI",
-            ["3 runde (1 met / člana)  •  Razdalja: 10–12 m", "Tarča Ø cca. 3 m  •  Konec vrvi na štartu", "Center 5 t. (+1 bonus)  |  Srednji 3 t.  |  Zunanji 1 t."],
+            ["3 runde (1 met / člana)  •  Razdalja: 10–12 m", "Tarča Ø cca. 3 m  •  Konec vrvi v roki", "Center 5 t.  |  Srednji 3 t.  |  Zunanji 1 t."],
             C_BLUE,
         ),
     ]
@@ -854,7 +854,7 @@ def build_page_5(logo_arr):
         logo_arr,
         "POSTAJA 4  •  URADNA PRAVILA IN SKICE POSTAVITVE",
         "METANJE REŠEVALNE VRVI",
-        [("TOČNO 3 RUNDE", True), ("RAZDALJA 10–12 m", False), ("TARČA Ø 3 m", False), ("CENTER = 5 (+1 BONUS)", False)],
+        [("TOČNO 3 RUNDE", True), ("RAZDALJA 10–12 m", False), ("TARČA Ø 3 m", False), ("CENTER = 5 TOČK", False)],
         page_num=5,
     )
 
@@ -960,19 +960,19 @@ def build_page_5(logo_arr):
     ax.plot([bx + 4.1, bx + 4.1, bx + 7.2, bx + 2.2], [by - 0.2, by - 2.6, by - 3.6, by - 4.8], color="#92400E", linewidth=1.7)
     ax.text(ecx, diag_y + 10.2, "Reševalna vrv\nv vreči (throw bag)", fontsize=7.0, fontweight="bold", color=C_DARK, ha="center", va="center")
 
-    # Bonus mini box
+    # Scoring zone rule mini box
     ax.add_patch(
         FancyBboxPatch(
             (78.0, diag_y + 2.6),
             14.6,
             5.0,
             boxstyle="round,pad=0.18,rounding_size=0.9",
-            facecolor=C_GREEN_BG,
-            edgecolor=C_GREEN,
+            facecolor=C_BLUE_BG,
+            edgecolor=C_BLUE,
             linewidth=1.1,
         )
     )
-    ax.text(ecx, diag_y + 5.1, "TOČEN CENTER\n5 + 1 = 6 TOČK", fontsize=7.0, fontweight="bold", color=C_GREEN, ha="center", va="center")
+    ax.text(ecx, diag_y + 5.1, "KONČNI POLOŽAJ\nVečina vreče = cona", fontsize=6.8, fontweight="bold", color=C_BLUE, ha="center", va="center")
 
     # Rules sections
     y = draw_rule_section(
@@ -993,7 +993,7 @@ def build_page_5(logo_arr):
         "TOČKOVANJE, HITRA MENJAVA IN ZMAGOVALEC",
         [
             ("Točkovanje (vse točke se seštevajo)", "Center = 5 točk, srednji krog = 3 točke, zunanji krog = 1 točka, izven tarče = 0 točk."),
-            ("Bonus za točen center", "Če vreča/vrv zadene točno središče (center), prejme ekipa dodatno +1 bonus točko (skupaj 6 točk za ta met)."),
+            ("Končni položaj vreče", "Šteje se samo končni položaj vreče — v kateri coni leži večina vreče, tista cona prinese točke."),
             ("Hitra menjava", "Po vsakem metu član potegne vrv nazaj in jo hitro pospravi/stlači v vrečo (ali pa se uporabi druga že pripravljena vreča) za naslednjega tekmovalca."),
             ("Zmagovalec", "Zmaga ekipa z višjim skupnim seštevkom točk po 3 rundah. Pri 0 : 0 se začnejo podaljški — zmaga prva ekipa, ki osvoji točko. Pri izenačenju s točkami se odigra največ 1 odločilna runda (1 član) ali se zabeleži izenačenje."),
         ],
