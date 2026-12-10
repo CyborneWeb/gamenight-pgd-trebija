@@ -61,7 +61,7 @@ def new_a4_page():
     return fig, ax
 
 
-def draw_header(ax, logo_arr, eyebrow, title, badges, page_num, total_pages=4):
+def draw_header(ax, logo_arr, eyebrow, title, badges, page_num, total_pages=5):
     # Top crimson accent bar
     ax.add_patch(Rectangle((0, 138.8), 100, 2.6, facecolor=C_RED, edgecolor="none"))
 
@@ -293,7 +293,7 @@ def build_page_1(logo_arr):
         logo_arr,
         "PGD TREBIJA  •  ZAKLJUČEK OPERATIVE 2026",
         "SPLOŠNA PRAVILA TURNIRJA",
-        [("3 URADNE POSTAJE", True), ("VSAK Z VSAKIM", False), ("BREZ MERJENJA ČASA", False)],
+        [("4 URADNE POSTAJE", True), ("VSAK Z VSAKIM", False), ("BREZ MERJENJA ČASA", False)],
         page_num=1,
     )
 
@@ -304,7 +304,7 @@ def build_page_1(logo_arr):
         [
             (
                 "Format turnirja",
-                "Vsaka ekipa odigra proti vsaki drugi ekipi na vseh treh postajah (sistem vsak z vsakim), ne glede na skupno število ekip ali število članov v ekipi.",
+                "Vsaka ekipa odigra proti vsaki drugi ekipi na izbranih postajah (sistem vsak z vsakim), ne glede na skupno število ekip ali število članov v ekipi.",
             ),
             (
                 "Brez merjenja časa",
@@ -326,13 +326,13 @@ def build_page_1(logo_arr):
         accent_color=C_RED,
     )
 
-    # 3 Station overview cards
-    cards_top = y - 3.6
+    # 4 Station overview cards in a crisp 2x2 grid
+    cards_top = y - 2.8
     ax.text(
         5.5,
         cards_top,
-        "HITRI PREGLED POSTAJ",
-        fontsize=10.4,
+        "HITRI PREGLED VSEH 4 POSTAJ",
+        fontsize=10.2,
         fontweight="bold",
         color=C_DARK,
         va="center",
@@ -341,35 +341,46 @@ def build_page_1(logo_arr):
     card_specs = [
         (
             "POSTAJA 1",
-            "CORNHOLE",
-            ["6 rund", "Razdalja: 6–8 m", "Luknja = 3 t.  |  Deska = 1 t.", "Brez odštevanja — vse se sešteva"],
+            "CORNHOLE (ŠTRBUNK)",
+            ["6 rund  •  Razdalja: 6–8 m", "Luknja = 3 t.  |  Deska = 1 t.  (vse se sešteva)", "V rundi z iste strani (A–B–A–B…), nato menjava"],
             C_RED,
         ),
         (
             "POSTAJA 2",
             "BEER PONG",
-            ["Največ 6 rund", "10 ali 15 kozarcev (1/4–1/3)", "Odbitek = 2 kozarca (blok dovoljen)", "Brez re-rack  |  Balls back le ob vseh"],
+            ["Največ 6 rund  •  10 ali 15 kozarcev (1/4–1/3)", "Odbitek (Bounce) = 2 kozarca (blok dovoljen)", "Brez re-rack  |  Balls back le ob vseh zadetkih"],
             C_EMBER,
         ),
         (
             "POSTAJA 3",
-            "KEGLJANJE S CEVJO",
-            ["3 runde (1 met / ekipo)", "Razdalja: 8–10 m  |  2× C-cev", "6 plastenk (1/4 vode/peska)", "1 plastenka = 1 t.  |  Strike = 8 t."],
+            "GASILSKO KEGLJANJE S CEVJO",
+            ["3 runde (1 met / ekipo)  •  Razdalja: 8–10 m", "6 plastenk (1/4 vode/peska)  •  2× C-cev", "1 plastenka = 1 t.  |  Strike (6/6) = 8 t."],
             C_GREEN,
+        ),
+        (
+            "POSTAJA 4",
+            "METANJE REŠEVALNE VRVI",
+            ["3 runde (1 met / člana)  •  Razdalja: 10–12 m", "Tarča Ø cca. 3 m  •  Konec vrvi na štartu", "Center 5 t. (+1 bonus)  |  Srednji 3 t.  |  Zunanji 1 t."],
+            C_BLUE,
         ),
     ]
 
-    card_w = 28.2
-    card_h = 25.5
-    card_y = cards_top - 2.8 - card_h
+    card_w = 43.4
+    card_h = 16.0
+    col_gap = 2.2
+    row_gap = 2.0
+    grid_top = cards_top - 2.2
     for idx, (eyebrow, name, lines, col) in enumerate(card_specs):
-        cx = 5.5 + idx * (card_w + 2.2)
+        col_i = idx % 2
+        row_i = idx // 2
+        cx = 5.5 + col_i * (card_w + col_gap)
+        cy = grid_top - (row_i + 1) * card_h - row_i * row_gap
         ax.add_patch(
             FancyBboxPatch(
-                (cx, card_y),
+                (cx, cy),
                 card_w,
                 card_h,
-                boxstyle="round,pad=0.25,rounding_size=1.5",
+                boxstyle="round,pad=0.2,rounding_size=1.4",
                 facecolor=C_LIGHT_BG,
                 edgecolor=C_BORDER,
                 linewidth=1.0,
@@ -377,34 +388,37 @@ def build_page_1(logo_arr):
         )
         ax.add_patch(
             FancyBboxPatch(
-                (cx, card_y + card_h - 5.4),
+                (cx, cy + card_h - 4.5),
                 card_w,
-                5.4,
-                boxstyle="round,pad=0.25,rounding_size=1.3",
+                4.5,
+                boxstyle="round,pad=0.2,rounding_size=1.2",
                 facecolor=col,
                 edgecolor="none",
             )
         )
-        ax.text(cx + 1.6, card_y + card_h - 2.0, eyebrow, fontsize=7.2, fontweight="bold", color="#FFFFFF", alpha=0.9)
-        ax.text(cx + 1.6, card_y + card_h - 4.2, name, fontsize=9.4, fontweight="bold", color="#FFFFFF")
+        ax.text(cx + 1.5, cy + card_h - 1.6, eyebrow, fontsize=6.9, fontweight="bold", color="#FFFFFF", alpha=0.92)
+        ax.text(cx + 1.5, cy + card_h - 3.5, name, fontsize=8.8, fontweight="bold", color="#FFFFFF")
 
-        ly = card_y + card_h - 8.6
+        ly = cy + card_h - 7.1
         for ln in lines:
-            ax.text(cx + 1.6, ly, f"• {ln}", fontsize=7.6, color=C_TEXT, va="center")
-            ly -= 4.0
+            ax.text(cx + 1.5, ly, f"• {ln}", fontsize=7.5, color=C_TEXT, va="center")
+            ly -= 3.2
 
     # Setup checklist box
-    check_top = card_y - 3.6
+    check_top = grid_top - 2 * card_h - row_gap - 2.8
     draw_rule_section(
         ax,
         check_top,
         "OPREMA ZA POSTAVITEV VSEH POSTAJ (KONTROLNI SEZNAM)",
         [
-            ("Postaja 1 — Cornhole", "2× deska za cornhole, komplet vrečk v dveh barvah, meter ali oznaka razdalje 6–8 m."),
-            ("Postaja 2 — Beer Pong", "Dolga miza, 20 do 30 plastičnih kozarcev (za postavitev 10 ali 15 na stran), žogice za namizni tenis, pijača za polnjenje do 1/4–1/3."),
-            ("Postaja 3 — Kegljanje s cevjo", "6× plastenka (napolnjena do 1/4 z vodo ali peskom), 2× dvojno zvita gasilska C-cev, lepilni trak ali kreda za štartno črto (8–10 m do plastenk)."),
+            ("1 — Cornhole", "2× deska za cornhole, vrečke v dveh barvah, oznaka razdalje 6–8 m."),
+            ("2 — Beer Pong", "Dolga miza, 20–30 kozarcev (10 ali 15 na stran), žogice, pijača za 1/4–1/3."),
+            ("3 — Kegljanje s cevjo", "6× plastenka (do 1/4 vode/peska), 2× dvojno zvita C-cev, štartna črta (8–10 m)."),
+            ("4 — Reševalna vrv", "1–2× gasilska reševalna vrv v vreči (metalka), tarča na tleh Ø cca. 3 m, štartna črta (10–12 m)."),
         ],
         accent_color=C_DARK,
+        font_size=8.2,
+        wrap_width=94,
     )
 
     return fig
@@ -853,11 +867,170 @@ def build_page_4(logo_arr):
     return fig
 
 
+# =============================================================================
+# PAGE 5: POSTAJA 4 — METANJE REŠEVALNE VRVI
+# =============================================================================
+def build_page_5(logo_arr):
+    fig, ax = new_a4_page()
+    draw_header(
+        ax,
+        logo_arr,
+        "POSTAJA 4  •  URADNA PRAVILA IN SKICE POSTAVITVE",
+        "METANJE REŠEVALNE VRVI",
+        [("TOČNO 3 RUNDE", True), ("RAZDALJA 10–12 m", False), ("TARČA Ø 3 m", False), ("CENTER = 5 (+1 BONUS)", False)],
+        page_num=5,
+    )
+
+    diag_y = 77.5
+    diag_h = 42.0
+    ax.add_patch(
+        FancyBboxPatch(
+            (5.5, diag_y),
+            89.0,
+            diag_h,
+            boxstyle="round,pad=0.35,rounding_size=1.6",
+            facecolor=C_LIGHT_BG,
+            edgecolor=C_BORDER,
+            linewidth=1.0,
+        )
+    )
+    ax.text(8.5, diag_y + diag_h - 3.0, "SKICE POSTAVITVE, TARČE IN OPREME", fontsize=10.2, fontweight="bold", color=C_DARK)
+
+    # --- Sub-diagram 1 (Left): Throw lane & 10-12 m distance ---
+    ax.text(28.5, diag_y + diag_h - 6.6, "Steza in razdalja meta", fontsize=8.0, fontweight="bold", color=C_MUTED, ha="center")
+
+    ground_y = diag_y + 12.0
+    ax.plot([8.5, 49.5], [ground_y, ground_y], color=C_DARK, linewidth=1.4)
+
+    # Start line
+    sx = 14.5
+    ax.plot([sx, sx], [ground_y - 4.8, ground_y + 13.5], color=C_RED, linestyle="--", linewidth=1.7)
+    ax.text(sx, ground_y + 15.0, "ŠTARTNA ČRTA", fontsize=7.4, fontweight="bold", color=C_RED, ha="center")
+
+    # Rope end held at start
+    ax.add_patch(Circle((sx - 1.2, ground_y + 5.2), 1.0, facecolor=C_DARK, edgecolor="#FFFFFF", linewidth=1.0, zorder=5))
+    ax.text(
+        8.2,
+        ground_y - 2.3,
+        "Konec vrvi\nostane na štartu!",
+        fontsize=6.5,
+        fontweight="bold",
+        color=C_DARK,
+        ha="left",
+        va="center",
+        bbox=dict(boxstyle="round,pad=0.18", facecolor="#FFFFFF", edgecolor=C_BORDER, linewidth=0.8),
+    )
+
+    # Flat target oval on ground (perspective side view)
+    tx_c = 43.2
+    ax.add_patch(FancyBboxPatch((tx_c - 4.8, ground_y - 0.6), 9.6, 1.3, boxstyle="round,pad=0.05,rounding_size=0.6", facecolor="#FFFFFF", edgecolor=C_DARK, linewidth=1.2, zorder=4))
+    ax.add_patch(FancyBboxPatch((tx_c - 2.6, ground_y - 0.45), 5.2, 1.0, boxstyle="round,pad=0.05,rounding_size=0.45", facecolor=C_AMBER_BG, edgecolor=C_EMBER, linewidth=1.0, zorder=5))
+    ax.add_patch(FancyBboxPatch((tx_c - 1.1, ground_y - 0.3), 2.2, 0.7, boxstyle="round,pad=0.02,rounding_size=0.3", facecolor=C_RED, edgecolor="none", zorder=6))
+    ax.text(tx_c, ground_y + 2.6, "Tarča na tleh\n(Ø cca. 3 m)", fontsize=7.0, fontweight="bold", color=C_DARK, ha="center", va="center")
+
+    # Throw bag arc + rope trail
+    arc = FancyArrowPatch(
+        (sx + 0.4, ground_y + 6.0),
+        (tx_c - 0.4, ground_y + 4.8),
+        connectionstyle="arc3,rad=-0.34",
+        arrowstyle="-|>,head_length=5.2,head_width=3.0",
+        color=C_EMBER,
+        linewidth=1.6,
+        linestyle="--",
+    )
+    ax.add_patch(arc)
+    # Small throw bag mid-flight
+    ax.add_patch(FancyBboxPatch((27.8, ground_y + 11.4), 3.4, 2.0, boxstyle="round,pad=0.15,rounding_size=0.6", facecolor=C_EMBER, edgecolor=C_DARK, linewidth=1.1, zorder=6))
+    ax.text(29.5, ground_y + 15.6, "Metalka (vreča z vrvjo)", fontsize=7.1, fontweight="bold", color=C_EMBER, ha="center")
+
+    # Distance arrow 10 - 12 m
+    ax.plot([tx_c, tx_c], [ground_y - 4.8, ground_y - 0.6], color=C_RED, linestyle=":", linewidth=1.1)
+    draw_dimension_arrow(ax, sx, ground_y - 4.2, tx_c, ground_y - 4.2, "10 – 12 m", color=C_RED, text_offset_y=-2.9)
+
+    # Divider 1
+    ax.plot([51.5, 51.5], [diag_y + 2.8, diag_y + diag_h - 5.5], color=C_BORDER, linestyle="--", linewidth=1.0)
+
+    # --- Sub-diagram 2 (Middle): Concentric Target Top-Down ---
+    tcx, tcy = 63.8, diag_y + 19.8
+    ax.text(tcx, diag_y + diag_h - 6.6, "Tarča na tleh (točkovanje)", fontsize=8.0, fontweight="bold", color=C_MUTED, ha="center")
+
+    ax.add_patch(Circle((tcx, tcy), 9.6, facecolor="#FFFFFF", edgecolor=C_DARK, linewidth=1.4))
+    ax.add_patch(Circle((tcx, tcy), 6.2, facecolor=C_AMBER_BG, edgecolor=C_EMBER, linewidth=1.3))
+    ax.add_patch(Circle((tcx, tcy), 2.8, facecolor=C_RED_SOFT, edgecolor=C_RED, linewidth=1.5))
+
+    ax.text(tcx, tcy, "5 t.", fontsize=8.0, fontweight="bold", color=C_RED, ha="center", va="center")
+    ax.text(tcx, tcy + 4.4, "3 t.", fontsize=7.6, fontweight="bold", color=C_AMBER_BORDER, ha="center", va="center")
+    ax.text(tcx, tcy + 7.8, "1 t.", fontsize=7.6, fontweight="bold", color=C_DARK, ha="center", va="center")
+
+    # Diameter indicator below target
+    draw_dimension_arrow(ax, tcx - 9.6, tcy - 11.4, tcx + 9.6, tcy - 11.4, "Ø cca. 3 m", color=C_DARK, text_offset_y=-2.6)
+    ax.text(tcx, diag_y + 2.2, "Izven tarče = 0 točk", fontsize=7.0, fontweight="bold", color=C_MUTED, ha="center")
+
+    # Divider 2
+    ax.plot([76.2, 76.2], [diag_y + 2.8, diag_y + diag_h - 5.5], color=C_BORDER, linestyle="--", linewidth=1.0)
+
+    # --- Sub-diagram 3 (Right): Throw bag equipment mini sketch ---
+    ecx = 85.3
+    ax.text(ecx, diag_y + diag_h - 6.6, "Oprema (metalka)", fontsize=8.0, fontweight="bold", color=C_MUTED, ha="center")
+
+    # Throw bag cylinder sketch
+    bx, by = 81.2, diag_y + 18.2
+    ax.add_patch(FancyBboxPatch((bx, by), 8.2, 11.0, boxstyle="round,pad=0.2,rounding_size=1.4", facecolor="#FB923C", edgecolor=C_DARK, linewidth=1.4))
+    ax.add_patch(Rectangle((bx - 0.1, by + 4.4), 8.4, 2.0, facecolor=C_DARK, edgecolor="none", alpha=0.85))
+    # Top strap handle
+    ax.plot([bx + 2.2, bx + 2.2, bx + 6.0, bx + 6.0], [by + 11.2, by + 13.0, by + 13.0, by + 11.2], color=C_DARK, linewidth=1.6)
+    # Rope tail curling below bag
+    ax.plot([bx + 4.1, bx + 4.1, bx + 7.2, bx + 2.2], [by - 0.2, by - 2.6, by - 3.6, by - 4.8], color="#92400E", linewidth=1.7)
+    ax.text(ecx, diag_y + 10.2, "Reševalna vrv\nv vreči (throw bag)", fontsize=7.0, fontweight="bold", color=C_DARK, ha="center", va="center")
+
+    # Bonus mini box
+    ax.add_patch(
+        FancyBboxPatch(
+            (78.0, diag_y + 2.6),
+            14.6,
+            5.0,
+            boxstyle="round,pad=0.18,rounding_size=0.9",
+            facecolor=C_GREEN_BG,
+            edgecolor=C_GREEN,
+            linewidth=1.1,
+        )
+    )
+    ax.text(ecx, diag_y + 5.1, "TOČEN CENTER\n5 + 1 = 6 TOČK", fontsize=7.0, fontweight="bold", color=C_GREEN, ha="center", va="center")
+
+    # Rules sections
+    y = draw_rule_section(
+        ax,
+        74.0,
+        "POSTAVITEV, TRAJANJE IN NAČIN META",
+        [
+            ("Postavitev in oprema", "Na tleh je označena tarča premera približno 3 m (trije koncentrični krogi: center, srednji in zunanji krog) na razdalji 10 do 12 metrov od štartne črte. Uporablja se gasilska reševalna vrv v vreči (metalka / throw bag)."),
+            ("Trajanje", "Igra se točno 3 runde brez merjenja časa. V vsaki rundi ima vsak član ekipe po 1 met (pri neenakih ekipah imata obe ekipi enako število metov na rundo, da sta popolnoma enakopravni)."),
+            ("Opis meta", "Gasilec na štartni črti zaluča reševalno vrv (vrečo) proti tarči na tleh, pri čemer mora konec vrvi ves čas obdržati v roki na štartu."),
+        ],
+        accent_color=C_RED,
+    )
+
+    draw_rule_section(
+        ax,
+        y - 3.0,
+        "TOČKOVANJE, HITRA MENJAVA IN ZMAGOVALEC",
+        [
+            ("Točkovanje (vse točke se seštevajo)", "Center = 5 točk, srednji krog = 3 točke, zunanji krog = 1 točka, izven tarče = 0 točk."),
+            ("Bonus za točen center", "Če vreča/vrv zadene točno središče (center), prejme ekipa dodatno +1 bonus točko (skupaj 6 točk za ta met)."),
+            ("Hitra menjava", "Po vsakem metu član potegne vrv nazaj in jo hitro pospravi/stlači v vrečo (ali pa se uporabi druga že pripravljena vreča) za naslednjega tekmovalca."),
+            ("Zmagovalec", "Zmaga ekipa z višjim skupnim seštevkom točk po 3 rundah. Ob izenačenju po 3. rundi vsaka ekipa odigra največ 1 odločilno rundo (izberejo enega člana, ki vrže) ali pa se zabeleži izenačenje."),
+        ],
+        accent_color=C_BLUE,
+    )
+
+    return fig
+
+
 def main():
     os.makedirs(os.path.dirname(OUT_PDF), exist_ok=True)
     logo_arr = load_logo()
 
-    builders = [build_page_1, build_page_2, build_page_3, build_page_4]
+    builders = [build_page_1, build_page_2, build_page_3, build_page_4, build_page_5]
     with PdfPages(OUT_PDF) as pdf:
         for idx, fn in enumerate(builders, start=1):
             fig = fn(logo_arr)
@@ -870,7 +1043,7 @@ def main():
         meta = pdf.infodict()
         meta["Title"] = "Zaključek operative 2026 — Pravila iger (PGD Trebija)"
         meta["Author"] = "PGD Trebija"
-        meta["Subject"] = "Pravila in skice postavitev za Cornhole, Beer Pong in Gasilsko kegljanje s cevjo"
+        meta["Subject"] = "Pravila in skice postavitev za Cornhole, Beer Pong, Gasilsko kegljanje s cevjo in Metanje reševalne vrvi"
 
     print(f"Generated {OUT_PDF} ({os.path.getsize(OUT_PDF)} bytes)")
 
