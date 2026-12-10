@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { m } from 'motion/react';
-import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
+import { STRINGS, formatCount, formatNumberSl, PLURALS } from '../strings.sl.js';
 import { getOfficialGameRuleKey, matchKey } from '../logic/tournament.js';
 import { computeMatchupSuggestions } from '../logic/scheduler.js';
 import { Leaderboard } from './Leaderboard.jsx';
@@ -292,6 +292,7 @@ export function MatchGrid({
 
 export function TournamentStep({
   groups,
+  members = [],
   games,
   results,
   matchHistory = [],
@@ -300,6 +301,9 @@ export function TournamentStep({
   readOnly,
   summary,
   resultsSealed = false,
+  myTeamId = null,
+  onSelectMyTeam = null,
+  onOpenCounter = null,
   onSetMatchResult,
   onStartActiveMatches = null,
   onReleaseActiveMatch = null,
@@ -366,6 +370,46 @@ export function TournamentStep({
     }
     return { totalRemaining, byGame };
   }, [highlightedGroupId, games, groups, results]);
+
+  // "My Team" player focus data
+  const myTeamInfo = useMemo(() => {
+    if (!myTeamId) return null;
+    const group = groups.find((g) => g.id === myTeamId);
+    if (!group) return null;
+    const membersById = new Map((members || []).map((m) => [m.id, m.name]));
+    const memberNames = (group.memberIds || []).map((id) => membersById.get(id)).filter(Boolean);
+    const row = summary?.rows?.find((r) => r.groupId === myTeamId) || null;
+    const activeMatch =
+      schedule.activeMatches.find((m) => m.a === myTeamId || m.b === myTeamId) || null;
+
+    const remaining = [];
+    for (const game of games) {
+      const gameResults = results[game.id] || {};
+      for (const other of groups) {
+        if (other.id === myTeamId) continue;
+        const key = matchKey(myTeamId, other.id);
+        if (!gameResults[key]) {
+          remaining.push({
+            gameId: game.id,
+            gameName: game.name,
+            opponentId: other.id,
+            opponentName: other.name,
+            isActive: Boolean(
+              activeMatch && activeMatch.gameId === game.id && activeMatch.key === key
+            ),
+          });
+        }
+      }
+    }
+
+    return {
+      group,
+      memberNames,
+      row,
+      activeMatch,
+      remaining,
+    };
+  }, [myTeamId, groups, members, summary, schedule.activeMatches, games, results]);
 
   if (!locked) {
     return (
@@ -460,6 +504,151 @@ export function TournamentStep({
               )}
             </div>
           </div>
+
+          {onSelectMyTeam && groups.length > 0 && (
+            <div className={`my-team-card ${myTeamInfo?.activeMatch ? 'my-team-card-live' : ''}`}>
+              {!myTeamInfo ? (
+                <div className="my-team-picker-row">
+                  <label htmlFor="my-team-select" className="my-team-picker-label">
+                    <span className="my-team-star" aria-hidden="true">★</span>
+                    <span>{STRINGS.myTeam.pickPrompt}</span>
+                  </label>
+                  <select
+                    id="my-team-select"
+                    className="text-input text-input-sm my-team-select"
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) onSelectMyTeam(e.target.value);
+                    }}
+                  >
+                    <option value="">{STRINGS.myTeam.pickPlaceholder}</option>
+                    {groups.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <>
+                  <div className="my-team-head">
+                    <div className="my-team-title-group">
+                      <span className="my-team-eyebrow">★ {STRINGS.myTeam.cardEyebrow}</span>
+                      <div className="my-team-name-row">
+                        <strong className="my-team-name">{myTeamInfo.group.name}</strong>
+                        {!resultsSealed && myTeamInfo.row && (
+                          <span className="count-pill count-pill-sm">
+                            {myTeamInfo.row.rank}. · {formatNumberSl(myTeamInfo.row.points)}{' '}
+                            {STRINGS.leaderboard.points.toLowerCase()}
+                          </span>
+                        )}
+                      </div>
+                      {myTeamInfo.memberNames.length > 0 && (
+                        <p className="my-team-members">
+                          <span>{STRINGS.myTeam.membersLabel}: </span>
+                          {myTeamInfo.memberNames.join(', ')}
+                        </p>
+                      )}
+                    </div>
+                    <div className="my-team-actions">
+                      <button
+                        type="button"
+                        className={`btn btn-xs ${
+                          highlightedGroupId === myTeamId ? 'btn-accent' : 'btn-secondary'
+                        }`}
+                        onClick={() =>
+                          setHighlightedGroupId(highlightedGroupId === myTeamId ? null : myTeamId)
+                        }
+                      >
+                        {highlightedGroupId === myTeamId
+                          ? STRINGS.myTeam.unhighlightButton
+                          : STRINGS.myTeam.highlightButton}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-xs"
+                        onClick={() => {
+                          if (highlightedGroupId === myTeamId) setHighlightedGroupId(null);
+                          onSelectMyTeam(null);
+                        }}
+                        title={STRINGS.myTeam.clearButton}
+                        aria-label={STRINGS.myTeam.clearButton}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+
+                  {myTeamInfo.activeMatch && (
+                    <div className="my-team-live-banner">
+                      <div className="my-team-live-text">
+                        <span className="live-dot" aria-hidden="true" />
+                        <strong>{STRINGS.myTeam.playingNowBadge}</strong>
+                        <span>
+                          {myTeamInfo.activeMatch.gameName} {STRINGS.tournament.vs}{' '}
+                          <button
+                            type="button"
+                            className="team-name-link"
+                            onClick={() =>
+                              onInspectTeam?.(
+                                myTeamInfo.activeMatch.a === myTeamId
+                                  ? myTeamInfo.activeMatch.b
+                                  : myTeamInfo.activeMatch.a
+                              )
+                            }
+                          >
+                            {myTeamInfo.activeMatch.a === myTeamId
+                              ? myTeamInfo.activeMatch.bName
+                              : myTeamInfo.activeMatch.aName}
+                          </button>
+                        </span>
+                      </div>
+                      {onOpenCounter && (
+                        <button
+                          type="button"
+                          className="btn btn-accent btn-xs"
+                          onClick={() =>
+                            onOpenCounter({
+                              gameId: myTeamInfo.activeMatch.gameId,
+                              teamAId: myTeamInfo.activeMatch.a,
+                              teamBId: myTeamInfo.activeMatch.b,
+                            })
+                          }
+                        >
+                          {STRINGS.myTeam.openCounterButton}
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="my-team-remaining">
+                    {myTeamInfo.remaining.length === 0 ? (
+                      <span className="my-team-all-done">{STRINGS.myTeam.allDoneLabel}</span>
+                    ) : (
+                      <>
+                        <span className="my-team-remaining-label">
+                          {STRINGS.myTeam.remainingLabel(myTeamInfo.remaining.length)}:
+                        </span>
+                        <div className="my-team-remaining-chips">
+                          {myTeamInfo.remaining.map((m) => (
+                            <button
+                              key={`${m.gameId}-${m.opponentId}`}
+                              type="button"
+                              className={`my-team-rem-chip ${m.isActive ? 'is-active' : ''}`}
+                              onClick={() => onInspectTeam?.(m.opponentId)}
+                            >
+                              <span className="my-team-rem-game">{m.gameName}</span>
+                              <span>· {m.opponentName}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
 
           {summary.allRegularMatchesPlayed && (
             <div className="notice notice-success notice-flex">
@@ -933,6 +1122,7 @@ export function TournamentStep({
             games={games}
             compact
             selectedGroupId={highlightedGroupId}
+            myTeamId={myTeamId}
             onSelectGroup={setHighlightedGroupId}
             onInspectTeam={onInspectTeam}
             onRequestRenameGroup={!readOnly ? onRequestRenameGroup : null}

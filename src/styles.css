@@ -4794,6 +4794,194 @@ body.is-dragging-member {
   box-shadow: inset 3px 0 0 var(--ember);
 }
 
+.btn-my-team-pin {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.98rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-my-team-pin:hover,
+.btn-my-team-pin.is-active {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.my-team-card {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.my-team-card-live {
+  border-color: var(--win-border);
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.25);
+}
+
+.my-team-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.my-team-picker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.my-team-star {
+  color: var(--gold);
+}
+
+.my-team-select {
+  flex: 1 1 200px;
+  max-width: 280px;
+}
+
+.my-team-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.my-team-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.my-team-eyebrow {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.my-team-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.my-team-name {
+  font-size: 1.15rem;
+  color: var(--text-strong);
+}
+
+.my-team-members {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.my-team-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.my-team-live-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--win-bg);
+  border: 1px solid var(--win-border);
+  color: var(--win-text-strong);
+  font-size: 0.9rem;
+}
+
+.my-team-live-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.my-team-remaining {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.my-team-remaining-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.my-team-remaining-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.my-team-rem-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.my-team-rem-chip:hover {
+  border-color: var(--ember);
+}
+
+.my-team-rem-chip.is-active {
+  background: var(--win-bg);
+  border-color: var(--win-border);
+  color: var(--win-text-strong);
+}
+
+.my-team-rem-game {
+  color: var(--ember);
+  font-weight: 700;
+}
+
+.my-team-all-done {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--win-text);
+}
+
 /* ==========================================================================
    Print Styles (Clean Leaderboard Printing, animations disabled)
    ========================================================================== */

@@ -18,6 +18,8 @@ export function GroupsStep({
   onGenerateGroups,
   onRenameGroup,
   onRequestRenameGroup = null,
+  myTeamId = null,
+  onToggleMyTeam = null,
   onMoveMember,
   onLockGroups,
   onUnlockGroups,
@@ -462,6 +464,23 @@ export function GroupsStep({
                       <h3 className="group-name-static">{group.name}</h3>
                     )}
                     <div className="group-card-meta">
+                      {onToggleMyTeam && (
+                        <button
+                          type="button"
+                          className={`btn-my-team-pin ${myTeamId === group.id ? 'is-active' : ''}`}
+                          title={
+                            myTeamId === group.id
+                              ? STRINGS.teamInfo.unsetMyTeam
+                              : STRINGS.teamInfo.setMyTeam
+                          }
+                          aria-pressed={myTeamId === group.id}
+                          onClick={() =>
+                            onToggleMyTeam(myTeamId === group.id ? null : group.id)
+                          }
+                        >
+                          {myTeamId === group.id ? '★' : '☆'}
+                        </button>
+                      )}
                       {isLatestRevealed && <FlameIcon className="group-complete-flame" animated />}
                       <span className="count-pill count-pill-sm">
                         {formatCount(group.memberIds.length, PLURALS.member)}

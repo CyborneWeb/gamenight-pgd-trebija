@@ -55,6 +55,7 @@ const ANIM_PREF_KEY = 'pgd_trebija_gamenight_anim_v1';
 const WAKE_LOCK_PREF_KEY = 'pgd_trebija_gamenight_wakelock_v1';
 const THEME_PREF_KEY = 'pgd_trebija_gamenight_theme_v1';
 const FUN_AWARD_PREF_KEY = 'pgd_trebija_gamenight_funaward_v1';
+const MY_TEAM_PREF_KEY = 'pgd_trebija_gamenight_my_team_v1';
 
 const STEP_ORDER = ['members', 'games', 'groups', 'tournament', 'results'];
 
@@ -123,6 +124,15 @@ function loadFunAwardPreference() {
   return true;
 }
 
+function loadMyTeamPreference() {
+  try {
+    const raw = window.localStorage.getItem(MY_TEAM_PREF_KEY);
+    return raw && typeof raw === 'string' ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 function formatTimeSl(timestamp) {
   try {
     return new Date(timestamp).toLocaleTimeString('sl-SI', {
@@ -155,6 +165,7 @@ export function App() {
   const [bonusOpen, setBonusOpen] = useState(false);
   const [renamingGroupId, setRenamingGroupId] = useState(null);
   const [inspectedTeamId, setInspectedTeamId] = useState(null);
+  const [myTeamId, setMyTeamId] = useState(loadMyTeamPreference);
   const [toast, setToast] = useState(null);
 
   const [animationsEnabled, setAnimationsEnabled] = useState(loadAnimPreference);
@@ -300,6 +311,15 @@ export function App() {
     }
   }, [funAwardEnabled]);
 
+  useEffect(() => {
+    try {
+      if (myTeamId) window.localStorage.setItem(MY_TEAM_PREF_KEY, myTeamId);
+      else window.localStorage.removeItem(MY_TEAM_PREF_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }, [myTeamId]);
+
   // Live sharing hooks (lazy-loads PeerJS only when actively used)
   const hostShare = useHost(hostState);
   const spectator = useSpectator(route.mode === 'watch' ? route.code : null, route.mode === 'watch');
@@ -339,6 +359,57 @@ export function App() {
     () => (activeState ? computeTournamentSummary(activeState) : null),
     [activeState]
   );
+
+  // Clear local "My Team" if that team no longer exists in the active tournament
+  useEffect(() => {
+    if (!activeState || !myTeamId) return;
+    if (activeState.groups.length > 0 && !activeState.groups.some((g) => g.id === myTeamId)) {
+      setMyTeamId(null);
+    }
+  }, [activeState, myTeamId]);
+
+  // Turn alert: vibrate & toast when the player's own team newly enters an active match
+  const seenMyActiveMatchesRef = useRef({ teamId: null, keys: new Set() });
+  useEffect(() => {
+    if (!activeState || !myTeamId) {
+      seenMyActiveMatchesRef.current = { teamId: myTeamId, keys: new Set() };
+      return;
+    }
+    const currentMine = (activeState.activeMatches || []).filter(
+      (m) => m.a === myTeamId || m.b === myTeamId
+    );
+    const currentKeys = new Set(currentMine.map((m) => `${m.gameId}::${m.key}`));
+
+    if (seenMyActiveMatchesRef.current.teamId !== myTeamId) {
+      seenMyActiveMatchesRef.current = { teamId: myTeamId, keys: currentKeys };
+      return;
+    }
+
+    const newlyStarted = currentMine.find(
+      (m) => !seenMyActiveMatchesRef.current.keys.has(`${m.gameId}::${m.key}`)
+    );
+    seenMyActiveMatchesRef.current = { teamId: myTeamId, keys: currentKeys };
+
+    if (newlyStarted) {
+      const game = activeState.games.find((g) => g.id === newlyStarted.gameId);
+      const oppId = newlyStarted.a === myTeamId ? newlyStarted.b : newlyStarted.a;
+      const opp = activeState.groups.find((g) => g.id === oppId);
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate([140, 70, 140]);
+        } catch {
+          // ignore vibrate failures
+        }
+      }
+      showToast(
+        STRINGS.myTeam.turnAlertToast(
+          game?.name || STRINGS.common.unknownGame,
+          opp?.name || STRINGS.common.unknownGroup
+        ),
+        'success'
+      );
+    }
+  }, [activeState, myTeamId, showToast]);
 
   // Trigger cosmetic tie-breaker reel on both host and live spectators
   useEffect(() => {
@@ -1189,6 +1260,8 @@ export function App() {
                 onGenerateGroups={handleGenerateGroups}
                 onRenameGroup={handleRenameGroup}
                 onRequestRenameGroup={!readOnly ? setRenamingGroupId : null}
+                myTeamId={myTeamId}
+                onToggleMyTeam={setMyTeamId}
                 onMoveMember={handleMoveMember}
                 onLockGroups={handleLockGroups}
                 onUnlockGroups={handleUnlockGroups}
@@ -1208,6 +1281,7 @@ export function App() {
             {activeStep === 'tournament' && (
               <TournamentStep
                 groups={activeState.groups}
+                members={activeState.members}
                 games={activeState.games}
                 results={activeState.results}
                 matchHistory={activeState.matchHistory || []}
@@ -1216,6 +1290,8 @@ export function App() {
                 readOnly={readOnly}
                 summary={summary}
                 resultsSealed={resultsSealed}
+                myTeamId={myTeamId}
+                onSelectMyTeam={setMyTeamId}
                 onSetMatchResult={handleSetMatchResult}
                 onStartActiveMatches={handleStartActiveMatches}
                 onReleaseActiveMatch={handleReleaseActiveMatch}
@@ -1246,6 +1322,7 @@ export function App() {
                 onOpenBonusPoints={() => setBonusOpen(true)}
                 onRequestRenameGroup={!readOnly ? setRenamingGroupId : null}
                 onInspectTeam={setInspectedTeamId}
+                myTeamId={myTeamId}
                 onOpenCelebration={() => setCelebrationOpen(true)}
                 onRevealWinner={handleRevealWinner}
                 TieBreakerReelComponent={TieBreakerReel}
@@ -1282,6 +1359,8 @@ export function App() {
           activeMatches={activeState.activeMatches || []}
           summary={summary}
           resultsSealed={resultsSealed}
+          myTeamId={myTeamId}
+          onToggleMyTeam={setMyTeamId}
           onInspectTeam={setInspectedTeamId}
           onClose={() => setInspectedTeamId(null)}
         />
