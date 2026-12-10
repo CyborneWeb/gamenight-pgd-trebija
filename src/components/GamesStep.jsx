@@ -9,6 +9,7 @@ import {
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 
 const PDF_RULES_URL = `${import.meta.env.BASE_URL}pravila-iger-pgd-trebija.pdf`;
+const PDF_STATION_POSTERS_URL = `${import.meta.env.BASE_URL}pravila-za-postaje-pgd-trebija.pdf`;
 
 export function GameRulesBlock({ ruleKey }) {
   const rules = ruleKey ? STRINGS.officialGameRules[ruleKey] : null;
@@ -143,6 +144,14 @@ export function GamesStep({
             className="btn btn-secondary btn-sm pdf-link-btn"
           >
             {STRINGS.games.downloadPdf}
+          </a>
+          <a
+            href={PDF_STATION_POSTERS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-ghost btn-sm pdf-link-btn"
+          >
+            {STRINGS.games.downloadStationPostersPdf}
           </a>
         </div>
       </div>

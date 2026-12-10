@@ -7,6 +7,7 @@ import { Leaderboard } from './Leaderboard.jsx';
 import { GameRulesBlock } from './GamesStep.jsx';
 
 const PDF_RULES_URL = `${import.meta.env.BASE_URL}pravila-iger-pgd-trebija.pdf`;
+const PDF_STATION_POSTERS_URL = `${import.meta.env.BASE_URL}pravila-za-postaje-pgd-trebija.pdf`;
 
 /**
  * Reusable match result picker modal used by both MatchGrid cells and active/suggested match cards.
@@ -484,6 +485,14 @@ export function TournamentStep({
                 className="btn btn-ghost btn-sm pdf-link-btn"
               >
                 {STRINGS.games.downloadPdf}
+              </a>
+              <a
+                href={PDF_STATION_POSTERS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-ghost btn-sm pdf-link-btn"
+              >
+                {STRINGS.games.downloadStationPostersPdf}
               </a>
               {!readOnly && onOpenBonusPoints && (
                 <button

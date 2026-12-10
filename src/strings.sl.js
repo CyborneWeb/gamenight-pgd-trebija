@@ -158,6 +158,7 @@ export const STRINGS = {
     showRules: 'Pravila',
     hideRules: 'Skrij pravila',
     downloadPdf: 'Pravila za tisk (PDF)',
+    downloadStationPostersPdf: 'Plakati za postaje (PDF)',
     generalRulesTitle: 'Splošna pravila turnirja',
     generalRulesPoints: [
       'Igra se po sistemu vsak z vsakim na vseh postajah, ne glede na število ekip.',
