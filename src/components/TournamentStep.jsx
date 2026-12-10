@@ -325,6 +325,7 @@ export function TournamentStep({
   const [skippedSignatures, setSkippedSignatures] = useState(() => new Set());
   const [quickPicker, setQuickPicker] = useState(null); // { gameId, gameName, key, aGroup, bGroup, current }
   const [highlightedGroupId, setHighlightedGroupId] = useState(null);
+  const [myTeamRemainingOpen, setMyTeamRemainingOpen] = useState(false);
 
   // Clear highlight if the selected group was removed
   useEffect(() => {
@@ -626,22 +627,39 @@ export function TournamentStep({
                       <span className="my-team-all-done">{STRINGS.myTeam.allDoneLabel}</span>
                     ) : (
                       <>
-                        <span className="my-team-remaining-label">
-                          {STRINGS.myTeam.remainingLabel(myTeamInfo.remaining.length)}:
-                        </span>
-                        <div className="my-team-remaining-chips">
-                          {myTeamInfo.remaining.map((m) => (
-                            <button
-                              key={`${m.gameId}-${m.opponentId}`}
-                              type="button"
-                              className={`my-team-rem-chip ${m.isActive ? 'is-active' : ''}`}
-                              onClick={() => onInspectTeam?.(m.opponentId)}
-                            >
-                              <span className="my-team-rem-game">{m.gameName}</span>
-                              <span>· {m.opponentName}</span>
-                            </button>
-                          ))}
-                        </div>
+                        <button
+                          type="button"
+                          className="my-team-remaining-toggle"
+                          aria-expanded={myTeamRemainingOpen}
+                          onClick={() => setMyTeamRemainingOpen((v) => !v)}
+                        >
+                          <span className="collapse-chevron" aria-hidden="true">
+                            {myTeamRemainingOpen ? '▾' : '▸'}
+                          </span>
+                          <span className="my-team-remaining-label">
+                            {STRINGS.myTeam.remainingLabel(myTeamInfo.remaining.length)}
+                          </span>
+                          <span className="my-team-remaining-action">
+                            {myTeamRemainingOpen
+                              ? STRINGS.myTeam.hideRemaining
+                              : STRINGS.myTeam.showRemaining}
+                          </span>
+                        </button>
+                        {myTeamRemainingOpen && (
+                          <div className="my-team-remaining-chips">
+                            {myTeamInfo.remaining.map((m) => (
+                              <button
+                                key={`${m.gameId}-${m.opponentId}`}
+                                type="button"
+                                className={`my-team-rem-chip ${m.isActive ? 'is-active' : ''}`}
+                                onClick={() => onInspectTeam?.(m.opponentId)}
+                              >
+                                <span className="my-team-rem-game">{m.gameName}</span>
+                                <span>· {m.opponentName}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </>
                     )}
                   </div>

@@ -4994,12 +4994,38 @@ body.is-dragging-member {
 .my-team-remaining {
   display: flex;
   flex-direction: column;
+  gap: 0.45rem;
+}
+
+.my-team-remaining-toggle {
+  display: inline-flex;
+  align-items: center;
   gap: 0.4rem;
+  align-self: flex-start;
+  padding: 0.2rem 0.5rem 0.2rem 0.35rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--subtle-bg);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.my-team-remaining-toggle:hover,
+.my-team-remaining-toggle:focus-visible {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
 }
 
 .my-team-remaining-label {
   font-size: 0.82rem;
   font-weight: 700;
+  color: var(--text);
+}
+
+.my-team-remaining-action {
+  font-size: 0.76rem;
+  font-weight: 600;
   color: var(--text-muted);
 }
 

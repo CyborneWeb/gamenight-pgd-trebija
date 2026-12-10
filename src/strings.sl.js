@@ -435,6 +435,8 @@ export const STRINGS = {
     playingNowBadge: 'Zdaj ste na vrsti!',
     playingNowLine: (gameName, opponentName) => `${gameName} proti ${opponentName}`,
     remainingLabel: (count) => `Še ${formatCount(count, PLURALS.match)} do konca`,
+    showRemaining: 'Prikaži',
+    hideRemaining: 'Skrij',
     allDoneLabel: 'Vse vaše tekme so zaključene!',
     highlightButton: 'Poudari na tabeli',
     unhighlightButton: 'Skrij poudarek',
