@@ -207,8 +207,8 @@ export const STRINGS = {
           text: 'Če zadenejo vsi meti ekipe v isti rundi, dobi ekipa žogice nazaj za en bonus met v isti rundi (največ enkrat na rundo).',
         },
         {
-          label: 'Odbitek (Bounce)',
-          text: 'Žogica po odboju od mize šteje za 2 kozarca (nasprotnik izbere drugi kozarec); po odboju jo nasprotnik sme odbiti stran.',
+          label: 'Način meta (največ 1 odboj)',
+          text: 'Igralec se sam odloči, ali vrže žogico naravnost ali z odbojem od mize — zadetek vedno šteje 1 kozarec (brez blokiranja). Dovoljen je največ 1 odboj; če se žogica odbije večkrat, se šteje kot 0 točk in kozarca se ne umakne.',
         },
         {
           label: 'Hitra pravila in zmagovalec',
@@ -480,7 +480,6 @@ export const STRINGS = {
     // Beer Pong specific
     beerPongCupsLabel: 'Število kozarcev',
     beerPongHitBtn: '+1 Zadetek',
-    beerPongBounceBtn: '+2 Odbitek',
     beerPongUndoBtn: '−1',
     beerPongProgress: (hit, total) => `Zadetih: ${hit} / ${total}`,
     beerPongCleared: 'Vsi kozarci počiščeni!',

@@ -52,12 +52,9 @@ describe('Station round counter logic', () => {
 
   it('caps Beer Pong hits at 10/15 cups and detects early sweep winner', () => {
     let state = createCounterState('beer-pong', { cupTarget: 10 });
-    state = adjustRoundPoints(state, 'a', 2); // bounce
-    state = adjustRoundPoints(state, 'a', 2);
-    state = adjustRoundPoints(state, 'a', 2);
-    state = adjustRoundPoints(state, 'a', 2);
-    state = adjustRoundPoints(state, 'a', 2);
-    state = adjustRoundPoints(state, 'a', 2); // should clamp at 10
+    for (let i = 0; i < 12; i += 1) {
+      state = adjustRoundPoints(state, 'a', 1); // should clamp at 10
+    }
 
     const summary = computeCounterSummary(state);
     expect(summary.totalA).toBe(10);

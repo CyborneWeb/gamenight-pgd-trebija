@@ -348,7 +348,7 @@ def build_page_1(logo_arr):
         (
             "POSTAJA 2",
             "BEER PONG",
-            ["Največ 6 rund  •  10 ali 15 kozarcev (1/4–1/3)", "Odbitek (Bounce) = 2 kozarca (blok dovoljen)", "Brez re-rack  |  Balls back le ob vseh zadetkih"],
+            ["Največ 6 rund  •  10 ali 15 kozarcev (1/4–1/3)", "Naravnost ali maks. 1 odboj = 1 kozarec (2+ odboja = 0)", "Brez re-rack  |  Balls back le ob vseh zadetkih"],
             C_EMBER,
         ),
         (
@@ -632,7 +632,7 @@ def build_page_3(logo_arr):
             linewidth=1.0,
         )
     )
-    ax.text(8.5, diag_y + diag_h - 3.0, "SKICA MIZE, POSTAVITVE KOZARCEV IN ODBITKA", fontsize=10.2, fontweight="bold", color=C_DARK)
+    ax.text(8.5, diag_y + diag_h - 3.0, "SKICA MIZE, POSTAVITVE KOZARCEV IN META", fontsize=10.2, fontweight="bold", color=C_DARK)
 
     # Table top-down view (left/center)
     tx, ty, tw, th = 10.5, diag_y + 11.2, 57.5, 20.5
@@ -670,7 +670,7 @@ def build_page_3(logo_arr):
     a2 = FancyArrowPatch(bounce_pt, (tx + tw - 14.0, ty + th * 0.58), connectionstyle="arc3,rad=-0.22", arrowstyle="-|>,head_length=5,head_width=3", color=C_EMBER, linewidth=1.4)
     ax.add_patch(a1)
     ax.add_patch(a2)
-    ax.text(tx + tw * 0.5, ty + 3.0, "Odbitek (Bounce) = 2 kozarca\n(po odboju dovoljen blok!)", fontsize=7.3, fontweight="bold", color=C_EMBER, ha="center", va="center")
+    ax.text(tx + tw * 0.5, ty + 3.0, "Naravnost ali maks. 1 odboj = 1 kozarec\n(več odbojev = 0 točk, kozarec ostane)", fontsize=7.1, fontweight="bold", color=C_EMBER, ha="center", va="center")
 
     # Right inset: Cup fill level
     ax.plot([72.0, 72.0], [diag_y + 3.2, diag_y + diag_h - 5.5], color=C_BORDER, linestyle="--", linewidth=1.0)
@@ -703,7 +703,7 @@ def build_page_3(logo_arr):
         "POSEBNA PRAVILA IN ZMAGOVALEC",
         [
             ("Vračanje žogic (»Balls back«)", "Samo če zadenejo vsi meti ekipe v isti rundi, dobi ekipa žogice nazaj za en bonus met znotraj iste runde (največ enkrat na rundo). Ob delnih zadetkih se žogice ne vračajo."),
-            ("Odbitek (Bounce)", "Žogica, ki se pred zadetkom odbije od mize, šteje za 2 kozarca (nasprotnik izbere drugi kozarec). Po odboju jo nasprotnik sme odbiti stran."),
+            ("Način meta (največ 1 odboj)", "Igralec se sam odloči, ali vrže žogico naravnost ali z odbojem od mize — zadetek vedno šteje 1 kozarec (brez blokiranja). Dovoljen je največ 1 odboj; pri več odbojih se met šteje kot 0 točk in kozarca se ne umakne."),
             ("Brez preurejanja (re-rack)", "Kozarci med igro ostanejo na svojih mestih. Zadeti kozarec se takoj umakne z mize, igralci pa ga spijejo izmenično."),
             ("Zmagovalec", "Zmaga ekipa, ki prva zadene vse nasprotnikove kozarce, ali ekipa, ki ima po zaključenih 6 rundah zadetih več kozarcev. Ob izenačenju po 6. rundi se odigra največ 1 odločilna runda ali se zabeleži izenačenje."),
         ],

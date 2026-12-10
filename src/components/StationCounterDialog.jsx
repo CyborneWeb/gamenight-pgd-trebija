@@ -196,14 +196,6 @@ export function StationCounterDialog({
             </button>
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={cleared}
-              onClick={() => setCounter((prev) => adjustRoundPoints(prev, side, 2))}
-            >
-              {STRINGS.stationCounter.beerPongBounceBtn}
-            </button>
-            <button
-              type="button"
               className="btn btn-ghost btn-xs"
               disabled={roundVal <= 0}
               onClick={() => setCounter((prev) => adjustRoundPoints(prev, side, -1))}
