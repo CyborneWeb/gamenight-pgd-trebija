@@ -766,20 +766,9 @@ def build_page_4(logo_arr):
     ax.add_patch(Circle((11.2, lane_y + 12.2), 1.35, facecolor="#FFFFFF", edgecolor=C_RED, linewidth=1.0))
     ax.text(11.2, lane_y + 7.2, "2. C-cev\n(pripravljena)", fontsize=6.8, fontweight="bold", color=C_MUTED, ha="center", va="center")
 
-    # Couplings + clean callout placed neatly to the left of the start line
+    # Couplings at start line
     mid_y = lane_y + lane_h / 2.0
     ax.add_patch(FancyBboxPatch((start_x - 1.4, mid_y - 2.0), 2.5, 4.0, boxstyle="round,pad=0.1,rounding_size=0.4", facecolor="#94A3B8", edgecolor=C_DARK, linewidth=1.2, zorder=5))
-    ax.text(
-        7.4,
-        lane_y - 2.2,
-        "Obe spojki ostaneta\ngasilcu v rokah!",
-        fontsize=6.6,
-        fontweight="bold",
-        color=C_DARK,
-        ha="left",
-        va="center",
-        bbox=dict(boxstyle="round,pad=0.2", facecolor="#FFFFFF", edgecolor=C_BORDER, linewidth=0.8),
-    )
 
     # Unrolling C-hose ribbon
     ax.plot([start_x + 1.1, lane_x + 34.5], [mid_y + 0.65, mid_y + 0.65], color=C_RED, linewidth=2.4)
@@ -847,7 +836,7 @@ def build_page_4(logo_arr):
         [
             ("Postavitev", "6 plastenk (napolnjenih z vodo ali peskom do približno 1/4, da so stabilne) v trikotniku (3–2–1) na razdalji 8 do 10 metrov od štartne črte. Na štartni črti sta pripravljeni 2 dvojno zviti C-cevi."),
             ("Trajanje", "Igra se točno 3 runde (po 1 met na ekipo v posamezni rundi — skupaj 3 meti na ekipo). Člani ekipe se pri metih izmenjujejo."),
-            ("Način meta", "Gasilec na štartni črti prime dvojno zvito C-cev tako, da ima obe spojki na dnu v rokah, nato pa zviti del cevi z zamahom vrže/zaluča naprej po tleh, da se cev med kotaljenjem razvije proti plastenkam, obe spojki pa ostaneta v rokah."),
+            ("Način meta", "Gasilec na štartni črti prime dvojno zvito C-cev za obe spojki in zviti del z zamahom vrže/zaluča naprej po tleh, da se cev med kotaljenjem razvije proti plastenkam."),
         ],
         accent_color=C_RED,
     )

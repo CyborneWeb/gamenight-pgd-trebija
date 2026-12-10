@@ -697,7 +697,7 @@ def build_poster_3(logo_arr):
         logo_arr,
         "POSTAJA 3",
         "GASILSKO KEGLJANJE S CEVJO",
-        [("TOČNO 3 RUNDE", True), ("STRIKE = 8 TOČK", False), ("OBE SPOJKI V ROKAH", False)],
+        [("TOČNO 3 RUNDE", True), ("STRIKE = 8 TOČK", False), ("HITRA MENJAVA", False)],
         accent_color=C_GREEN,
     )
 
@@ -740,7 +740,7 @@ def build_poster_3(logo_arr):
             ),
             (
                 "Pravilen met dvojno zvite C-cevi",
-                "Na štartni črti primi dvojno zvito C-cev tako, da imaš obe spojki na dnu v rokah. Zviti del cevi z zamahom zalučaj naprej po tleh, da se cev med kotaljenjem razvije proti plastenkam — obe spojki morata ves čas ostati v rokah!",
+                "Na štartni črti primi dvojno zvito C-cev za obe spojki in zviti del z zamahom zalučaj naprej po tleh, da se cev med kotaljenjem razvije proti plastenkam.",
             ),
             (
                 "Vrstni red metov",
@@ -784,7 +784,7 @@ def build_poster_3(logo_arr):
     card_h = min(10.6, box_h - 6.8)
     mid_y = box_bot + (box_h - 4.6) / 2.0
 
-    # Left card: Keep couplings in hands
+    # Left card: Turn order across 3 rounds
     ax.add_patch(
         FancyBboxPatch(
             (8.0, mid_y - card_h / 2.0),
@@ -792,18 +792,12 @@ def build_poster_3(logo_arr):
             card_h,
             boxstyle="round,pad=0.2,rounding_size=1.3",
             facecolor="#FFFFFF",
-            edgecolor=C_RED,
+            edgecolor=C_BLUE,
             linewidth=1.3,
         )
     )
-    # Mini hose icon inside left card
-    ax.add_patch(FancyBboxPatch((10.0, mid_y - 1.6), 2.3, 3.2, boxstyle="round,pad=0.08,rounding_size=0.3", facecolor="#94A3B8", edgecolor=C_DARK, linewidth=1.1))
-    ax.plot([12.4, 21.6], [mid_y + 0.45, mid_y + 0.45], color=C_RED, linewidth=2.1)
-    ax.plot([12.4, 21.6], [mid_y - 0.45, mid_y - 0.45], color=C_RED, linewidth=2.1)
-    ax.add_patch(Circle((23.1, mid_y), 2.0, facecolor=C_RED_SOFT, edgecolor=C_RED, linewidth=1.5))
-    ax.add_patch(Circle((23.1, mid_y), 0.9, facecolor="#FFFFFF", edgecolor=C_RED, linewidth=0.9))
-    ax.text(26.8, mid_y + 1.8, "OBE SPOJKI V ROKAH!", fontsize=8.9, fontweight="bold", color=C_RED, ha="left", va="center")
-    ax.text(26.8, mid_y - 1.6, "Cev se med kotaljenjem\nrazvije proti plastenkam", fontsize=7.9, color=C_TEXT, ha="left", va="center", linespacing=1.22)
+    ax.text(28.3, mid_y + 1.9, "VRSTNI RED METOV (3 RUNDE)", fontsize=8.9, fontweight="bold", color=C_BLUE, ha="center", va="center")
+    ax.text(28.3, mid_y - 1.6, "1. runda: A → B   •   2. runda: A → B   •   3. runda: A → B\nČlani ekipe se pri metih izmenjujejo", fontsize=7.9, color=C_TEXT, ha="center", va="center", linespacing=1.25)
 
     # Right card: Fast rotation
     ax.add_patch(

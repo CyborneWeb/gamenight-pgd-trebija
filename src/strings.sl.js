@@ -231,7 +231,7 @@ export const STRINGS = {
         },
         {
           label: 'Način meta',
-          text: 'Gasilec na štartni črti prime obe spojki na dnu dvojno zvite C-cevi in zviti del z zamahom zaluča naprej po tleh, da se cev razvije proti plastenkam, obe spojki pa ostaneta v rokah.',
+          text: 'Gasilec na štartni črti prime dvojno zvito C-cev za obe spojki in zviti del z zamahom zaluča naprej po tleh, da se cev razvije proti plastenkam.',
         },
         {
           label: 'Točkovanje in zmagovalec',
