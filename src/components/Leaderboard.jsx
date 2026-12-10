@@ -8,7 +8,9 @@ export function Leaderboard({
   compact = false,
   defaultShowPerGame = false,
   selectedGroupId = null,
+  myTeamId = null,
   onSelectGroup = null,
+  onInspectTeam = null,
   onRequestRenameGroup = null,
   registerRowEl = null,
   AnimatedNumber = null,
@@ -88,6 +90,7 @@ export function Leaderboard({
             {rows.map((row) => {
               const isLeader = hasAnyPlayed && row.rank === 1;
               const isSelected = Boolean(selectedGroupId && row.groupId === selectedGroupId);
+              const isMyTeam = Boolean(myTeamId && row.groupId === myTeamId);
               const isInteractive = Boolean(onSelectGroup);
               return (
                 <tr
@@ -97,7 +100,7 @@ export function Leaderboard({
                     row.isWinner ? 'lb-row-winner' : ''
                   } ${isInteractive ? 'lb-row-selectable' : ''} ${
                     isSelected ? 'lb-row-selected' : ''
-                  }`}
+                  } ${isMyTeam ? 'lb-row-my-team' : ''}`}
                   tabIndex={isInteractive ? 0 : undefined}
                   aria-selected={isInteractive ? isSelected : undefined}
                   onClick={
@@ -130,6 +133,40 @@ export function Leaderboard({
                         />
                       )}
                       <span className="lb-group-name">{row.name}</span>
+                      {isMyTeam && (
+                        <span className="mini-badge badge-my-team">
+                          {STRINGS.leaderboard.myTeamBadge}
+                        </span>
+                      )}
+                      {onInspectTeam && (
+                        <button
+                          type="button"
+                          className="btn-inspect-inline no-print"
+                          title={STRINGS.leaderboard.inspectTeamButton(row.name)}
+                          aria-label={STRINGS.leaderboard.inspectTeamButton(row.name)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onInspectTeam(row.groupId);
+                          }}
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            width="13"
+                            height="13"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.1"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                          </svg>
+                        </button>
+                      )}
                       {onRequestRenameGroup && (
                         <button
                           type="button"

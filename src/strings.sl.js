@@ -380,6 +380,92 @@ export const STRINGS = {
     bonusTooltip: (pts) => `Dodatne točke: ${pts > 0 ? '+' : ''}${formatNumberSl(pts)}`,
     selectGroupHint: 'Klikni ekipo za označbo njenih še neodigranih tekem.',
     clearSelection: 'Počisti',
+    myTeamBadge: 'Moja',
+    inspectTeamButton: (name) => `Člani in tekme ekipe ${name}`,
+  },
+
+  teamInfo: {
+    membersHeading: 'Člani ekipe',
+    noMembers: 'V tej ekipi še ni vpisanih članov.',
+    statsHeading: 'Trenutni izkupiček',
+    sealedStatsNote: 'Točke in uvrstitev so skriti do uradne razglasitve zmagovalca.',
+    activeMatchHeading: 'Trenutno v igri',
+    remainingHeading: 'Še neodigrane tekme',
+    allMatchesDone: 'Ta ekipa je že odigrala vse tekme!',
+    setMyTeam: 'Označi kot mojo ekipo',
+    unsetMyTeam: 'Odstrani oznako »Moja ekipa«',
+    myTeamActiveBadge: 'Moja ekipa',
+    highlightMatches: 'Poudari tekme na tabeli',
+  },
+
+  myTeam: {
+    cardEyebrow: 'Moja ekipa',
+    pickPrompt: 'Izberi svojo ekipo za hiter pregled soigralcev in tekem:',
+    pickPlaceholder: 'Izberi svojo ekipo …',
+    changeButton: 'Zamenjaj',
+    clearButton: 'Počisti',
+    membersLabel: 'Soigralci',
+    playingNowBadge: 'Zdaj ste na vrsti!',
+    playingNowLine: (gameName, opponentName) => `${gameName} proti ${opponentName}`,
+    remainingLabel: (count) => `Še ${formatCount(count, PLURALS.match)} do konca`,
+    allDoneLabel: 'Vse vaše tekme so zaključene!',
+    highlightButton: 'Poudari na tabeli',
+    unhighlightButton: 'Skrij poudarek',
+    openCounterButton: 'Odpri števec',
+    setAsMyTeamShort: 'Moja ekipa',
+    turnAlertToast: (gameName, opponentName) =>
+      `Na vrsti ste! ${gameName} proti ${opponentName}.`,
+  },
+
+  stationCounter: {
+    buttonLabel: 'Števec',
+    dialogTitle: 'Pomožni števec točk',
+    localOnlyNote: 'Lokalni pripomoček na tej napravi — rezultati se sami ne vpišejo na glavno lestvico.',
+    teamALabel: 'Ekipa A',
+    teamBLabel: 'Ekipa B',
+    roundLabel: (current, total) => `Runda ${current} / ${total}`,
+    decidingRoundBadge: 'Odločilna runda',
+    prevRound: '← Prejšnja',
+    nextRound: 'Naslednja runda →',
+    startDecidingRound: 'Začni odločilno rundo',
+    resetCounter: 'Ponastavi števec',
+    roundsHistoryHeading: 'Pregled rund',
+    roundShort: (n) => `R${n}`,
+    decidingShort: 'ODL',
+    leadingBanner: (name) => `Vodi: ${name}`,
+    tiedBanner: 'Trenutno izenačeno',
+    finishedWinnerBanner: (name) => `Zmagovalec tekme: ${name}`,
+    finishedTieBanner: 'Po rednih rundah je izenačeno — odigrajte 1 odločilno rundo ali zabeležite izenačenje.',
+    saveToTournament: 'Shrani rezultat v turnir',
+    savedToTournamentToast: (gameName, label) => `Rezultat za ${gameName} shranjen (${label}).`,
+    selectDistinctTeamsHint: 'Za neposreden vpis v turnir izberi dve različni ekipi.',
+
+    // Cornhole specific
+    cornholeHoleBtn: '+3 Luknja',
+    cornholeBoardBtn: '+1 Deska',
+    cornholeUndoBtn: '−1',
+    cornholeOddSide: 'Liha runda — obe ekipi mečeta z iste strani (A–B–A–B …)',
+    cornholeEvenSide: 'Soda runda — menjava strani, mečeta nazaj ←',
+    cornholeThisRound: (pts) => `V tej rundi: ${pts}`,
+
+    // Beer Pong specific
+    beerPongCupsLabel: 'Število kozarcev',
+    beerPongHitBtn: '+1 Zadetek',
+    beerPongBounceBtn: '+2 Odbitek',
+    beerPongUndoBtn: '−1',
+    beerPongProgress: (hit, total) => `Zadetih: ${hit} / ${total}`,
+    beerPongCleared: 'Vsi kozarci počiščeni!',
+
+    // Gasilsko kegljanje specific
+    kegljanjePrompt: 'Izberi število podrtih plastenk v tej rundi:',
+    kegljanjeStrikeBtn: '6 (Strike = 8 t.)',
+    kegljanjeStrikeBadge: 'STRIKE! (+2 bonus)',
+    kegljanjeNotThrown: 'Še ni metala',
+    kegljanjePointsShort: (pts) => `${pts} t.`,
+
+    // Generic game
+    genericPlusBtn: '+1 Točka',
+    genericMinusBtn: '−1',
   },
 
   bonus: {

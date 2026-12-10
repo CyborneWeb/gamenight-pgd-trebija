@@ -84,6 +84,7 @@ export function MatchGrid({
   onSetResult,
   activeKeys = null,
   highlightedGroupId = null,
+  onInspectTeam = null,
   recentKey = null,
   recentAction = null, // 'set' | 'clear' | null
 }) {
@@ -136,7 +137,18 @@ export function MatchGrid({
                   }`}
                   title={colGroup.name}
                 >
-                  <span className="matrix-head-name">{colGroup.name}</span>
+                  {onInspectTeam ? (
+                    <button
+                      type="button"
+                      className="matrix-head-btn"
+                      onClick={() => onInspectTeam(colGroup.id)}
+                      title={STRINGS.leaderboard.inspectTeamButton(colGroup.name)}
+                    >
+                      <span className="matrix-head-name">{colGroup.name}</span>
+                    </button>
+                  ) : (
+                    <span className="matrix-head-name">{colGroup.name}</span>
+                  )}
                 </th>
               ))}
             </tr>
@@ -150,7 +162,18 @@ export function MatchGrid({
                   }`}
                   title={rowGroup.name}
                 >
-                  {rowGroup.name}
+                  {onInspectTeam ? (
+                    <button
+                      type="button"
+                      className="matrix-head-btn matrix-head-btn-row"
+                      onClick={() => onInspectTeam(rowGroup.id)}
+                      title={STRINGS.leaderboard.inspectTeamButton(rowGroup.name)}
+                    >
+                      {rowGroup.name}
+                    </button>
+                  ) : (
+                    rowGroup.name
+                  )}
                 </th>
                 {groups.map((colGroup, cIdx) => {
                   if (cIdx <= rIdx) {
@@ -283,6 +306,7 @@ export function TournamentStep({
   onOpenLateArrival = null,
   onOpenBonusPoints = null,
   onRequestRenameGroup = null,
+  onInspectTeam = null,
   onGoToResults,
   onRevealWinner = null,
   registerLeaderboardRowEl = null,
@@ -524,9 +548,29 @@ export function TournamentStep({
                               <div className="scheduler-item-info">
                                 <span className="scheduler-game-tag">{item.gameName}</span>
                                 <span className="scheduler-match-teams">
-                                  <strong>{item.aName}</strong>
+                                  {onInspectTeam ? (
+                                    <button
+                                      type="button"
+                                      className="team-name-link"
+                                      onClick={() => onInspectTeam(item.a)}
+                                    >
+                                      {item.aName}
+                                    </button>
+                                  ) : (
+                                    <strong>{item.aName}</strong>
+                                  )}
                                   <span className="scheduler-vs"> {STRINGS.tournament.vs} </span>
-                                  <strong>{item.bName}</strong>
+                                  {onInspectTeam ? (
+                                    <button
+                                      type="button"
+                                      className="team-name-link"
+                                      onClick={() => onInspectTeam(item.b)}
+                                    >
+                                      {item.bName}
+                                    </button>
+                                  ) : (
+                                    <strong>{item.bName}</strong>
+                                  )}
                                 </span>
                               </div>
                               {!readOnly && (
@@ -585,9 +629,29 @@ export function TournamentStep({
                               <div className="scheduler-item-info">
                                 <span className="scheduler-game-tag">{item.gameName}</span>
                                 <span className="scheduler-match-teams">
-                                  <strong>{item.aName}</strong>
+                                  {onInspectTeam ? (
+                                    <button
+                                      type="button"
+                                      className="team-name-link"
+                                      onClick={() => onInspectTeam(item.a)}
+                                    >
+                                      {item.aName}
+                                    </button>
+                                  ) : (
+                                    <strong>{item.aName}</strong>
+                                  )}
                                   <span className="scheduler-vs"> {STRINGS.tournament.vs} </span>
-                                  <strong>{item.bName}</strong>
+                                  {onInspectTeam ? (
+                                    <button
+                                      type="button"
+                                      className="team-name-link"
+                                      onClick={() => onInspectTeam(item.b)}
+                                    >
+                                      {item.bName}
+                                    </button>
+                                  ) : (
+                                    <strong>{item.bName}</strong>
+                                  )}
                                 </span>
                               </div>
                               {!readOnly && (
@@ -816,6 +880,7 @@ export function TournamentStep({
                         readOnly={readOnly}
                         activeKeys={schedule.activeKeysByGame[game.id] || null}
                         highlightedGroupId={highlightedGroupId}
+                        onInspectTeam={onInspectTeam}
                         recentKey={
                           lastUpdatedCell?.gameId === game.id ? lastUpdatedCell.key : null
                         }
@@ -869,6 +934,7 @@ export function TournamentStep({
             compact
             selectedGroupId={highlightedGroupId}
             onSelectGroup={setHighlightedGroupId}
+            onInspectTeam={onInspectTeam}
             onRequestRenameGroup={!readOnly ? onRequestRenameGroup : null}
             registerRowEl={registerLeaderboardRowEl}
             AnimatedNumber={AnimatedNumber}

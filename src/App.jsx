@@ -47,6 +47,7 @@ import { ShareDialog, JoinSpectatorDialog, CornerQrWidget } from './components/S
 import { LateArrivalDialog } from './components/LateArrivalDialog.jsx';
 import { BonusPointsDialog } from './components/BonusPointsDialog.jsx';
 import { RenameGroupDialog } from './components/RenameGroupDialog.jsx';
+import { TeamInfoDialog } from './components/TeamInfoDialog.jsx';
 import { Toast } from './components/ConfirmDialog.jsx';
 
 const STORAGE_KEY = 'pgd_trebija_gamenight_state_v1';
@@ -153,6 +154,7 @@ export function App() {
   const [lateArrivalOpen, setLateArrivalOpen] = useState(false);
   const [bonusOpen, setBonusOpen] = useState(false);
   const [renamingGroupId, setRenamingGroupId] = useState(null);
+  const [inspectedTeamId, setInspectedTeamId] = useState(null);
   const [toast, setToast] = useState(null);
 
   const [animationsEnabled, setAnimationsEnabled] = useState(loadAnimPreference);
@@ -1220,6 +1222,7 @@ export function App() {
                 onOpenLateArrival={() => setLateArrivalOpen(true)}
                 onOpenBonusPoints={() => setBonusOpen(true)}
                 onRequestRenameGroup={!readOnly ? setRenamingGroupId : null}
+                onInspectTeam={setInspectedTeamId}
                 onGoToResults={() => setActiveStep('results')}
                 onRevealWinner={handleRevealWinner}
                 registerLeaderboardRowEl={registerLeaderboardRowEl}
@@ -1242,6 +1245,7 @@ export function App() {
                 onSetTieBreakerResult={handleSetTieBreakerResult}
                 onOpenBonusPoints={() => setBonusOpen(true)}
                 onRequestRenameGroup={!readOnly ? setRenamingGroupId : null}
+                onInspectTeam={setInspectedTeamId}
                 onOpenCelebration={() => setCelebrationOpen(true)}
                 onRevealWinner={handleRevealWinner}
                 TieBreakerReelComponent={TieBreakerReel}
@@ -1266,6 +1270,22 @@ export function App() {
         onDismissGate={() => setRevealGateDismissed(true)}
         onClose={() => setCelebrationOpen(false)}
       />
+
+      {activeState && (
+        <TeamInfoDialog
+          open={Boolean(inspectedTeamId)}
+          group={activeState.groups.find((g) => g.id === inspectedTeamId) || null}
+          groups={activeState.groups}
+          members={activeState.members}
+          games={activeState.games}
+          results={activeState.results}
+          activeMatches={activeState.activeMatches || []}
+          summary={summary}
+          resultsSealed={resultsSealed}
+          onInspectTeam={setInspectedTeamId}
+          onClose={() => setInspectedTeamId(null)}
+        />
+      )}
 
       {!readOnly && (
         <>
