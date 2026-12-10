@@ -56,7 +56,7 @@ export function Header({
   reducedMotion,
 }) {
   const isReadOnly = mode !== 'host';
-  const { isInstalled, isIos, requestInstall } = usePwaInstall();
+  const { isInstalled, isMobile, isIos, requestInstall } = usePwaInstall();
   const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuLabel = mobileMenuOpen
@@ -125,7 +125,7 @@ export function Header({
             if (event.target.closest('button')) setMobileMenuOpen(false);
           }}
         >
-          {!isInstalled && (
+          {isMobile && !isInstalled && (
             <button
               type="button"
               className="btn btn-secondary btn-sm install-app-btn"

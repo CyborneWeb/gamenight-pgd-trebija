@@ -14,11 +14,33 @@ function isIosDevice() {
   );
 }
 
+function isMobileDevice() {
+  if (isIosDevice()) return true;
+  if (window.navigator.userAgentData?.mobile === true) return true;
+  if (
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(
+      window.navigator.userAgent || ''
+    )
+  ) {
+    return true;
+  }
+  if (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse) and (hover: none)').matches
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function usePwaInstall() {
   const [installPrompt, setInstallPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(isRunningStandalone);
+  const isMobile = isMobileDevice();
 
   useEffect(() => {
+    if (!isMobile) return undefined;
+
     function handleBeforeInstallPrompt(event) {
       event.preventDefault();
       setInstallPrompt(event);
@@ -35,7 +57,7 @@ export function usePwaInstall() {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
-  }, []);
+  }, [isMobile]);
 
   async function requestInstall() {
     if (!installPrompt) return false;
@@ -46,5 +68,5 @@ export function usePwaInstall() {
     return true;
   }
 
-  return { isInstalled, isIos: isIosDevice(), requestInstall };
+  return { isInstalled, isMobile, isIos: isIosDevice(), requestInstall };
 }
