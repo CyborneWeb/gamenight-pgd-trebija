@@ -1042,37 +1042,6 @@ export function renameGroup(state, groupId, rawName) {
 }
 
 /**
- * Pick a random funny team name suggestion that is not already used by another group
- * (and preferably different from `currentName`).
- *
- * @param {Array<{id?: string, name: string}>} existingGroups
- * @param {string[]} suggestions
- * @param {string} [currentName]
- * @param {() => number} [rng]
- * @returns {string | null}
- */
-export function pickFunnyTeamName(
-  existingGroups = [],
-  suggestions = [],
-  currentName = '',
-  rng = Math.random
-) {
-  if (!Array.isArray(suggestions) || suggestions.length === 0) return null;
-  const usedKeys = new Set((existingGroups || []).map((g) => nameKey(g.name)));
-  const currentKey = nameKey(currentName);
-  if (currentKey) usedKeys.add(currentKey);
-
-  const unused = suggestions.filter((name) => !usedKeys.has(nameKey(name)));
-  const pool =
-    unused.length > 0
-      ? unused
-      : suggestions.filter((name) => nameKey(name) !== currentKey);
-  const finalPool = pool.length > 0 ? pool : suggestions;
-  const idx = Math.floor(rng() * finalPool.length);
-  return finalPool[Math.min(idx, finalPool.length - 1)] || null;
-}
-
-/**
  * Get short initials for a group name (useful in compact matrix cells).
  */
 export function groupInitials(name) {

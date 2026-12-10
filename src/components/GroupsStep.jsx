@@ -18,7 +18,6 @@ export function GroupsStep({
   onGenerateGroups,
   onRenameGroup,
   onRequestRenameGroup = null,
-  onRollGroupName = null,
   onMoveMember,
   onLockGroups,
   onUnlockGroups,
@@ -432,17 +431,6 @@ export function GroupsStep({
                             }
                           }}
                         />
-                        {onRollGroupName && (
-                          <button
-                            type="button"
-                            className="btn-roll-name"
-                            title={STRINGS.groups.randomNameTitle}
-                            aria-label={`${STRINGS.groups.randomNameButton}: ${group.name}`}
-                            onClick={() => onRollGroupName(group.id)}
-                          >
-                            🎲
-                          </button>
-                        )}
                       </div>
                     ) : !readOnly && onRequestRenameGroup ? (
                       <div className="group-name-locked-wrap">

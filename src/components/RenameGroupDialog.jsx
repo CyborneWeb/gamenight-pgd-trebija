@@ -1,29 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FUNNY_TEAM_NAMES, STRINGS } from '../strings.sl.js';
-import { nameKey, normalizeName, pickFunnyTeamName, shuffleArray } from '../logic/tournament.js';
-
-const VISIBLE_SUGGESTIONS = 6;
-
-function pickSuggestionBatch(groups, currentName) {
-  const usedKeys = new Set((groups || []).map((g) => nameKey(g.name)));
-  const currentKey = nameKey(currentName);
-  if (currentKey) usedKeys.add(currentKey);
-  const unused = FUNNY_TEAM_NAMES.filter((name) => !usedKeys.has(nameKey(name)));
-  const pool = unused.length >= VISIBLE_SUGGESTIONS ? unused : FUNNY_TEAM_NAMES;
-  return shuffleArray(pool).slice(0, VISIBLE_SUGGESTIONS);
-}
+import { STRINGS } from '../strings.sl.js';
+import { normalizeName } from '../logic/tournament.js';
 
 export function RenameGroupDialog({
   open,
   group,
-  groups = [],
   members = [],
   onClose,
   onConfirmRename,
 }) {
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
-  const [suggestions, setSuggestions] = useState([]);
   const inputRef = useRef(null);
 
   const memberNames = useMemo(() => {
@@ -36,7 +23,6 @@ export function RenameGroupDialog({
     if (!open || !group) return undefined;
     setValue(group.name || '');
     setError('');
-    setSuggestions(pickSuggestionBatch(groups, group.name));
 
     const focusTimer = window.requestAnimationFrame(() => {
       if (inputRef.current) {
@@ -56,19 +42,6 @@ export function RenameGroupDialog({
   }, [open, group?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!open || !group) return null;
-
-  function handleRollRandom() {
-    const rolled = pickFunnyTeamName(groups, FUNNY_TEAM_NAMES, value);
-    if (rolled) {
-      setValue(rolled);
-      setError('');
-      inputRef.current?.focus();
-    }
-  }
-
-  function handleRefreshSuggestions() {
-    setSuggestions(pickSuggestionBatch(groups, value));
-  }
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -121,30 +94,19 @@ export function RenameGroupDialog({
             <label htmlFor="rename-group-input" className="field-label">
               {STRINGS.groups.renameGroupLabel}
             </label>
-            <div className="rename-input-row">
-              <input
-                ref={inputRef}
-                id="rename-group-input"
-                type="text"
-                className="text-input"
-                value={value}
-                onChange={(e) => {
-                  setValue(e.target.value);
-                  if (error) setError('');
-                }}
-                maxLength={48}
-                autoComplete="off"
-              />
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm rename-dice-btn"
-                onClick={handleRollRandom}
-                title={STRINGS.groups.randomNameTitle}
-              >
-                <span aria-hidden="true">🎲</span>
-                <span>{STRINGS.groups.randomNameButton}</span>
-              </button>
-            </div>
+            <input
+              ref={inputRef}
+              id="rename-group-input"
+              type="text"
+              className="text-input"
+              value={value}
+              onChange={(e) => {
+                setValue(e.target.value);
+                if (error) setError('');
+              }}
+              maxLength={48}
+              autoComplete="off"
+            />
             {error && <p className="field-error">{error}</p>}
           </div>
 
@@ -154,36 +116,6 @@ export function RenameGroupDialog({
               <p className="rename-members-list">{memberNames.join(', ')}</p>
             </div>
           )}
-
-          <div className="rename-suggestions">
-            <div className="rename-suggestions-head">
-              <span className="field-label">{STRINGS.groups.nameSuggestionsHeading}</span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-xs"
-                onClick={handleRefreshSuggestions}
-              >
-                ↻ {STRINGS.groups.nameSuggestionsRefresh}
-              </button>
-            </div>
-            <div className="rename-suggestion-chips">
-              {suggestions.map((suggestion) => (
-                <button
-                  key={suggestion}
-                  type="button"
-                  className={`rename-suggestion-chip ${
-                    nameKey(value) === nameKey(suggestion) ? 'is-active' : ''
-                  }`}
-                  onClick={() => {
-                    setValue(suggestion);
-                    setError('');
-                  }}
-                >
-                  {suggestion}
-                </button>
-              ))}
-            </div>
-          </div>
 
           <p className="subtle-hint rename-preserve-hint">
             {STRINGS.groups.renameGroupPreserveHint}

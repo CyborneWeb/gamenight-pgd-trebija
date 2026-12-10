@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FUNNY_TEAM_NAMES, STRINGS, formatCount, PLURALS } from '../strings.sl.js';
+import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
 import {
   getPriorityGroupsForLateMember,
   nameKey,
   nextAvailableGroupName,
   normalizeName,
-  pickFunnyTeamName,
 } from '../logic/tournament.js';
 
 export function LateArrivalDialog({
@@ -292,28 +291,14 @@ export function LateArrivalDialog({
               <label htmlFor="late-new-group-name" className="field-label">
                 {STRINGS.groups.lateNewGroupNameLabel}
               </label>
-              <div className="rename-input-row">
-                <input
-                  id="late-new-group-name"
-                  type="text"
-                  className="text-input"
-                  value={newGroupName}
-                  onChange={(e) => setNewGroupName(e.target.value)}
-                  autoComplete="off"
-                />
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm rename-dice-btn"
-                  title={STRINGS.groups.randomNameTitle}
-                  aria-label={STRINGS.groups.randomNameButton}
-                  onClick={() => {
-                    const rolled = pickFunnyTeamName(groups, FUNNY_TEAM_NAMES, newGroupName);
-                    if (rolled) setNewGroupName(rolled);
-                  }}
-                >
-                  🎲
-                </button>
-              </div>
+              <input
+                id="late-new-group-name"
+                type="text"
+                className="text-input"
+                value={newGroupName}
+                onChange={(e) => setNewGroupName(e.target.value)}
+                autoComplete="off"
+              />
             </div>
 
             <div className="late-field">

@@ -65,35 +65,6 @@ export const PLURALS = {
   draw: ['izenačenje', 'izenačenji', 'izenačenja', 'izenačenj'],
 };
 
-export const FUNNY_TEAM_NAMES = [
-  // Gasilska operativa & humor
-  'Alarm ob tretji zjutraj',
-  'Zadnji iz garaže',
-  'Ročnik na polno',
-  'Brez panike, imamo trojak',
-  'Hitri in gasilni',
-  'Komandir ima vedno prav',
-  'C-cev se ne da',
-  'Vaja dela poveljnika',
-  'Dimna zavesa',
-  'Izvoz v minuti',
-  'Brez lestve ne gre',
-  'Rdeča luč, zelena pot',
-  'Suha vaja, mokra zmaga',
-  'Gasilci na dopustu',
-  'Polna sirena, prazna glava',
-  'Sami veterani',
-  'Trebija na 10 barov',
-  // Nekaj šank / gasilska veselica for
-  'Hidrant na špricer',
-  'Gasilci žeje',
-  'Dežurni za točilnim',
-  'Intervencija na šanku',
-  'Gasimo od znotraj',
-  'Še ena pa gremo',
-  'Brez vode, samo pena',
-];
-
 export const STRINGS = {
   app: {
     title: 'Zaključek operative 2026',
@@ -294,10 +265,6 @@ export const STRINGS = {
     renameGroupSave: 'Shrani ime',
     renameGroupSuccess: (oldName, newName) =>
       `Skupina »${oldName}« je preimenovana v »${newName}«.`,
-    randomNameButton: 'Naključno ime',
-    randomNameTitle: 'Predlagaj zabavno gasilsko ime ekipe',
-    nameSuggestionsHeading: 'Predlogi imen za ekipo',
-    nameSuggestionsRefresh: 'Drugi predlogi',
     defaultGroupName: (n) => `Skupina ${n}`,
     moveMemberButton: 'Prestavi',
     moveMemberTitle: (name) => `Prestavi člana: ${name}`,

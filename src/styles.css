@@ -4479,7 +4479,7 @@ body.is-dragging-member {
 }
 
 /* ==========================================================================
-   Mid-Tournament Group Rename & Funny Team Name Suggestions
+   Mid-Tournament Group Rename
    ========================================================================== */
 
 .group-name-edit-wrap,
@@ -4497,7 +4497,6 @@ body.is-dragging-member {
   text-overflow: ellipsis;
 }
 
-.btn-roll-name,
 .btn-rename-inline {
   flex: 0 0 auto;
   display: inline-flex;
@@ -4514,13 +4513,6 @@ body.is-dragging-member {
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.btn-roll-name {
-  font-size: 0.95rem;
-  line-height: 1;
-}
-
-.btn-roll-name:hover,
-.btn-roll-name:focus-visible,
 .btn-rename-inline:hover,
 .btn-rename-inline:focus-visible {
   background: var(--subtle-bg);
@@ -4549,23 +4541,8 @@ body.is-dragging-member {
   gap: 0.95rem;
 }
 
-.rename-input-row {
-  display: flex;
-  align-items: stretch;
-  gap: 0.5rem;
-}
-
-.rename-input-row .text-input {
-  flex: 1;
-  min-width: 0;
-}
-
-.rename-dice-btn {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  white-space: nowrap;
+.rename-group-form .text-input {
+  width: 100%;
 }
 
 .rename-group-members {
@@ -4581,61 +4558,8 @@ body.is-dragging-member {
   line-height: 1.45;
 }
 
-.rename-suggestions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.rename-suggestions-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.rename-suggestion-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.rename-suggestion-chip {
-  padding: 0.38rem 0.7rem;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: var(--subtle-bg);
-  color: var(--text);
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.rename-suggestion-chip:hover,
-.rename-suggestion-chip:focus-visible {
-  border-color: var(--accent);
-  background: var(--surface-2);
-}
-
-.rename-suggestion-chip.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft, rgba(220, 38, 38, 0.18));
-  color: var(--text);
-}
-
 .rename-preserve-hint {
   margin: 0;
-}
-
-@media (max-width: 520px) {
-  .rename-input-row {
-    flex-direction: column;
-  }
-
-  .rename-dice-btn {
-    justify-content: center;
-  }
 }
 
 /* ==========================================================================

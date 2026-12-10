@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
-import { FUNNY_TEAM_NAMES, STRINGS } from './strings.sl.js';
+import { STRINGS } from './strings.sl.js';
 import {
   DEFAULT_OFFICIAL_GAMES,
   addLateGroup,
@@ -11,7 +11,6 @@ import {
   getOfficialGameRuleKey,
   matchKey,
   moveMemberToGroup,
-  pickFunnyTeamName,
   pickTieBreakerGame,
   pruneEmptyGroups,
   renameGroup,
@@ -609,20 +608,6 @@ export function App() {
     return outcome;
   }
 
-  function handleRollGroupName(groupId) {
-    if (readOnly) return;
-    setHostState((prev) => {
-      const target = prev.groups.find((g) => g.id === groupId);
-      if (!target) return prev;
-      const rolled = pickFunnyTeamName(prev.groups, FUNNY_TEAM_NAMES, target.name);
-      if (!rolled) return prev;
-      return {
-        ...prev,
-        groups: prev.groups.map((g) => (g.id === groupId ? { ...g, name: rolled } : g)),
-      };
-    });
-  }
-
   function handleMoveMember(memberId, targetGroupId) {
     if (readOnly) return;
     cancelShuffleAnimation();
@@ -1202,7 +1187,6 @@ export function App() {
                 onGenerateGroups={handleGenerateGroups}
                 onRenameGroup={handleRenameGroup}
                 onRequestRenameGroup={!readOnly ? setRenamingGroupId : null}
-                onRollGroupName={!readOnly ? handleRollGroupName : null}
                 onMoveMember={handleMoveMember}
                 onLockGroups={handleLockGroups}
                 onUnlockGroups={handleUnlockGroups}
@@ -1323,7 +1307,6 @@ export function App() {
           <RenameGroupDialog
             open={Boolean(renamingGroupId)}
             group={hostState.groups.find((g) => g.id === renamingGroupId) || null}
-            groups={hostState.groups}
             members={hostState.members}
             onClose={() => setRenamingGroupId(null)}
             onConfirmRename={handleCommitRenameGroup}

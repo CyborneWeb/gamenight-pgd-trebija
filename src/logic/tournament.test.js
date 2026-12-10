@@ -21,11 +21,10 @@ import {
   pruneEmptyGroups,
   nextAvailableGroupName,
   renameGroup,
-  pickFunnyTeamName,
   sortByNameSl,
 } from './tournament.js';
 import { computeMatchupSuggestions } from './scheduler.js';
-import { FUNNY_TEAM_NAMES, formatCount, pluralWord, PLURALS } from '../strings.sl.js';
+import { formatCount, pluralWord, PLURALS } from '../strings.sl.js';
 
 function makeMembers(count) {
   return Array.from({ length: count }, (_, i) => ({
@@ -663,14 +662,6 @@ describe('Mid-tournament group renaming and funny name picker', () => {
     const recase = renameGroup(state, 'g2', 'GASILCI ŽEJE');
     expect(recase.ok).toBe(true);
     expect(recase.group.name).toBe('GASILCI ŽEJE');
-  });
-
-  it('picks unused funny firefighter team names without colliding with existing groups', () => {
-    expect(FUNNY_TEAM_NAMES.length).toBeGreaterThanOrEqual(20);
-    const sample = ['Hidrant na špricer', 'Gasilci žeje', 'C-cev za pivo'];
-    const existing = [{ id: 'g1', name: 'Hidrant na špricer' }];
-    const picked = pickFunnyTeamName(existing, sample, 'Gasilci žeje', () => 0);
-    expect(picked).toBe('C-cev za pivo');
   });
 });
 
