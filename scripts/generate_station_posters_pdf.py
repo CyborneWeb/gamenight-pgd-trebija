@@ -466,8 +466,8 @@ def build_poster_1(logo_arr):
                 "Ko so vržene vse vrečke v rundi, seštejte točke. V naslednji rundi se ekipi prestavita na nasprotno desko in mečeta nazaj proti originalni deski.",
             ),
             (
-                "Pravilo prestopa in točkovanje",
-                "Pri metu vedno stoj za sprednjim robom svoje deske. Vse osvojene točke obeh ekip se sproti seštevajo (brez medsebojnega odštevanja). Velja tudi vrečka, ki se prej odbije od tal in ostane na deski ali pade v luknjo.",
+                "Točkovanje (vse se sešteva)",
+                "Vse osvojene točke obeh ekip se sproti seštevajo (brez medsebojnega odštevanja). Velja tudi vrečka, ki jo v luknjo potisne naslednja ali se prej odbije od tal in ostane na deski oziroma pade v luknjo.",
             ),
         ],
         accent_color=C_RED,
@@ -478,7 +478,7 @@ def build_poster_1(logo_arr):
     win_top = draw_winner_banner(
         ax,
         y_bot=9.8,
-        text="Zmaga ekipa z višjim skupnim seštevkom točk po 6 rundah. Ob izenačenju po 6. rundi se odigra največ 1 odločilna runda (enako število vrečk na ekipo) ali pa se zabeleži izenačenje.",
+        text="Zmaga ekipa z višjim seštevkom točk po 6 rundah. Če je po 6 rundah 0 : 0, se začnejo podaljški — zmaga prva ekipa, ki na katerikoli veljaven način osvoji točko. Pri izenačenju s točkami sledi največ 1 odločilna runda ali izenačenje.",
         accent_color=C_RED,
         soft_bg=C_RED_SOFT,
     )
@@ -606,8 +606,8 @@ def build_poster_2(logo_arr):
         "KAKO SE IGRA",
         [
             (
-                "Trajanje in pravilo komolca",
-                "Igra se največ 6 rund na ekipo. Vsak član vrže po 1 žogico na rundo (pri neenakih ekipah imata obe ekipi enako število metov). Komolec ne sme čez rob mize.",
+                "Trajanje in metanje",
+                "Igra se največ 6 rund na ekipo. V vsaki rundi vrže vsak član ekipe po 1 žogico (pri neenakih ekipah imata obe ekipi enako število metov na rundo).",
             ),
             (
                 "Način meta (največ 1 odboj)",
@@ -630,7 +630,7 @@ def build_poster_2(logo_arr):
     win_top = draw_winner_banner(
         ax,
         y_bot=9.8,
-        text="Zmaga ekipa, ki prva zadene vse nasprotnikove kozarce, ali ekipa z več zadetimi kozarci po 6 rundah. Ob izenačenju po 6. rundi se odigra največ 1 odločilna runda ali pa se zabeleži izenačenje.",
+        text="Zmaga ekipa, ki prva zadene vse kozarce, ali ekipa z več zadetimi po 6 rundah. Če je po 6 rundah 0 : 0, se začnejo podaljški — zmaga prva ekipa, ki zadene prvi kozarec. Pri izenačenju z zadetki sledi največ 1 odločilna runda ali izenačenje.",
         accent_color=C_EMBER,
         soft_bg=C_EMBER_SOFT,
     )
@@ -740,7 +740,7 @@ def build_poster_3(logo_arr):
             ),
             (
                 "Pravilen met dvojno zvite C-cevi",
-                "Na štartni črti primi dvojno zvito C-cev za obe spojki in zviti del z zamahom zalučaj naprej po tleh, da se cev med kotaljenjem razvije proti plastenkam.",
+                "Primi dvojno zvito C-cev za obe spojki in zviti del z zamahom zalučaj naprej po tleh, da se cev med kotaljenjem razvije proti plastenkam.",
             ),
             (
                 "Vrstni red metov",
@@ -759,7 +759,7 @@ def build_poster_3(logo_arr):
     win_top = draw_winner_banner(
         ax,
         y_bot=9.8,
-        text="Zmaga ekipa z višjim skupnim seštevkom točk po 3 rundah. Ob izenačenju po 3. rundi vsaka ekipa izvede še največ 1 odločilno rundo (izberejo enega člana, ki vrže) ali pa se zabeleži izenačenje.",
+        text="Zmaga ekipa z višjim seštevkom točk po 3 rundah. Če je po 3 rundah 0 : 0, se začnejo podaljški — zmaga prva ekipa, ki podre prvo plastenko. Pri izenačenju s točkami sledi največ 1 odločilna runda (1 član) ali izenačenje.",
         accent_color=C_GREEN,
         soft_bg=C_GREEN_BG,
     )
@@ -827,7 +827,7 @@ def build_poster_4(logo_arr):
         logo_arr,
         "POSTAJA 4",
         "METANJE REŠEVALNE VRVI",
-        [("TOČNO 3 RUNDE", True), ("CENTER = 5 (+1 BONUS)", False), ("KONEC VRVI NA ŠTARTU", False)],
+        [("TOČNO 3 RUNDE", True), ("CENTER = 5 (+1 BONUS)", False), ("KONEC VRVI V ROKI", False)],
         accent_color=C_BLUE,
     )
 
@@ -877,7 +877,7 @@ def build_poster_4(logo_arr):
             ),
             (
                 "Pravilen met reševalne vrvi",
-                "Na štartni črti zalučaj reševalno vrv v vreči (metalko) proti tarči na tleh. Konec vrvi moraš ves čas obdržati v roki na štartu!",
+                "Zalučaj reševalno vrv v vreči (metalko) proti tarči na tleh, konec vrvi pa obdrži v roki.",
             ),
             (
                 "Točkovanje in bonus za točen center",
@@ -896,7 +896,7 @@ def build_poster_4(logo_arr):
     win_top = draw_winner_banner(
         ax,
         y_bot=9.8,
-        text="Zmaga ekipa z višjim skupnim seštevkom točk po 3 rundah. Ob izenačenju po 3. rundi vsaka ekipa odigra največ 1 odločilno rundo (izberejo enega člana, ki vrže) ali pa se zabeleži izenačenje.",
+        text="Zmaga ekipa z višjim seštevkom točk po 3 rundah. Če je po 3 rundah 0 : 0, se začnejo podaljški — zmaga prva ekipa, ki osvoji prvo točko. Pri izenačenju s točkami sledi največ 1 odločilna runda (1 član) ali izenačenje.",
         accent_color=C_BLUE,
         soft_bg=C_BLUE_BG,
     )
@@ -942,7 +942,7 @@ def build_poster_4(logo_arr):
         )
     )
     ax.text(38.2, mid_y + 3.4, "OPOMNIK PRI METU", fontsize=9.4, fontweight="bold", color=C_BLUE, va="center")
-    ax.text(38.2, mid_y + 0.1, "•  Konec vrvi ves čas obdrži v roki na štartni črti!", fontsize=8.8, fontweight="bold", color=C_DARK, va="center")
+    ax.text(38.2, mid_y + 0.1, "•  Konec vrvi obdrži v roki!", fontsize=8.8, fontweight="bold", color=C_DARK, va="center")
     ax.text(38.2, mid_y - 3.1, "•  Točen zadetek centra prinese skupaj 6 točk (5 + 1 bonus).", fontsize=8.6, color=C_TEXT, va="center")
 
     return fig

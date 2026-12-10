@@ -319,8 +319,8 @@ def build_page_1(logo_arr):
                 "Rezultati tekem se sproti beležijo v spletni aplikaciji turnirja (zmaga / izenačenje / poraz po nastavljeni lestvici točkovanja). Ob izenačenju na prvem mestu po vseh igrah odloča dodatna razrešitev.",
             ),
             (
-                "Podaljšek ob izenačenju tekme",
-                "Če je tekma po rednih rundah izenačena, se odigra največ 1 odločilna runda (po pravilih posamezne postaje) ali pa se zabeleži izenačenje.",
+                "Podaljški pri 0 : 0 in izenačenje",
+                "Če po rednih rundah nobena ekipa še nima točke (0 : 0), se začnejo podaljški — zmaga prva ekipa, ki osvoji točko na katerikoli veljaven način. Pri izenačenju s točkami se odigra največ 1 odločilna runda ali se zabeleži izenačenje.",
             ),
         ],
         accent_color=C_RED,
@@ -459,12 +459,6 @@ def build_page_2(logo_arr):
     ground_y = diag_y + 12.2
     ax.plot([8.5, 61.5], [ground_y, ground_y], color=C_DARK, linewidth=1.5)
 
-    # Throwing zone highlights behind front edge
-    ax.add_patch(Rectangle((9.0, ground_y - 3.0), 11.5, 3.0, facecolor=C_RED_SOFT, edgecolor=C_RED, linestyle="--", linewidth=0.9))
-    ax.add_patch(Rectangle((49.5, ground_y - 3.0), 11.5, 3.0, facecolor=C_RED_SOFT, edgecolor=C_RED, linestyle="--", linewidth=0.9))
-    ax.text(14.75, ground_y - 1.5, "Metno polje", fontsize=7.0, fontweight="bold", color=C_RED, ha="center", va="center")
-    ax.text(55.25, ground_y - 1.5, "Metno polje", fontsize=7.0, fontweight="bold", color=C_RED, ha="center", va="center")
-
     # Board A & Board B
     board_a = Polygon([(11.5, ground_y), (20.5, ground_y), (20.5, ground_y + 1.5), (11.5, ground_y + 4.1)], facecolor=C_WOOD, edgecolor=C_WOOD_BORDER, linewidth=1.4)
     board_b = Polygon([(49.5, ground_y), (58.5, ground_y), (58.5, ground_y + 4.1), (49.5, ground_y + 1.5)], facecolor=C_WOOD, edgecolor=C_WOOD_BORDER, linewidth=1.4)
@@ -567,7 +561,7 @@ def build_page_2(logo_arr):
         74.0,
         "POSTAVITEV, TRAJANJE IN METANJE",
         [
-            ("Postavitev", "Dve deski stojita na razdalji 6 do 8 metrov (merjeno med sprednjima robovoma desk). Igralci vedno mečejo izza sprednjega roba deske, pri kateri stojijo."),
+            ("Postavitev", "Dve deski stojita na razdalji 6 do 8 metrov."),
             ("Število vrečk", "Vsak član ekipe vrže po 1 vrečko na rundo. Če imata ekipi različno število članov, imata v vsaki rundi vseeno enako število vrečk (manjša ekipa se pri dodatnem metu izmenjuje)."),
             ("Trajanje", "Igra se točno 6 rund brez merjenja časa, da tekma poteka hitro in predvidljivo."),
             ("Način metanja in menjava strani", "V eni rundi obe ekipi stojita na isti strani in izmenično mečeta na isto nasprotno desko (vrstni red A–B–A–B…). V naslednji rundi se stran zamenja in vrečke se z nasprotne deske mečejo nazaj proti originalni."),
@@ -583,7 +577,7 @@ def build_page_2(logo_arr):
             ("Vrečka v luknji = 3 točke", "Velja tudi, če vrečko v luknjo potisne naslednja vrečka ali če vanjo pade po odboju od tal."),
             ("Vrečka na deski = 1 točka", "Velja tudi, če se je vrečka pred pristankom odbila od tal in ostala na deski; vrečka pa se ne sme dotikati tal."),
             ("Vrečka na tleh = 0 točk", "Brez odštevanja točk med ekipama — vse osvojene točke obeh ekip se sproti seštevajo."),
-            ("Zmagovalec", "Zmaga ekipa z višjim skupnim seštevkom po 6 rundah. Ob izenačenju po 6. rundi vsaka ekipa odigra največ 1 odločilno rundo (enako število vrečk na ekipo) ali pa se zabeleži izenačenje."),
+            ("Zmagovalec", "Zmaga ekipa z višjim skupnim seštevkom po 6 rundah. Če po 6 rundah nobena ekipa nima točke (0 : 0), se začnejo podaljški — zmaga prva ekipa, ki osvoji točko. Pri izenačenju s točkami se odigra največ 1 odločilna runda ali se zabeleži izenačenje."),
         ],
         accent_color=C_EMBER,
     )
@@ -649,12 +643,6 @@ def build_page_3(logo_arr):
     )
     ax.plot([tx + tw / 2, tx + tw / 2], [ty, ty + th], color=C_BORDER, linestyle=":", linewidth=1.1)
 
-    # Elbow lines neatly aligned inside card bounds
-    ax.plot([tx, tx], [ty - 2.6, ty + th + 2.6], color=C_RED, linestyle="--", linewidth=1.4)
-    ax.plot([tx + tw, tx + tw], [ty - 2.6, ty + th + 2.6], color=C_RED, linestyle="--", linewidth=1.4)
-    ax.text(tx, ty + th + 4.3, "Rob mize (komolec zadaj!)", fontsize=7.3, fontweight="bold", color=C_RED, ha="left")
-    ax.text(tx + tw, ty + th + 4.3, "Rob mize (komolec zadaj!)", fontsize=7.3, fontweight="bold", color=C_RED, ha="right")
-
     # Left: 10 cups (4-3-2-1)
     draw_cup_triangle(ax, tx + 3.0, ty + th / 2.0, rows=4, radius=1.18, facing="right", color=C_RED)
     ax.text(tx + 9.8, ty - 4.4, "Možnost A: 10 kozarcev\n(trikotnik 4 – 3 – 2 – 1)", fontsize=7.5, fontweight="bold", color=C_DARK, ha="center", va="center")
@@ -692,7 +680,7 @@ def build_page_3(logo_arr):
         [
             ("Postavitev", "Vsaka ekipa ima večji trikotnik kozarcev, napolnjenih do približno 1/4 ali 1/3 — 10 kozarcev (4–3–2–1) ali 15 kozarcev (5–4–3–2–1), odvisno od velikosti mize in kozarcev."),
             ("Trajanje", "Igra se največ 6 rund na ekipo, zato tekma poteka hitro in se ne vleče v neskončnost."),
-            ("Metanje", "Na potezi vsak član ekipe vrže po 1 žogico (pri neenakih ekipah imata obe ekipi enako število metov v rundi). Komolec pri metu ne sme čez rob mize."),
+            ("Metanje", "Na potezi vsak član ekipe vrže po 1 žogico (pri neenakih ekipah imata obe ekipi enako število metov v rundi)."),
         ],
         accent_color=C_RED,
     )
@@ -705,7 +693,7 @@ def build_page_3(logo_arr):
             ("Vračanje žogic (»Balls back«)", "Samo če zadenejo vsi meti ekipe v isti rundi, dobi ekipa žogice nazaj za en bonus met znotraj iste runde (največ enkrat na rundo). Ob delnih zadetkih se žogice ne vračajo."),
             ("Način meta (največ 1 odboj)", "Igralec se sam odloči, ali vrže žogico naravnost ali z odbojem od mize — zadetek vedno šteje 1 kozarec (brez blokiranja). Dovoljen je največ 1 odboj; pri več odbojih se met šteje kot 0 točk in kozarca se ne umakne."),
             ("Brez preurejanja (re-rack)", "Kozarci med igro ostanejo na svojih mestih. Zadeti kozarec se takoj umakne z mize, igralci pa ga spijejo izmenično."),
-            ("Zmagovalec", "Zmaga ekipa, ki prva zadene vse nasprotnikove kozarce, ali ekipa, ki ima po zaključenih 6 rundah zadetih več kozarcev. Ob izenačenju po 6. rundi se odigra največ 1 odločilna runda ali se zabeleži izenačenje."),
+            ("Zmagovalec", "Zmaga ekipa, ki prva zadene vse kozarce, ali ekipa z več zadetimi po 6 rundah. Pri 0 : 0 se začnejo podaljški — zmaga prva ekipa, ki zadene kozarec. Pri izenačenju z zadetki se odigra največ 1 odločilna runda ali izenačenje."),
         ],
         accent_color=C_EMBER,
     )
@@ -836,7 +824,7 @@ def build_page_4(logo_arr):
         [
             ("Postavitev", "6 plastenk (napolnjenih z vodo ali peskom do približno 1/4, da so stabilne) v trikotniku (3–2–1) na razdalji 8 do 10 metrov od štartne črte. Na štartni črti sta pripravljeni 2 dvojno zviti C-cevi."),
             ("Trajanje", "Igra se točno 3 runde (po 1 met na ekipo v posamezni rundi — skupaj 3 meti na ekipo). Člani ekipe se pri metih izmenjujejo."),
-            ("Način meta", "Gasilec na štartni črti prime dvojno zvito C-cev za obe spojki in zviti del z zamahom vrže/zaluča naprej po tleh, da se cev med kotaljenjem razvije proti plastenkam."),
+            ("Način meta", "Gasilec prime dvojno zvito C-cev za obe spojki in zviti del z zamahom vrže/zaluča naprej po tleh, da se cev med kotaljenjem razvije proti plastenkam."),
         ],
         accent_color=C_RED,
     )
@@ -848,7 +836,7 @@ def build_page_4(logo_arr):
         [
             ("Točkovanje", "Vsaka podrta plastenka prinese 1 točko. Strike (vseh 6 podrtih z enim metom) prinese 6 točk + 2 bonus točki = skupaj 8 točk za to rundo."),
             ("Potek in hitra menjava", "Ekipi se izmenjujeta po vsaki rundi (1. runda: Ekipa A nato Ekipa B; 2. runda: Ekipa A nato Ekipa B itd.). Po metu en član pobere plastenke, drugi pa navije uporabljeno C-cev, medtem ko naslednji igralec že meče z drugo pripravljeno cevjo."),
-            ("Zmagovalec", "Zmaga ekipa z višjim skupnim seštevkom točk po 3 rundah. Ob izenačenju vsaka ekipa izvede še največ 1 odločilno rundo (izberejo enega člana, ki vrže) ali pa se zabeleži izenačenje."),
+            ("Zmagovalec", "Zmaga ekipa z višjim skupnim seštevkom točk po 3 rundah. Pri 0 : 0 se začnejo podaljški — zmaga prva ekipa, ki podre plastenko. Pri izenačenju s točkami se odigra največ 1 odločilna runda (1 član) ali se zabeleži izenačenje."),
         ],
         accent_color=C_GREEN,
     )
@@ -994,7 +982,7 @@ def build_page_5(logo_arr):
         [
             ("Postavitev in oprema", "Na tleh je označena tarča premera približno 3 m (trije koncentrični krogi: center, srednji in zunanji krog) na razdalji 10 do 12 metrov od štartne črte. Uporablja se gasilska reševalna vrv v vreči (metalka / throw bag)."),
             ("Trajanje", "Igra se točno 3 runde brez merjenja časa. V vsaki rundi ima vsak član ekipe po 1 met (pri neenakih ekipah imata obe ekipi enako število metov na rundo, da sta popolnoma enakopravni)."),
-            ("Opis meta", "Gasilec na štartni črti zaluča reševalno vrv (vrečo) proti tarči na tleh, pri čemer mora konec vrvi ves čas obdržati v roki na štartu."),
+            ("Opis meta", "Gasilec zaluča reševalno vrv (vrečo) proti tarči na tleh, pri čemer konec vrvi obdrži v roki."),
         ],
         accent_color=C_RED,
     )
@@ -1007,7 +995,7 @@ def build_page_5(logo_arr):
             ("Točkovanje (vse točke se seštevajo)", "Center = 5 točk, srednji krog = 3 točke, zunanji krog = 1 točka, izven tarče = 0 točk."),
             ("Bonus za točen center", "Če vreča/vrv zadene točno središče (center), prejme ekipa dodatno +1 bonus točko (skupaj 6 točk za ta met)."),
             ("Hitra menjava", "Po vsakem metu član potegne vrv nazaj in jo hitro pospravi/stlači v vrečo (ali pa se uporabi druga že pripravljena vreča) za naslednjega tekmovalca."),
-            ("Zmagovalec", "Zmaga ekipa z višjim skupnim seštevkom točk po 3 rundah. Ob izenačenju po 3. rundi vsaka ekipa odigra največ 1 odločilno rundo (izberejo enega člana, ki vrže) ali pa se zabeleži izenačenje."),
+            ("Zmagovalec", "Zmaga ekipa z višjim skupnim seštevkom točk po 3 rundah. Pri 0 : 0 se začnejo podaljški — zmaga prva ekipa, ki osvoji točko. Pri izenačenju s točkami se odigra največ 1 odločilna runda (1 član) ali se zabeleži izenačenje."),
         ],
         accent_color=C_BLUE,
     )

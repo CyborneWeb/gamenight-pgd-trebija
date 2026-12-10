@@ -164,7 +164,7 @@ export const STRINGS = {
       'Igra se po sistemu vsak z vsakim na vseh postajah, ne glede na število ekip.',
       'Brez merjenja časa: vsaka igra ima vnaprej določeno največje število rund, da poteka hitro in se ne vleče v neskončnost.',
       'Pri neenakem številu članov v ekipah imata obe ekipi v posamezni rundi enako število metov (z izmeničnim dopolnjevanjem).',
-      'Ob izenačenju po rednih rundah se odigra največ 1 odločilna runda ali pa se zabeleži izenačenje.',
+      'Če po rednih rundah nobena ekipa še nima točke (0 : 0), se začnejo podaljški — zmaga prva ekipa, ki na katerikoli veljaven način osvoji prvo točko. Pri izenačenju s točkami se odigra največ 1 odločilna runda ali pa se zabeleži izenačenje.',
     ],
   },
 
@@ -175,7 +175,7 @@ export const STRINGS = {
       points: [
         {
           label: 'Postavitev',
-          text: 'Dve deski na razdalji 6 do 8 m. V posamezni rundi obe ekipi stojita na isti strani in mečeta izza sprednjega roba deske proti nasprotni deski.',
+          text: 'Dve deski na razdalji 6 do 8 m. V posamezni rundi obe ekipi stojita na isti strani in mečeta proti nasprotni deski.',
         },
         {
           label: 'Trajanje in metanje',
@@ -187,7 +187,7 @@ export const STRINGS = {
         },
         {
           label: 'Zmagovalec',
-          text: 'Zmaga ekipa z višjim skupnim seštevkom po 6 rundah. Ob izenačenju se odigra največ 1 odločilna runda (enako število vrečk na ekipo) ali izenačenje.',
+          text: 'Zmaga ekipa z višjim skupnim seštevkom po 6 rundah. Če po 6 rundah nobena ekipa nima točke (0 : 0), se začnejo podaljški — zmaga prva ekipa, ki osvoji točko na katerikoli veljaven način. Pri izenačenju s točkami se odigra največ 1 odločilna runda ali izenačenje.',
         },
       ],
     },
@@ -197,7 +197,7 @@ export const STRINGS = {
       points: [
         {
           label: 'Postavitev',
-          text: 'Večji trikotnik kozarcev, napolnjenih do 1/4–1/3: 10 kozarcev (4–3–2–1) ali 15 kozarcev (5–4–3–2–1), odvisno od mize. Komolec pri metu ne sme čez rob mize.',
+          text: 'Večji trikotnik kozarcev, napolnjenih do 1/4–1/3: 10 kozarcev (4–3–2–1) ali 15 kozarcev (5–4–3–2–1), odvisno od mize.',
         },
         {
           label: 'Trajanje in metanje',
@@ -213,7 +213,7 @@ export const STRINGS = {
         },
         {
           label: 'Hitra pravila in zmagovalec',
-          text: 'Brez preurejanja kozarcev (re-rack); zadeti kozarec se takoj umakne in spije izmenično. Zmaga ekipa, ki prva počisti vse kozarce ali jih ima po 6 rundah več (ob izenačenju največ 1 odločilna runda ali izenačenje).',
+          text: 'Brez preurejanja kozarcev (re-rack); zadeti kozarec se takoj umakne in spije izmenično. Zmaga ekipa, ki prva počisti vse kozarce ali jih ima po 6 rundah več. Če po 6 rundah ni zadet noben kozarec (0 : 0), se začnejo podaljški — zmaga prva ekipa, ki zadene prvi kozarec (pri izenačenju z zadetki največ 1 odločilna runda ali izenačenje).',
         },
       ],
     },
@@ -231,11 +231,11 @@ export const STRINGS = {
         },
         {
           label: 'Način meta',
-          text: 'Gasilec na štartni črti prime dvojno zvito C-cev za obe spojki in zviti del z zamahom zaluča naprej po tleh, da se cev razvije proti plastenkam.',
+          text: 'Gasilec prime dvojno zvito C-cev za obe spojki in zviti del z zamahom zaluča naprej po tleh, da se cev razvije proti plastenkam.',
         },
         {
           label: 'Točkovanje in zmagovalec',
-          text: 'Vsaka podrta plastenka = 1 točka. Strike (vseh 6 podrtih z enim metom) = 6 + 2 bonus = 8 točk. Zmaga višji seštevek po 3 rundah (ob izenačenju največ 1 odločilna runda z enim izbranim članom ali izenačenje).',
+          text: 'Vsaka podrta plastenka = 1 točka. Strike (vseh 6 podrtih z enim metom) = 6 + 2 bonus = 8 točk. Zmaga višji seštevek po 3 rundah. Če po 3 rundah nobena ekipa nima točke (0 : 0), se začnejo podaljški — zmaga prva ekipa, ki podre prvo plastenko (pri izenačenju s točkami največ 1 odločilna runda ali izenačenje).',
         },
       ],
     },
@@ -249,7 +249,7 @@ export const STRINGS = {
         },
         {
           label: 'Trajanje in način meta',
-          text: 'Točno 3 runde brez merjenja časa; v vsaki rundi ima vsak član ekipe 1 met (pri neenakih ekipah enako število metov na ekipo). Gasilec zaluča vrečo proti tarči, konec vrvi pa obdrži v roki na štartu.',
+          text: 'Točno 3 runde brez merjenja časa; v vsaki rundi ima vsak član ekipe 1 met (pri neenakih ekipah enako število metov na ekipo). Gasilec zaluča vrečo proti tarči, konec vrvi pa obdrži v roki.',
         },
         {
           label: 'Točkovanje (vse se sešteva)',
@@ -257,7 +257,7 @@ export const STRINGS = {
         },
         {
           label: 'Hitra menjava in zmagovalec',
-          text: 'Po metu član potegne vrv nazaj in jo hitro pospravi v vrečo (ali uporabi drugo pripravljeno vrečo). Zmaga višji seštevek po 3 rundah (ob izenačenju največ 1 odločilna runda ali izenačenje).',
+          text: 'Po metu član potegne vrv nazaj in jo hitro pospravi v vrečo (ali uporabi drugo pripravljeno vrečo). Zmaga višji seštevek po 3 rundah. Če po 3 rundah nobena ekipa nima točke (0 : 0), se začnejo podaljški — zmaga prva ekipa, ki osvoji prvo točko (pri izenačenju s točkami največ 1 odločilna runda ali izenačenje).',
         },
       ],
     },
