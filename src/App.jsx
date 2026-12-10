@@ -48,6 +48,7 @@ import { LateArrivalDialog } from './components/LateArrivalDialog.jsx';
 import { BonusPointsDialog } from './components/BonusPointsDialog.jsx';
 import { RenameGroupDialog } from './components/RenameGroupDialog.jsx';
 import { TeamInfoDialog } from './components/TeamInfoDialog.jsx';
+import { StationCounterDialog } from './components/StationCounterDialog.jsx';
 import { Toast } from './components/ConfirmDialog.jsx';
 
 const STORAGE_KEY = 'pgd_trebija_gamenight_state_v1';
@@ -165,6 +166,7 @@ export function App() {
   const [bonusOpen, setBonusOpen] = useState(false);
   const [renamingGroupId, setRenamingGroupId] = useState(null);
   const [inspectedTeamId, setInspectedTeamId] = useState(null);
+  const [counterRequest, setCounterRequest] = useState(null); // { gameId, teamAId, teamBId }
   const [myTeamId, setMyTeamId] = useState(loadMyTeamPreference);
   const [toast, setToast] = useState(null);
 
@@ -1292,6 +1294,7 @@ export function App() {
                 resultsSealed={resultsSealed}
                 myTeamId={myTeamId}
                 onSelectMyTeam={setMyTeamId}
+                onOpenCounter={setCounterRequest}
                 onSetMatchResult={handleSetMatchResult}
                 onStartActiveMatches={handleStartActiveMatches}
                 onReleaseActiveMatch={handleReleaseActiveMatch}
@@ -1363,6 +1366,33 @@ export function App() {
           onToggleMyTeam={setMyTeamId}
           onInspectTeam={setInspectedTeamId}
           onClose={() => setInspectedTeamId(null)}
+        />
+      )}
+
+      {activeState && (
+        <StationCounterDialog
+          open={Boolean(counterRequest)}
+          game={
+            counterRequest
+              ? activeState.games.find((g) => g.id === counterRequest.gameId) || null
+              : null
+          }
+          groups={activeState.groups}
+          initialTeamAId={counterRequest?.teamAId || ''}
+          initialTeamBId={counterRequest?.teamBId || ''}
+          readOnly={readOnly}
+          onSaveResult={
+            !readOnly
+              ? (gameId, key, val, gameName, label) => {
+                  handleSetMatchResult(gameId, key, val);
+                  showToast(
+                    STRINGS.stationCounter.savedToTournamentToast(gameName, label),
+                    'success'
+                  );
+                }
+              : null
+          }
+          onClose={() => setCounterRequest(null)}
         />
       )}
 

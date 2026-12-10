@@ -762,37 +762,55 @@ export function TournamentStep({
                                   )}
                                 </span>
                               </div>
-                              {!readOnly && (
-                                <div className="scheduler-item-actions">
+                              <div className="scheduler-item-actions">
+                                {onOpenCounter && (
                                   <button
                                     type="button"
-                                    className="btn btn-primary btn-xs"
+                                    className="btn btn-ghost btn-xs"
+                                    title={STRINGS.stationCounter.dialogTitle}
                                     onClick={() =>
-                                      setQuickPicker({
+                                      onOpenCounter({
                                         gameId: item.gameId,
-                                        gameName: item.gameName,
-                                        key: item.key,
-                                        aGroup: { id: item.a, name: item.aName },
-                                        bGroup: { id: item.b, name: item.bName },
-                                        current: results?.[item.gameId]?.[item.key] ?? null,
+                                        teamAId: item.a,
+                                        teamBId: item.b,
                                       })
                                     }
                                   >
-                                    {STRINGS.tournament.schedulerEnterResult}
+                                    {STRINGS.stationCounter.buttonLabel}
                                   </button>
-                                  {onReleaseActiveMatch && (
+                                )}
+                                {!readOnly && (
+                                  <>
                                     <button
                                       type="button"
-                                      className="btn btn-ghost btn-xs"
-                                      title={STRINGS.tournament.schedulerReleaseMatch}
-                                      aria-label={STRINGS.tournament.schedulerReleaseMatch}
-                                      onClick={() => onReleaseActiveMatch(item.gameId, item.key)}
+                                      className="btn btn-primary btn-xs"
+                                      onClick={() =>
+                                        setQuickPicker({
+                                          gameId: item.gameId,
+                                          gameName: item.gameName,
+                                          key: item.key,
+                                          aGroup: { id: item.a, name: item.aName },
+                                          bGroup: { id: item.b, name: item.bName },
+                                          current: results?.[item.gameId]?.[item.key] ?? null,
+                                        })
+                                      }
                                     >
-                                      ✕
+                                      {STRINGS.tournament.schedulerEnterResult}
                                     </button>
-                                  )}
-                                </div>
-                              )}
+                                    {onReleaseActiveMatch && (
+                                      <button
+                                        type="button"
+                                        className="btn btn-ghost btn-xs"
+                                        title={STRINGS.tournament.schedulerReleaseMatch}
+                                        aria-label={STRINGS.tournament.schedulerReleaseMatch}
+                                        onClick={() => onReleaseActiveMatch(item.gameId, item.key)}
+                                      >
+                                        ✕
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
                             </li>
                           ))}
                         </ul>
@@ -1018,6 +1036,22 @@ export function TournamentStep({
                         <span className="mini-badge badge-bonus">
                           {STRINGS.tournament.highlightGameRemaining(teamRemainingInGame)}
                         </span>
+                      )}
+                      {onOpenCounter && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-xs"
+                          onClick={() =>
+                            onOpenCounter({
+                              gameId: game.id,
+                              teamAId: myTeamId || groups[0]?.id || '',
+                              teamBId:
+                                groups.find((g) => g.id !== (myTeamId || groups[0]?.id))?.id || '',
+                            })
+                          }
+                        >
+                          {STRINGS.stationCounter.buttonLabel}
+                        </button>
                       )}
                       {ruleKey && (
                         <button

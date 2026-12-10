@@ -4983,6 +4983,238 @@ body.is-dragging-member {
 }
 
 /* ==========================================================================
+   Local Station Round Counter Modal
+   ========================================================================== */
+
+.station-counter-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.counter-local-note {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.counter-team-selectors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.counter-select-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.counter-cups-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--subtle-bg);
+  border: 1px solid var(--border);
+}
+
+.counter-cups-toggle .field-label {
+  margin: 0;
+}
+
+.counter-cups-btns {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.counter-round-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+}
+
+.counter-round-title {
+  font-size: 0.96rem;
+  color: var(--text-strong);
+  text-align: center;
+}
+
+.counter-side-hint {
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  color: var(--info-text);
+  font-size: 0.83rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.counter-kegljanje-prompt {
+  margin: 0;
+  text-align: center;
+}
+
+.counter-teams-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+@media (max-width: 480px) {
+  .counter-teams-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.counter-team-card {
+  padding: 0.8rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.counter-team-card.is-leading {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.25);
+}
+
+.counter-team-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.counter-team-name {
+  font-weight: 800;
+  font-size: 0.96rem;
+  color: var(--text-strong);
+  word-break: break-word;
+}
+
+.counter-team-total {
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--gold);
+}
+
+.counter-round-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  min-height: 1.2em;
+}
+
+.counter-strike-tag {
+  color: var(--win-text);
+  font-weight: 800;
+}
+
+.counter-btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.kegljanje-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+}
+
+.kegljanje-pin-btn {
+  min-height: 38px;
+  padding: 0.25rem;
+}
+
+.kegljanje-strike-btn {
+  grid-column: 1 / -1;
+  min-height: 40px;
+}
+
+.counter-status-bar {
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--subtle-bg);
+  border: 1px solid var(--border);
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.counter-status-finished {
+  background: var(--win-bg);
+  border-color: var(--win-border);
+  color: var(--win-text-strong);
+}
+
+.counter-deciding-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.counter-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.counter-history-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.counter-history-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.counter-history-pill.is-current {
+  border-color: var(--ember);
+  background: var(--red-soft);
+  color: var(--red-soft-text);
+}
+
+.counter-hist-lbl {
+  opacity: 0.8;
+}
+
+.counter-footer-actions {
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.counter-footer-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+/* ==========================================================================
    Print Styles (Clean Leaderboard Printing, animations disabled)
    ========================================================================== */
 
