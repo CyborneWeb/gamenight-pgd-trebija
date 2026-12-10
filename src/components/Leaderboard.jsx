@@ -133,11 +133,6 @@ export function Leaderboard({
                         />
                       )}
                       <span className="lb-group-name">{row.name}</span>
-                      {isMyTeam && (
-                        <span className="mini-badge badge-my-team">
-                          {STRINGS.leaderboard.myTeamBadge}
-                        </span>
-                      )}
                       {onInspectTeam && (
                         <button
                           type="button"
@@ -193,6 +188,11 @@ export function Leaderboard({
                             <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
                           </svg>
                         </button>
+                      )}
+                      {isMyTeam && (
+                        <span className="mini-badge badge-my-team">
+                          {STRINGS.leaderboard.myTeamBadge}
+                        </span>
                       )}
                       {row.currentStreak >= 2 && (
                         <span
