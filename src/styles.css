@@ -668,7 +668,7 @@ select {
 .main-content {
   flex: 1;
   width: 100%;
-  max-width: 1280px;
+  max-width: 1360px;
   min-width: 0;
   margin: 0 auto;
   padding: 0.75rem 0.65rem 5rem;
@@ -1963,7 +1963,7 @@ body.is-dragging-member {
 
 @media (min-width: 1024px) {
   .tournament-layout {
-    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-columns: minmax(0, 1fr) 440px;
     gap: 1.15rem;
   }
   .spectator-mode .tournament-sidebar {
@@ -1972,6 +1972,12 @@ body.is-dragging-member {
   .tournament-sidebar {
     position: sticky;
     top: 82px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .tournament-layout {
+    grid-template-columns: minmax(0, 1fr) 460px;
   }
 }
 
@@ -2639,14 +2645,21 @@ body.is-dragging-member {
 }
 
 .lb-table .col-rank {
-  width: 38px;
+  width: 34px;
   text-align: center;
+  padding-left: 0.3rem;
+  padding-right: 0.3rem;
 }
 
 .lb-table .col-num,
 .lb-table .col-pts {
   text-align: right;
   white-space: nowrap;
+}
+
+.lb-table .col-num {
+  padding-left: 0.32rem;
+  padding-right: 0.32rem;
 }
 
 .lb-table .col-pts {
@@ -2701,12 +2714,16 @@ body.is-dragging-member {
 .lb-group-cell {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+  min-width: 0;
 }
 
 .lb-group-name {
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .leader-flame {
