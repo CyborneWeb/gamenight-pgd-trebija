@@ -1258,6 +1258,46 @@ select {
   gap: 0.6rem;
 }
 
+.list-item-game-inactive {
+  opacity: 0.62;
+  border-style: dashed;
+}
+
+.games-section-head {
+  margin: 0.9rem 0 0.5rem;
+}
+
+.games-section-custom {
+  margin-top: 1.25rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.games-section-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.official-game-check-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  min-width: 0;
+  flex: 1;
+}
+
+.official-game-checkbox {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--red);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
 .game-item-top {
   display: flex;
   flex-wrap: wrap;

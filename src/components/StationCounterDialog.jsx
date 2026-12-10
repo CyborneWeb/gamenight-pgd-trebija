@@ -215,6 +215,58 @@ export function StationCounterDialog({
       );
     }
 
+    if (counter.mode === 'metanje-vrvi') {
+      return (
+        <div className={`counter-team-card ${isLeading ? 'is-leading' : ''}`}>
+          <div className="counter-team-head">
+            <span className="counter-team-name">{teamName}</span>
+            <strong className="counter-team-total">{total}</strong>
+          </div>
+          <div className="counter-round-sub">
+            {STRINGS.stationCounter.cornholeThisRound(roundVal)}
+          </div>
+          <div className="counter-btn-stack">
+            <button
+              type="button"
+              className="btn btn-accent btn-sm"
+              onClick={() => setCounter((prev) => adjustRoundPoints(prev, side, 6))}
+            >
+              {STRINGS.stationCounter.vrvCenterBonusBtn}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setCounter((prev) => adjustRoundPoints(prev, side, 5))}
+            >
+              {STRINGS.stationCounter.vrvCenterBtn}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setCounter((prev) => adjustRoundPoints(prev, side, 3))}
+            >
+              {STRINGS.stationCounter.vrvMiddleBtn}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setCounter((prev) => adjustRoundPoints(prev, side, 1))}
+            >
+              {STRINGS.stationCounter.vrvOuterBtn}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-xs"
+              disabled={roundVal <= 0}
+              onClick={() => setCounter((prev) => adjustRoundPoints(prev, side, -1))}
+            >
+              {STRINGS.stationCounter.vrvUndoBtn}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     // Generic counter for any custom game
     return (
       <div className={`counter-team-card ${isLeading ? 'is-leading' : ''}`}>
@@ -367,6 +419,10 @@ export function StationCounterDialog({
           <p className="subtle-hint counter-kegljanje-prompt">
             {STRINGS.stationCounter.kegljanjePrompt}
           </p>
+        )}
+
+        {counter.mode === 'metanje-vrvi' && (
+          <div className="counter-side-hint">{STRINGS.stationCounter.vrvHint}</div>
         )}
 
         <div className="counter-teams-grid">

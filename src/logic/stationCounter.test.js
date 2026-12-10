@@ -100,4 +100,32 @@ describe('Station round counter logic', () => {
     expect(summary.totalB).toBe(13);
     expect(summary.canStartDecidingRound).toBe(true);
   });
+
+  it('tracks Metanje reševalne vrvi across 3 rounds with center bonus and deciding round', () => {
+    let state = createCounterState('metanje-vrvi');
+    expect(state.rounds).toHaveLength(3);
+
+    // Round 1: exact center (+6) + middle (+3) vs center (+5) + outer (+1)
+    state = adjustRoundPoints(state, 'a', 6);
+    state = adjustRoundPoints(state, 'a', 3);
+    state = adjustRoundPoints(state, 'b', 5);
+    state = adjustRoundPoints(state, 'b', 1);
+
+    let summary = computeCounterSummary(state);
+    expect(summary.totalA).toBe(9);
+    expect(summary.totalB).toBe(6);
+    expect(summary.leader).toBe('a');
+
+    // Advance to round 3 and tie it up
+    state = stepRound(state, 1);
+    state = stepRound(state, 1);
+    state = adjustRoundPoints(state, 'b', 3);
+    summary = computeCounterSummary(state);
+    expect(summary.currentRoundNumber).toBe(3);
+    expect(summary.canStartDecidingRound).toBe(true);
+
+    state = addDecidingRound(state);
+    expect(state.rounds).toHaveLength(4);
+    expect(computeCounterSummary(state).isDecidingRound).toBe(true);
+  });
 });

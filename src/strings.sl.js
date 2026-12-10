@@ -149,9 +149,14 @@ export const STRINGS = {
     confirmRemoveGameBody: (name) => `Ali res želiš odstraniti igro »${name}« in vse njene že vpisane rezultate?`,
     nextStep: 'Naprej na skupine',
     officialBadge: 'Uradna igra',
+    officialSectionHeading: 'Uradne igre turnirja',
+    officialSectionHint: 'Uradne igre vključi ali izključi s kljukico — tako jih lahko kadarkoli znova vklopiš.',
+    customSectionHeading: 'Dodatne igre po meri',
+    toggleOfficialLabel: (name, active) =>
+      active ? `Izključi igro ${name}` : `Vključi igro ${name}`,
+    inactiveBadge: 'Izključena',
     showRules: 'Pravila',
     hideRules: 'Skrij pravila',
-    restoreOfficial: 'Obnovi uradne igre',
     downloadPdf: 'Pravila za tisk (PDF)',
     generalRulesTitle: 'Splošna pravila turnirja',
     generalRulesPoints: [
@@ -230,6 +235,28 @@ export const STRINGS = {
         {
           label: 'Točkovanje in zmagovalec',
           text: 'Vsaka podrta plastenka = 1 točka. Strike (vseh 6 podrtih z enim metom) = 6 + 2 bonus = 8 točk. Zmaga višji seštevek po 3 rundah (ob izenačenju največ 1 odločilna runda z enim izbranim članom ali izenačenje).',
+        },
+      ],
+    },
+    'metanje-vrvi': {
+      name: 'Metanje reševalne vrvi',
+      badges: ['3 runde', '10–12 m', 'Tarča Ø 3 m'],
+      points: [
+        {
+          label: 'Postavitev in oprema',
+          text: 'Tarča na tleh (premer cca. 3 m s tremi krogi) na razdalji 10 do 12 m od štartne črte. Uporablja se gasilska reševalna vrv v vreči (metalka / throw bag).',
+        },
+        {
+          label: 'Trajanje in način meta',
+          text: 'Točno 3 runde brez merjenja časa; v vsaki rundi ima vsak član ekipe 1 met (pri neenakih ekipah enako število metov na ekipo). Gasilec zaluča vrečo proti tarči, konec vrvi pa obdrži v roki na štartu.',
+        },
+        {
+          label: 'Točkovanje (vse se sešteva)',
+          text: 'Center = 5 točk (ob zadetku točno v center še bonus +1 točka = 6 točk). Srednji krog = 3 točke. Zunanji krog = 1 točka. Izven tarče = 0 točk.',
+        },
+        {
+          label: 'Hitra menjava in zmagovalec',
+          text: 'Po metu član potegne vrv nazaj in jo hitro pospravi v vrečo (ali uporabi drugo pripravljeno vrečo). Zmaga višji seštevek po 3 rundah (ob izenačenju največ 1 odločilna runda ali izenačenje).',
         },
       ],
     },
@@ -462,6 +489,14 @@ export const STRINGS = {
     kegljanjeStrikeBadge: 'STRIKE! (+2 bonus)',
     kegljanjeNotThrown: 'Še ni metala',
     kegljanjePointsShort: (pts) => `${pts} t.`,
+
+    // Metanje reševalne vrvi specific
+    vrvCenterBonusBtn: '+6 Točen center (+1)',
+    vrvCenterBtn: '+5 Center',
+    vrvMiddleBtn: '+3 Srednji krog',
+    vrvOuterBtn: '+1 Zunanji krog',
+    vrvUndoBtn: '−1',
+    vrvHint: 'Konec vrvi ostane na štartu (10–12 m do tarče Ø 3 m).',
 
     // Generic game
     genericPlusBtn: '+1 Točka',

@@ -13,6 +13,7 @@ export const DEFAULT_OFFICIAL_GAMES = [
   { id: 'cornhole', name: 'Cornhole' },
   { id: 'beer-pong', name: 'Beer Pong' },
   { id: 'kegljanje-s-cevjo', name: 'Gasilsko kegljanje s cevjo' },
+  { id: 'metanje-vrvi', name: 'Metanje reševalne vrvi' },
 ];
 
 const EPS = 1e-9;
@@ -25,7 +26,8 @@ export function getOfficialGameRuleKey(game) {
   if (
     game.id === 'cornhole' ||
     game.id === 'beer-pong' ||
-    game.id === 'kegljanje-s-cevjo'
+    game.id === 'kegljanje-s-cevjo' ||
+    game.id === 'metanje-vrvi'
   ) {
     return game.id;
   }
@@ -33,6 +35,7 @@ export function getOfficialGameRuleKey(game) {
   if (key.includes('cornhole') || key.includes('štrbunk')) return 'cornhole';
   if (key.includes('beer pong') || key.includes('beerpong')) return 'beer-pong';
   if (key.includes('kegljanje')) return 'kegljanje-s-cevjo';
+  if (key.includes('reševaln') || key.includes('vrv')) return 'metanje-vrvi';
   return null;
 }
 

@@ -22,6 +22,10 @@ export const COUNTER_MODES = {
     bottlesCount: 6,
     strikeBonus: 2,
   },
+  'metanje-vrvi': {
+    regularRounds: 3,
+    maxDecidingRounds: 1,
+  },
   generic: {
     regularRounds: 1,
     maxDecidingRounds: 0,

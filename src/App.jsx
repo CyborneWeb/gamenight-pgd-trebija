@@ -624,19 +624,37 @@ export function App() {
     });
   }
 
-  function handleRestoreOfficialGames() {
+  function handleToggleOfficialGame(officialId) {
     if (readOnly) return;
     setHostState((prev) => {
-      const existingKeys = new Set(
-        prev.games.map((g) => getOfficialGameRuleKey(g)).filter(Boolean)
-      );
-      const missing = DEFAULT_OFFICIAL_GAMES.filter((og) => !existingKeys.has(og.id)).map(
-        (og) => ({ ...og })
-      );
-      if (missing.length === 0) return prev;
+      const existing = prev.games.find((g) => getOfficialGameRuleKey(g) === officialId);
+      if (existing) {
+        const nextResults = { ...prev.results };
+        delete nextResults[existing.id];
+        return {
+          ...prev,
+          games: prev.games.filter((g) => g.id !== existing.id),
+          results: nextResults,
+          matchHistory: (prev.matchHistory || []).filter((e) => e.gameId !== existing.id),
+          activeMatches: (prev.activeMatches || []).filter((m) => m.gameId !== existing.id),
+          tieBreakers: prev.tieBreakers.filter((tb) => tb.gameId !== existing.id),
+        };
+      }
+
+      const template = DEFAULT_OFFICIAL_GAMES.find((og) => og.id === officialId);
+      if (!template) return prev;
+      // Insert enabled official games in canonical official order before custom games
+      const officialOrder = new Map(DEFAULT_OFFICIAL_GAMES.map((og, idx) => [og.id, idx]));
+      const nextGames = [...prev.games, { ...template }].sort((a, b) => {
+        const ka = getOfficialGameRuleKey(a);
+        const kb = getOfficialGameRuleKey(b);
+        const oa = ka ? officialOrder.get(ka) : 999;
+        const ob = kb ? officialOrder.get(kb) : 999;
+        return oa - ob;
+      });
       return {
         ...prev,
-        games: [...missing, ...prev.games],
+        games: nextGames,
       };
     });
   }
@@ -1241,7 +1259,7 @@ export function App() {
                 readOnly={readOnly}
                 onAddGame={handleAddGame}
                 onRemoveGame={handleRemoveGame}
-                onRestoreOfficialGames={handleRestoreOfficialGames}
+                onToggleOfficialGame={handleToggleOfficialGame}
                 onNext={() => setActiveStep('groups')}
               />
             )}

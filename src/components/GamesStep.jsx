@@ -33,26 +33,40 @@ export function GamesStep({
   readOnly,
   onAddGame,
   onRemoveGame,
-  onRestoreOfficialGames,
+  onToggleOfficialGame,
   onNext,
 }) {
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
-  const [confirmGame, setConfirmGame] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null); // { type: 'remove' | 'uncheck', id, name }
   const [removingIds, setRemovingIds] = useState(() => new Set());
   const [generalRulesOpen, setGeneralRulesOpen] = useState(false);
   const [collapsedRules, setCollapsedRules] = useState(() => new Set());
+  const [expandedInactiveRules, setExpandedInactiveRules] = useState(() => new Set());
 
-  const missingOfficialCount = useMemo(() => {
-    const existingKeys = new Set(games.map((g) => getOfficialGameRuleKey(g)).filter(Boolean));
-    return DEFAULT_OFFICIAL_GAMES.filter((og) => !existingKeys.has(og.id)).length;
+  // Map active official games by their official rule key
+  const activeOfficialByKey = useMemo(() => {
+    const map = new Map();
+    for (const g of games) {
+      const k = getOfficialGameRuleKey(g);
+      if (k && !map.has(k)) {
+        map.set(k, g);
+      }
+    }
+    return map;
   }, [games]);
 
-  function toggleGameRules(gameId) {
+  // Additional user-added custom games (non-official)
+  const customGames = useMemo(
+    () => games.filter((g) => !getOfficialGameRuleKey(g)),
+    [games]
+  );
+
+  function toggleGameRules(id) {
     setCollapsedRules((prev) => {
       const next = new Set(prev);
-      if (next.has(gameId)) next.delete(gameId);
-      else next.add(gameId);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }
@@ -66,7 +80,10 @@ export function GamesStep({
       return;
     }
     const key = nameKey(clean);
-    if (games.some((g) => nameKey(g.name) === key)) {
+    if (
+      games.some((g) => nameKey(g.name) === key) ||
+      DEFAULT_OFFICIAL_GAMES.some((og) => nameKey(og.name) === key)
+    ) {
       setError(STRINGS.games.errorDuplicate);
       return;
     }
@@ -75,7 +92,7 @@ export function GamesStep({
     setError('');
   }
 
-  function performRemove(gameId) {
+  function performRemoveCustom(gameId) {
     setRemovingIds((prev) => new Set(prev).add(gameId));
     window.setTimeout(() => {
       onRemoveGame(gameId);
@@ -87,12 +104,25 @@ export function GamesStep({
     }, 180);
   }
 
-  function requestRemove(game) {
+  function requestRemoveCustom(game) {
     if (locked) {
-      setConfirmGame(game);
+      setConfirmAction({ type: 'remove', id: game.id, name: game.name });
     } else {
-      performRemove(game.id);
+      performRemoveCustom(game.id);
     }
+  }
+
+  function handleOfficialCheckbox(officialGame, isCurrentlyActive) {
+    if (readOnly || !onToggleOfficialGame) return;
+    if (isCurrentlyActive && locked) {
+      setConfirmAction({
+        type: 'uncheck',
+        id: officialGame.id,
+        name: officialGame.name,
+      });
+      return;
+    }
+    onToggleOfficialGame(officialGame.id);
   }
 
   return (
@@ -114,15 +144,6 @@ export function GamesStep({
           >
             {STRINGS.games.downloadPdf}
           </a>
-          {!readOnly && missingOfficialCount > 0 && onRestoreOfficialGames && (
-            <button
-              type="button"
-              className="btn btn-accent btn-sm"
-              onClick={onRestoreOfficialGames}
-            >
-              {STRINGS.games.restoreOfficial}
-            </button>
-          )}
         </div>
       </div>
 
@@ -151,33 +172,151 @@ export function GamesStep({
         <div className="notice notice-info">{STRINGS.games.lockedNotice}</div>
       )}
 
-      {!readOnly && (
-        <form className="inline-form" onSubmit={handleSubmit} noValidate>
-          <label className="sr-only" htmlFor="game-name-input">
-            {STRINGS.games.inputLabel}
-          </label>
-          <input
-            id="game-name-input"
-            type="text"
-            className="text-input"
-            placeholder={STRINGS.games.inputPlaceholder}
-            value={input}
-            onChange={(e) => {
-              setInput(e.target.value);
-              if (error) setError('');
-            }}
-            autoComplete="off"
-          />
-          <button type="submit" className="btn btn-primary">
-            {STRINGS.games.addButton}
-          </button>
-        </form>
-      )}
-      {error && <p className="field-error">{error}</p>}
+      {/* Host view: Official games are toggled with checkboxes so they can never be accidentally lost */}
+      {!readOnly ? (
+        <>
+          <div className="games-section-head">
+            <h3 className="games-section-title">{STRINGS.games.officialSectionHeading}</h3>
+            <p className="subtle-hint">{STRINGS.games.officialSectionHint}</p>
+          </div>
 
-      {games.length === 0 ? (
+          <ul className="item-list">
+            {DEFAULT_OFFICIAL_GAMES.map((officialGame) => {
+              const activeGame = activeOfficialByKey.get(officialGame.id);
+              const isChecked = Boolean(activeGame);
+              const ruleInfo = STRINGS.officialGameRules[officialGame.id];
+              const rulesVisible = Boolean(
+                ruleInfo &&
+                  (isChecked
+                    ? !collapsedRules.has(officialGame.id)
+                    : expandedInactiveRules.has(officialGame.id))
+              );
+
+              return (
+                <li
+                  key={officialGame.id}
+                  className={`list-item list-item-game ${
+                    !isChecked ? 'list-item-game-inactive' : ''
+                  }`}
+                >
+                  <div className="game-item-top">
+                    <label className="official-game-check-label">
+                      <input
+                        type="checkbox"
+                        className="official-game-checkbox"
+                        checked={isChecked}
+                        aria-label={STRINGS.games.toggleOfficialLabel(
+                          officialGame.name,
+                          isChecked
+                        )}
+                        onChange={() => handleOfficialCheckbox(officialGame, isChecked)}
+                      />
+                      <span className="item-name">{activeGame?.name || officialGame.name}</span>
+                      {ruleInfo && (
+                        <span className="game-rule-badges">
+                          {isChecked ? (
+                            <span className="mini-badge badge-gold">
+                              {STRINGS.games.officialBadge}
+                            </span>
+                          ) : (
+                            <span className="mini-badge badge-neutral">
+                              {STRINGS.games.inactiveBadge}
+                            </span>
+                          )}
+                          {ruleInfo.badges.map((b) => (
+                            <span key={b} className="mini-badge badge-neutral">
+                              {b}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </label>
+
+                    <div className="item-actions">
+                      {ruleInfo && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          aria-expanded={rulesVisible}
+                          onClick={() => {
+                            if (isChecked) {
+                              toggleGameRules(officialGame.id);
+                            } else {
+                              setExpandedInactiveRules((prev) => {
+                                const next = new Set(prev);
+                                if (next.has(officialGame.id)) next.delete(officialGame.id);
+                                else next.add(officialGame.id);
+                                return next;
+                              });
+                            }
+                          }}
+                        >
+                          {rulesVisible ? STRINGS.games.hideRules : STRINGS.games.showRules}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {rulesVisible && <GameRulesBlock ruleKey={officialGame.id} />}
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="games-section-head games-section-custom">
+            <h3 className="games-section-title">{STRINGS.games.customSectionHeading}</h3>
+          </div>
+
+          <form className="inline-form" onSubmit={handleSubmit} noValidate>
+            <label className="sr-only" htmlFor="game-name-input">
+              {STRINGS.games.inputLabel}
+            </label>
+            <input
+              id="game-name-input"
+              type="text"
+              className="text-input"
+              placeholder={STRINGS.games.inputPlaceholder}
+              value={input}
+              onChange={(e) => {
+                setInput(e.target.value);
+                if (error) setError('');
+              }}
+              autoComplete="off"
+            />
+            <button type="submit" className="btn btn-primary">
+              {STRINGS.games.addButton}
+            </button>
+          </form>
+          {error && <p className="field-error">{error}</p>}
+
+          {customGames.length > 0 && (
+            <ul className="item-list">
+              {customGames.map((game, index) => (
+                <li
+                  key={game.id}
+                  className={`list-item item-enter ${removingIds.has(game.id) ? 'item-exit' : ''}`}
+                >
+                  <div className="item-main">
+                    <span className="item-index">{index + 1}.</span>
+                    <span className="item-name">{game.name}</span>
+                  </div>
+                  <div className="item-actions">
+                    <button
+                      type="button"
+                      className="btn btn-danger-ghost btn-sm"
+                      onClick={() => requestRemoveCustom(game)}
+                    >
+                      {STRINGS.games.removeButton}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : games.length === 0 ? (
         <p className="empty-state">{STRINGS.games.emptyState}</p>
       ) : (
+        /* Spectator read-only view: show only active tournament games with expandable rules */
         <ul className="item-list">
           {games.map((game, index) => {
             const ruleKey = getOfficialGameRuleKey(game);
@@ -185,12 +324,7 @@ export function GamesStep({
             const rulesVisible = Boolean(ruleInfo && !collapsedRules.has(game.id));
 
             return (
-              <li
-                key={game.id}
-                className={`list-item list-item-game item-enter ${
-                  removingIds.has(game.id) ? 'item-exit' : ''
-                }`}
-              >
+              <li key={game.id} className="list-item list-item-game">
                 <div className="game-item-top">
                   <div className="item-main game-item-main">
                     <span className="item-index">{index + 1}.</span>
@@ -208,8 +342,8 @@ export function GamesStep({
                       </div>
                     )}
                   </div>
-                  <div className="item-actions">
-                    {ruleInfo && (
+                  {ruleInfo && (
+                    <div className="item-actions">
                       <button
                         type="button"
                         className="btn btn-ghost btn-sm"
@@ -218,17 +352,8 @@ export function GamesStep({
                       >
                         {rulesVisible ? STRINGS.games.hideRules : STRINGS.games.showRules}
                       </button>
-                    )}
-                    {!readOnly && (
-                      <button
-                        type="button"
-                        className="btn btn-danger-ghost btn-sm"
-                        onClick={() => requestRemove(game)}
-                      >
-                        {STRINGS.games.removeButton}
-                      </button>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
                 {rulesVisible && <GameRulesBlock ruleKey={ruleKey} />}
               </li>
@@ -246,15 +371,19 @@ export function GamesStep({
       )}
 
       <ConfirmDialog
-        open={Boolean(confirmGame)}
+        open={Boolean(confirmAction)}
         title={STRINGS.games.confirmRemoveGameTitle}
-        body={confirmGame ? STRINGS.games.confirmRemoveGameBody(confirmGame.name) : ''}
+        body={confirmAction ? STRINGS.games.confirmRemoveGameBody(confirmAction.name) : ''}
         danger
-        confirmLabel={STRINGS.games.removeButton}
-        onCancel={() => setConfirmGame(null)}
+        confirmLabel={STRINGS.common.confirm}
+        onCancel={() => setConfirmAction(null)}
         onConfirm={() => {
-          if (confirmGame) performRemove(confirmGame.id);
-          setConfirmGame(null);
+          if (confirmAction?.type === 'remove') {
+            performRemoveCustom(confirmAction.id);
+          } else if (confirmAction?.type === 'uncheck' && onToggleOfficialGame) {
+            onToggleOfficialGame(confirmAction.id);
+          }
+          setConfirmAction(null);
         }}
       />
     </section>

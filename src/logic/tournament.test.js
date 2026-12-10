@@ -666,13 +666,14 @@ describe('Mid-tournament group renaming and funny name picker', () => {
 });
 
 describe('Hardcoded official games and rules mapping', () => {
-  it('preloads Cornhole, Beer Pong, and Gasilsko kegljanje s cevjo in initial state', () => {
+  it('preloads all 4 official games in initial state', () => {
     const state = createInitialState();
-    expect(state.games).toHaveLength(3);
+    expect(state.games).toHaveLength(4);
     expect(state.games.map((g) => g.id)).toEqual([
       'cornhole',
       'beer-pong',
       'kegljanje-s-cevjo',
+      'metanje-vrvi',
     ]);
     expect(state.games).toEqual(DEFAULT_OFFICIAL_GAMES);
   });
@@ -683,6 +684,9 @@ describe('Hardcoded official games and rules mapping', () => {
     expect(getOfficialGameRuleKey({ id: 'g_2', name: 'Beer Pong' })).toBe('beer-pong');
     expect(getOfficialGameRuleKey({ id: 'g_3', name: 'Kegljanje s cevjo' })).toBe(
       'kegljanje-s-cevjo'
+    );
+    expect(getOfficialGameRuleKey({ id: 'g_5', name: 'Metanje reševalne vrvi' })).toBe(
+      'metanje-vrvi'
     );
     expect(getOfficialGameRuleKey({ id: 'g_4', name: 'Pikado' })).toBeNull();
   });
