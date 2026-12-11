@@ -4380,20 +4380,13 @@ body.is-dragging-member {
   box-shadow: 0 0 32px rgba(251, 191, 36, 0.4);
 }
 
-.podium-rank-num {
-  font-size: clamp(1.5rem, 4.8vw, 2.6rem);
+.podium-rank-label {
+  font-size: clamp(1.05rem, 3.2vw, 1.85rem);
   font-weight: 900;
-  line-height: 1;
+  line-height: 1.1;
   color: #ffffff;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-}
-
-.podium-rank-sub {
-  font-size: clamp(0.65rem, 2vw, 0.8rem);
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.9);
+  text-align: center;
 }
 
 /* Hi-Vis Neon Fire Hose Track */
@@ -4433,8 +4426,8 @@ body.is-dragging-member {
     display: none;
   }
 
-  .podium-rank-sub {
-    display: none;
+  .podium-rank-label {
+    font-size: clamp(0.95rem, 3.6vw, 1.25rem);
   }
 
   .ceremony-finale-actions {
