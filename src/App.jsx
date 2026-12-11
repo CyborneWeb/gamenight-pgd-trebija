@@ -26,6 +26,8 @@ import {
   validateSyncState,
 } from './logic/sharing.js';
 import { buildPodiumEntries, isResultsSealed } from './logic/podium.js';
+import { openOrDownloadGroupsPdf } from './logic/groupsPdf.js';
+import stationLogoUrl from './assets/pgd-logo(1).svg';
 import {
   AnimatedNumber,
   useFlip,
@@ -365,6 +367,21 @@ export function App() {
       : route.mode === 'watch'
         ? spectator.remoteState
         : snapshotView.state;
+
+  const handleExportGroupsPdf = useCallback(async () => {
+    if (!activeState || !activeState.groups.length) return;
+    try {
+      await openOrDownloadGroupsPdf({
+        groups: activeState.groups,
+        members: activeState.members,
+        groupSize: activeState.groupSize,
+        logoUrl: stationLogoUrl,
+      });
+    } catch (err) {
+      console.error('Groups PDF export failed:', err);
+      showToast(STRINGS.groups.printGroupsPdfError, 'error');
+    }
+  }, [activeState, showToast]);
 
   const summary = useMemo(
     () => (activeState ? computeTournamentSummary(activeState) : null),
@@ -1297,6 +1314,7 @@ export function App() {
                 onLockGroups={handleLockGroups}
                 onUnlockGroups={handleUnlockGroups}
                 onOpenLateArrival={() => setLateArrivalOpen(true)}
+                onExportGroupsPdf={handleExportGroupsPdf}
                 onGoToTournament={() => setActiveStep('tournament')}
                 revealActive={shuffleAnim.active}
                 activeRevealGroupIndex={shuffleAnim.activeGroupIndex}

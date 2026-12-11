@@ -24,6 +24,7 @@ export function GroupsStep({
   onLockGroups,
   onUnlockGroups,
   onOpenLateArrival = null,
+  onExportGroupsPdf = null,
   onGoToTournament,
   // Full-screen team-by-team spotlight reveal props
   revealActive = false,
@@ -38,6 +39,7 @@ export function GroupsStep({
   const [confirmLockOpen, setConfirmLockOpen] = useState(false);
   const [confirmUnlockOpen, setConfirmUnlockOpen] = useState(false);
   const [moveModalMember, setMoveModalMember] = useState(null); // { memberId, memberName, fromGroupId }
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   // Pointer-based drag & drop (works smoothly on both desktop mouse and mobile touch)
   const [activeDrag, setActiveDrag] = useState(null); // { memberId, memberName, fromGroupId, width, initX, initY }
@@ -280,6 +282,23 @@ export function GroupsStep({
         <div className="panel-header-meta">
           <span className="count-pill">{formatCount(groups.length, PLURALS.group)}</span>
           {locked && <span className="status-pill status-locked">{STRINGS.groups.lockedBadge}</span>}
+          {hasGroups && !isAnimating && onExportGroupsPdf && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm pdf-link-btn"
+              disabled={exportingPdf}
+              onClick={async () => {
+                setExportingPdf(true);
+                try {
+                  await onExportGroupsPdf();
+                } finally {
+                  setExportingPdf(false);
+                }
+              }}
+            >
+              {exportingPdf ? STRINGS.groups.printGroupsPdfBusy : STRINGS.groups.printGroupsPdf}
+            </button>
+          )}
           {!readOnly && hasGroups && onOpenLateArrival && (
             <button
               type="button"

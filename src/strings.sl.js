@@ -59,6 +59,7 @@ export const PLURALS = {
   playedMatch: ['odigrana tekma', 'odigrani tekmi', 'odigrane tekme', 'odigranih tekem'],
   spectator: ['gledalec', 'gledalca', 'gledalci', 'gledalcev'],
   round: ['runda', 'rundi', 'runde', 'rund'],
+  openSlot: ['prosto mesto', 'prosti mesti', 'prosta mesta', 'prostih mest'],
   point: ['točka', 'točki', 'točke', 'točk', 'točke'],
   round: ['krog', 'kroga', 'krogi', 'krogov'],
   vote: ['glas', 'glasova', 'glasovi', 'glasov'],
@@ -326,6 +327,9 @@ export const STRINGS = {
     groupEmpty: 'Prazen seznam članov',
     goToTournament: 'Pojdi na turnir',
     lateArrivalButton: 'Dodaj zamudnika',
+    printGroupsPdf: 'Natisni skupine (PDF)',
+    printGroupsPdfBusy: 'Pripravljam PDF …',
+    printGroupsPdfError: 'PDF dokumenta skupin ni bilo mogoče ustvariti.',
     lateArrivalTitle: 'Dodaj zamudnike',
     lateArrivalDescription: 'Dodaj posameznega zamudnika v obstoječo skupino ali sestavi povsem novo skupino zamudnikov brez brisanja obstoječih rezultatov.',
     lateArrivalTabExisting: 'V obstoječo skupino',
@@ -723,6 +727,17 @@ export const STRINGS = {
     gamePointsHeading: 'Točke v tej igri',
     roomCodeBadge: (code) => `Koda sobe: ${code}`,
     kbdHint: 'Preslednica: pavza  •  ← / →: zamenjaj prikaz  •  Esc: izhod',
+  },
+
+  groupsPdf: {
+    pdfTitle: 'Zaključek operative 2026 — Razporeditev skupin (PGD Trebija)',
+    heading: 'Razporeditev skupin',
+    continued: 'nadaljevanje',
+    footerLabel: 'Razporeditev skupin',
+    targetSizePill: (size) => `Velikost skupine: ${size}`,
+    openSlotsPill: (count) => `${formatCount(count, PLURALS.openSlot)} za dopis`,
+    emptySlotPrompt: 'Prosto mesto — dopiši zamudnika',
+    pageNumber: (page, total) => `Stran ${page} / ${total}`,
   },
 
   common: {
