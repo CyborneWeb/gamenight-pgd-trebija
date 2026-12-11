@@ -4,7 +4,7 @@
  * and hash-based route parsing.
  */
 
-import { DEFAULT_SCORING, sanitizeGameRounds } from './tournament.js';
+import { DEFAULT_SCORING, isValidHexColor, sanitizeGameRounds } from './tournament.js';
 
 // 6 uppercase characters, excluding visually ambiguous 0/O and 1/I.
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -63,7 +63,13 @@ export function extractSyncState(state) {
     games: Array.isArray(state?.games) ? state.games : [],
     groupSize: Number.isFinite(Number(state?.groupSize)) ? Number(state.groupSize) : 4,
     leftoverMode: state?.leftoverMode === 'distribute' ? 'distribute' : 'extra',
-    groups: Array.isArray(state?.groups) ? state.groups : [],
+    groups: Array.isArray(state?.groups)
+      ? state.groups.map((grp) =>
+          isValidHexColor(grp?.color)
+            ? { id: grp.id, name: grp.name, color: grp.color, memberIds: grp.memberIds }
+            : { id: grp.id, name: grp.name, memberIds: grp.memberIds }
+        )
+      : [],
     locked: Boolean(state?.locked),
     scoring: {
       win: Number.isFinite(Number(state?.scoring?.win)) ? Number(state.scoring.win) : DEFAULT_SCORING.win,

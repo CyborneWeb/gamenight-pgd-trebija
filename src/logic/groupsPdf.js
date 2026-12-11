@@ -6,6 +6,7 @@
  */
 
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
+import { getGroupColor, isLightHexColor } from './tournament.js';
 
 // A4 portrait dimensions in PDF points (72 pt/in) and render pixels (240 DPI)
 export const A4_PT_W = 595.28;
@@ -27,8 +28,6 @@ const C_TEXT = '#1F2937';
 const C_MUTED = '#4B5563';
 const C_BORDER = '#CBD5E1';
 const C_LIGHT_BG = '#F8FAFC';
-
-const CARD_ACCENTS = [C_RED, C_EMBER, C_BLUE, C_GREEN, '#7C3AED', '#0F766E'];
 
 // Layout geometry in normalized units (page width = 100, height = 141.4)
 const UNIT = PAGE_W / 100; // ~19.84 px per unit
@@ -84,6 +83,7 @@ export function buildGroupPdfEntries(groups, members, preferredGroupSize) {
       id: group.id,
       index,
       name: group.name,
+      color: getGroupColor(group, index),
       filledCount,
       emptySlots,
       totalSlots,
@@ -490,18 +490,20 @@ function drawGroupCard(ctx, entry, xU, yU, wU, hU) {
   const y = u(yU);
   const w = u(wU);
   const h = u(hU);
-  const accent = CARD_ACCENTS[entry.index % CARD_ACCENTS.length];
+  const accent = entry.color || C_RED;
+  const headerOnLight = isLightHexColor(accent);
+  const headerTextColor = headerOnLight ? C_DARK : '#FFFFFF';
   const radius = u(1.6);
 
-  // Card body
+  // Card body with vibrant team-colored border
   drawRoundRect(ctx, x, y, w, h, radius);
   ctx.fillStyle = '#FFFFFF';
   ctx.fill();
-  ctx.lineWidth = u(0.16);
-  ctx.strokeStyle = C_BORDER;
+  ctx.lineWidth = u(0.24);
+  ctx.strokeStyle = accent;
   ctx.stroke();
 
-  // Colored header strip
+  // Vibrant team-colored header strip
   const hh = u(CARD_HEADER_H);
   drawTopRoundRect(ctx, x, y, w, hh, radius);
   ctx.fillStyle = accent;
@@ -520,16 +522,21 @@ function drawGroupCard(ctx, entry, xU, yU, wU, hU) {
   const badgeY = y + (hh - badgeH) / 2;
 
   drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, u(1.2));
-  ctx.fillStyle = entry.emptySlots > 0 ? C_AMBER_BG : 'rgba(255, 255, 255, 0.22)';
+  ctx.fillStyle =
+    entry.emptySlots > 0
+      ? C_AMBER_BG
+      : headerOnLight
+        ? 'rgba(17, 24, 39, 0.14)'
+        : 'rgba(255, 255, 255, 0.24)';
   ctx.fill();
 
-  ctx.fillStyle = entry.emptySlots > 0 ? C_AMBER_BORDER : '#FFFFFF';
+  ctx.fillStyle = entry.emptySlots > 0 ? C_AMBER_BORDER : headerTextColor;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(countText, badgeX + badgeW / 2, badgeY + badgeH / 2 + u(0.08));
 
   // Group name on left of header strip
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = headerTextColor;
   ctx.font = `800 ${u(2.15)}px "Segoe UI", Arial, sans-serif`;
   ctx.textAlign = 'left';
   drawTruncatedText(ctx, entry.name, x + u(2.1), y + hh / 2 + u(0.08), badgeX - x - u(3.2));

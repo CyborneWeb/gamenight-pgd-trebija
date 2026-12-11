@@ -8,6 +8,7 @@ import {
   createId,
   createInitialState,
   computeTournamentSummary,
+  ensureGroupColors,
   getOfficialGameRuleKey,
   matchKey,
   moveMemberToGroup,
@@ -81,6 +82,7 @@ function loadHostState() {
     if (!validated.valid) return createInitialState();
     return {
       ...validated.state,
+      groups: ensureGroupColors(validated.state.groups),
       games: validated.state.games.map((g) =>
         g.id === 'kegljanje-s-cevjo' && g.name === 'Gasilsko kegljanje s cevjo'
           ? { ...g, name: 'Kegljanje' }
@@ -1083,7 +1085,10 @@ export function App() {
       cancelShuffleAnimation();
       lastSeenWinnerRef.current = validated.state.winnerEvent?.timestamp ?? null;
       lastSeenSpinRef.current = validated.state.tieBreakerEvent?.roundId ?? null;
-      setHostState(validated.state);
+      setHostState({
+        ...validated.state,
+        groups: ensureGroupColors(validated.state.groups),
+      });
       showToast(STRINGS.settings.importSuccess, 'success');
     } catch {
       showToast(STRINGS.settings.importError, 'error');

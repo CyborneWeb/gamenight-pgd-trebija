@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { m } from 'motion/react';
 import { STRINGS, formatCount, formatNumberSl, PLURALS } from '../strings.sl.js';
-import { getOfficialGameRuleKey, matchKey } from '../logic/tournament.js';
+import { getGroupColor, getOfficialGameRuleKey, matchKey } from '../logic/tournament.js';
 import { computeMatchupSuggestions } from '../logic/scheduler.js';
 import { Leaderboard } from './Leaderboard.jsx';
 import { GameRulesBlock } from './GamesStep.jsx';
@@ -130,7 +130,9 @@ export function MatchGrid({
           <thead>
             <tr>
               <th className="matrix-corner">{STRINGS.tournament.matrixCorner}</th>
-              {groups.map((colGroup) => (
+              {groups.map((colGroup, colIdx) => {
+                const colColor = getGroupColor(colGroup, colIdx);
+                return (
                 <th
                   key={colGroup.id}
                   className={`matrix-col-head ${
@@ -145,13 +147,26 @@ export function MatchGrid({
                       onClick={() => onInspectTeam(colGroup.id)}
                       title={STRINGS.leaderboard.inspectTeamButton(colGroup.name)}
                     >
+                      <span
+                        className="team-color-dot team-color-dot-sm"
+                        style={{ backgroundColor: colColor }}
+                        aria-hidden="true"
+                      />
                       <span className="matrix-head-name">{colGroup.name}</span>
                     </button>
                   ) : (
-                    <span className="matrix-head-name">{colGroup.name}</span>
+                    <span className="matrix-head-inline">
+                      <span
+                        className="team-color-dot team-color-dot-sm"
+                        style={{ backgroundColor: colColor }}
+                        aria-hidden="true"
+                      />
+                      <span className="matrix-head-name">{colGroup.name}</span>
+                    </span>
                   )}
                 </th>
-              ))}
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -170,10 +185,22 @@ export function MatchGrid({
                       onClick={() => onInspectTeam(rowGroup.id)}
                       title={STRINGS.leaderboard.inspectTeamButton(rowGroup.name)}
                     >
-                      {rowGroup.name}
+                      <span
+                        className="team-color-dot team-color-dot-sm"
+                        style={{ backgroundColor: getGroupColor(rowGroup, rIdx) }}
+                        aria-hidden="true"
+                      />
+                      <span className="matrix-head-name">{rowGroup.name}</span>
                     </button>
                   ) : (
-                    rowGroup.name
+                    <span className="matrix-head-inline matrix-head-inline-row">
+                      <span
+                        className="team-color-dot team-color-dot-sm"
+                        style={{ backgroundColor: getGroupColor(rowGroup, rIdx) }}
+                        aria-hidden="true"
+                      />
+                      <span className="matrix-head-name">{rowGroup.name}</span>
+                    </span>
                   )}
                 </th>
                 {groups.map((colGroup, cIdx) => {

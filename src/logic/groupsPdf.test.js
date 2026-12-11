@@ -17,14 +17,17 @@ describe('Dynamic groups PDF layout & binary builder', () => {
       { id: 'm7', name: 'Luka Bogataj' },
     ];
     const groups = [
-      { id: 'g1', name: 'Skupina 1', memberIds: ['m1', 'm2', 'm3', 'm4'] }, // oversize (4 > 3)
-      { id: 'g2', name: 'Skupina 2', memberIds: ['m5', 'm6'] }, // undersize (2 < 3 -> 1 empty)
+      { id: 'g1', name: 'Skupina 1', color: '#EC4899', memberIds: ['m1', 'm2', 'm3', 'm4'] }, // oversize (4 > 3)
+      { id: 'g2', name: 'Skupina 2', color: '#22C55E', memberIds: ['m5', 'm6'] }, // undersize (2 < 3 -> 1 empty)
       { id: 'g3', name: 'Skupina 3', memberIds: ['m7'] }, // undersize (1 < 3 -> 2 empty)
       { id: 'g4', name: 'Skupina 4', memberIds: [] }, // empty (0 < 3 -> 3 empty)
     ];
 
     const entries = buildGroupPdfEntries(groups, members, 3);
     expect(entries).toHaveLength(4);
+    expect(entries[0].color).toBe('#EC4899');
+    expect(entries[1].color).toBe('#22C55E');
+    expect(entries[2].color).toMatch(/^#[0-9A-F]{6}$/i);
 
     // Group 1 has 4 members (> preferred 3) -> 0 empty slots, all 4 shown
     expect(entries[0].filledCount).toBe(4);

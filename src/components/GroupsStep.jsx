@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
+import { getGroupColor } from '../logic/tournament.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { FlameIcon, StationLogo } from './Header.jsx';
 import { NumberInput } from './NumberInput.jsx';
@@ -413,6 +414,7 @@ export function GroupsStep({
               const isLatestRevealed = isAnimating && groupIdx === revealedGroupsCount - 1;
               const isPreviouslyRevealed = isAnimating && groupIdx < revealedGroupsCount - 1;
               const isEmptyGroup = !isAnimating && group.memberIds.length === 0;
+              const teamColor = getGroupColor(group, groupIdx);
 
               return (
                 <m.div
@@ -422,7 +424,8 @@ export function GroupsStep({
                     else groupCardRefs.current.delete(group.id);
                   }}
                   data-group-drop-id={group.id}
-                  className={`group-card ${isDropTarget ? 'group-card-drop' : ''} ${
+                  style={{ '--team-color': teamColor }}
+                  className={`group-card group-card-colored ${isDropTarget ? 'group-card-drop' : ''} ${
                     activeDrag && !isSourceGroup && !isDropTarget ? 'group-card-drop-ready' : ''
                   } ${isLatestRevealed ? 'group-card-revealing' : ''} ${
                     isPreviouslyRevealed ? 'group-card-reveal-dim' : ''
@@ -437,6 +440,11 @@ export function GroupsStep({
                   <div className="group-card-header">
                     {canEdit ? (
                       <div className="group-name-edit-wrap">
+                        <span
+                          className="team-color-dot team-color-dot-lg"
+                          style={{ backgroundColor: teamColor }}
+                          aria-hidden="true"
+                        />
                         <input
                           type="text"
                           className="group-name-input"
@@ -455,6 +463,11 @@ export function GroupsStep({
                       </div>
                     ) : !readOnly && onRequestRenameGroup ? (
                       <div className="group-name-locked-wrap">
+                        <span
+                          className="team-color-dot team-color-dot-lg"
+                          style={{ backgroundColor: teamColor }}
+                          aria-hidden="true"
+                        />
                         <h3 className="group-name-static">{group.name}</h3>
                         <button
                           type="button"
@@ -480,7 +493,14 @@ export function GroupsStep({
                         </button>
                       </div>
                     ) : (
-                      <h3 className="group-name-static">{group.name}</h3>
+                      <div className="group-name-locked-wrap">
+                        <span
+                          className="team-color-dot team-color-dot-lg"
+                          style={{ backgroundColor: teamColor }}
+                          aria-hidden="true"
+                        />
+                        <h3 className="group-name-static">{group.name}</h3>
+                      </div>
                     )}
                     <div className="group-card-meta">
                       {onToggleMyTeam && (
@@ -619,7 +639,8 @@ export function GroupsStep({
             <div className="group-spotlight-center">
               <m.div
                 key={`${revealKey}-${spotlightGroup.id}`}
-                className={`group-spotlight-card ${
+                style={{ '--team-color': getGroupColor(spotlightGroup, activeRevealGroupIndex) }}
+                className={`group-spotlight-card group-spotlight-colored ${
                   revealSpotlightStage === 'complete' ? 'is-complete' : ''
                 }`}
                 initial={{ opacity: 0, scale: 0.86, y: 26 }}

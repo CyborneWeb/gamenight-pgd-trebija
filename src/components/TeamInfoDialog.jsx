@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { STRINGS, formatCount, formatNumberSl, PLURALS } from '../strings.sl.js';
-import { matchKey } from '../logic/tournament.js';
+import { getGroupColor, matchKey } from '../logic/tournament.js';
 
 /**
  * Quick roster & match overview modal ("Kdo je v kateri ekipi?").
@@ -94,11 +94,13 @@ export function TeamInfoDialog({
   if (!open || !group) return null;
 
   const isMyTeam = myTeamId === group.id;
+  const teamColor = row?.color || getGroupColor(group, 0);
 
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
       <div
-        className="modal-card team-info-modal"
+        className="modal-card team-info-modal team-info-colored"
+        style={{ '--team-color': teamColor }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="team-info-title"
@@ -106,6 +108,11 @@ export function TeamInfoDialog({
       >
         <div className="modal-header-row">
           <div className="team-info-title-wrap">
+            <span
+              className="team-color-dot team-color-dot-lg"
+              style={{ backgroundColor: teamColor }}
+              aria-hidden="true"
+            />
             <h3 id="team-info-title" className="modal-title">
               {group.name}
             </h3>

@@ -3,9 +3,16 @@ import {
   DEFAULT_GAME_ROUNDS,
   DEFAULT_OFFICIAL_GAMES,
   DEFAULT_SCORING,
+  VIBRANT_TEAM_COLORS,
   createInitialState,
+  ensureGroupColors,
   getGameRounds,
+  getGroupColor,
   getOfficialGameRuleKey,
+  isLightHexColor,
+  isValidHexColor,
+  pickNextTeamColor,
+  pickRandomTeamColors,
   sanitizeGameRounds,
   splitIntoGroups,
   generateRoundRobinPairs,
@@ -704,5 +711,45 @@ describe('Hardcoded official games and rules mapping', () => {
 
     expect(getGameRounds({ id: 'cornhole', name: 'Cornhole' }, custom)).toBe(4);
     expect(getGameRounds({ id: 'g_custom', name: 'Pikado' }, custom)).toBe(5);
+  });
+
+  it('assigns distinct vibrant random colors to teams on split and late-group creation', () => {
+    const members = Array.from({ length: 12 }, (_, i) => ({
+      id: `m${i + 1}`,
+      name: `Član ${i + 1}`,
+    }));
+    const groups = splitIntoGroups(members, 3, 'extra');
+    expect(groups).toHaveLength(4);
+
+    const colors = groups.map((g) => g.color);
+    for (const c of colors) {
+      expect(isValidHexColor(c)).toBe(true);
+      expect(VIBRANT_TEAM_COLORS).toContain(c);
+    }
+    // Distinct colors across all 4 teams
+    expect(new Set(colors).size).toBe(4);
+
+    // Works even for more teams than curated palette size
+    const manyColors = pickRandomTeamColors(20);
+    expect(manyColors).toHaveLength(20);
+    expect(manyColors.every((c) => isValidHexColor(c))).toBe(true);
+    expect(new Set(manyColors).size).toBe(20);
+
+    // Late group picks an unused vibrant color
+    const nextColor = pickNextTeamColor(groups);
+    expect(isValidHexColor(nextColor)).toBe(true);
+    expect(colors).not.toContain(nextColor);
+
+    // Backfills legacy groups without color
+    const legacy = [
+      { id: 'g1', name: 'Skupina 1', memberIds: ['m1'] },
+      { id: 'g2', name: 'Skupina 2', memberIds: ['m2'], color: '#EF4444' },
+    ];
+    const colored = ensureGroupColors(legacy);
+    expect(isValidHexColor(colored[0].color)).toBe(true);
+    expect(colored[1].color).toBe('#EF4444');
+    expect(getGroupColor(colored[1], 0)).toBe('#EF4444');
+    expect(isLightHexColor('#EAB308')).toBe(true);
+    expect(isLightHexColor('#1D4ED8')).toBe(false);
   });
 });

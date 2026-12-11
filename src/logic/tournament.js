@@ -26,6 +26,133 @@ export const DEFAULT_GAME_ROUNDS = {
 export const MIN_GAME_ROUNDS = 1;
 export const MAX_GAME_ROUNDS = 50;
 
+// High-saturation, vibrant team colors (no muted/washed-out tones)
+export const VIBRANT_TEAM_COLORS = [
+  '#EF4444', // vivid red
+  '#F97316', // bright orange
+  '#EAB308', // electric gold
+  '#22C55E', // vibrant emerald
+  '#06B6D4', // electric cyan
+  '#3B82F6', // royal blue
+  '#8B5CF6', // vivid violet
+  '#EC4899', // hot pink
+  '#10B981', // bright mint
+  '#F43F5E', // punchy rose
+  '#6366F1', // electric indigo
+  '#14B8A6', // bright turquoise
+  '#D946EF', // neon fuchsia
+  '#84CC16', // electric lime
+  '#0EA5E9', // vivid sky blue
+  '#FF5722', // fiery vermilion
+];
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+function hslToHex(h, s, l) {
+  const hue = ((h % 360) + 360) % 360;
+  const sat = s / 100;
+  const light = l / 100;
+  const c = (1 - Math.abs(2 * light - 1)) * sat;
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = light - c / 2;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (hue < 60) [r, g, b] = [c, x, 0];
+  else if (hue < 120) [r, g, b] = [x, c, 0];
+  else if (hue < 180) [r, g, b] = [0, c, x];
+  else if (hue < 240) [r, g, b] = [0, x, c];
+  else if (hue < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  const toHex = (v) =>
+    Math.round((v + m) * 255)
+      .toString(16)
+      .padStart(2, '0')
+      .toUpperCase();
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+/**
+ * Validate a 6-digit hex color string.
+ */
+export function isValidHexColor(value) {
+  return typeof value === 'string' && HEX_COLOR_RE.test(value);
+}
+
+/**
+ * Return true if a hex color is perceptually bright (so dark text reads better on top of it).
+ */
+export function isLightHexColor(hex) {
+  if (!isValidHexColor(hex)) return false;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  // WCAG perceived luminance approximation
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.68;
+}
+
+/**
+ * Pick `count` distinct vibrant colors in random order.
+ * Beyond the curated palette size, generates high-saturation golden-angle HSL colors.
+ */
+export function pickRandomTeamColors(count, rng = Math.random) {
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  if (n === 0) return [];
+  const shuffled = shuffleArray(VIBRANT_TEAM_COLORS, rng);
+  if (n <= shuffled.length) return shuffled.slice(0, n);
+  const out = [...shuffled];
+  const baseHue = Math.floor(rng() * 360);
+  for (let i = out.length; i < n; i += 1) {
+    out.push(hslToHex(baseHue + i * 137.508, 90, 50));
+  }
+  return out;
+}
+
+/**
+ * Pick a random vibrant color not yet used by `existingGroups` (when possible).
+ */
+export function pickNextTeamColor(existingGroups = [], rng = Math.random) {
+  const used = new Set(
+    (existingGroups || [])
+      .map((g) => (isValidHexColor(g?.color) ? g.color.toUpperCase() : null))
+      .filter(Boolean)
+  );
+  const available = VIBRANT_TEAM_COLORS.filter((c) => !used.has(c.toUpperCase()));
+  if (available.length > 0) {
+    const idx = Math.floor(rng() * available.length);
+    return available[Math.min(idx, available.length - 1)];
+  }
+  return hslToHex(Math.floor(rng() * 360), 90, 50);
+}
+
+/**
+ * Resolve a group's vibrant color (falling back deterministically if missing).
+ */
+export function getGroupColor(group, fallbackIndex = 0) {
+  if (isValidHexColor(group?.color)) return group.color;
+  const idx = Math.abs(Math.floor(Number(fallbackIndex) || 0)) % VIBRANT_TEAM_COLORS.length;
+  return VIBRANT_TEAM_COLORS[idx];
+}
+
+/**
+ * Backfill vibrant colors for any legacy groups missing a valid `color` property.
+ */
+export function ensureGroupColors(groups, rng = Math.random) {
+  if (!Array.isArray(groups) || groups.length === 0) return groups || [];
+  let changed = false;
+  const result = [];
+  for (const grp of groups) {
+    if (isValidHexColor(grp?.color)) {
+      result.push(grp);
+    } else {
+      changed = true;
+      result.push({ ...grp, color: pickNextTeamColor(result, rng) });
+    }
+  }
+  return changed ? result : groups;
+}
+
 const EPS = 1e-9;
 
 /**
@@ -187,10 +314,12 @@ export function splitIntoGroups(
   const total = shuffled.length;
 
   if (total <= size) {
+    const [color] = pickRandomTeamColors(1, rng);
     return [
       {
         id: createId('grp'),
         name: nameForGroup(1),
+        color,
         memberIds: shuffled.map((m) => m.id),
       },
     ];
@@ -225,9 +354,11 @@ export function splitIntoGroups(
     }
   }
 
+  const colors = pickRandomTeamColors(buckets.length, rng);
   return buckets.map((memberIds, idx) => ({
     id: createId('grp'),
     name: nameForGroup(idx + 1),
+    color: colors[idx],
     memberIds,
   }));
 }
@@ -449,7 +580,7 @@ export function computeTournamentSummary(state) {
   const streaksByGroup = computeGroupStreaks(groups, games, results, matchHistory);
 
   const stats = new Map();
-  for (const g of groups) {
+  groups.forEach((g, idx) => {
     const perGame = {};
     for (const game of games) {
       perGame[game.id] = 0;
@@ -458,6 +589,7 @@ export function computeTournamentSummary(state) {
     stats.set(g.id, {
       groupId: g.id,
       name: g.name,
+      color: getGroupColor(g, idx),
       memberIds: g.memberIds,
       wins: 0,
       draws: 0,
@@ -474,7 +606,7 @@ export function computeTournamentSummary(state) {
       isTiedForFirst: false,
       isWinner: false,
     });
-  }
+  });
 
   const gameProgress = {};
   let totalPlayedMatches = 0;
@@ -1011,6 +1143,7 @@ export function addLateGroup(
   const newGroup = {
     id: createId('grp'),
     name: cleanGroupName,
+    color: pickNextTeamColor(existingGroups),
     memberIds: newMembers.map((m) => m.id),
   };
 

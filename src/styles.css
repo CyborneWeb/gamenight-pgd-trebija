@@ -4780,9 +4780,23 @@ body.is-dragging-member {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.4rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.matrix-head-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.matrix-head-inline-row {
+  justify-content: flex-start;
 }
 
 .matrix-head-btn-row {
@@ -6259,4 +6273,51 @@ body.is-dragging-member {
   .tv-clock {
     display: none;
   }
+}
+
+/* ==========================================================================
+   Vibrant Per-Team Colors
+   ========================================================================== */
+
+.team-color-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25);
+}
+
+[data-theme='light'] .team-color-dot {
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.14);
+}
+
+.team-color-dot-sm {
+  width: 8px;
+  height: 8px;
+}
+
+.team-color-dot-lg {
+  width: 13px;
+  height: 13px;
+}
+
+.group-card-colored {
+  border-top: 4px solid var(--team-color, var(--red));
+}
+
+.group-spotlight-colored {
+  border-top: 5px solid var(--team-color, var(--gold));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--team-color, var(--gold));
+}
+
+.team-info-colored {
+  border-top: 4px solid var(--team-color, var(--red));
+}
+
+.lb-pergame-team,
+.tv-team-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
 }

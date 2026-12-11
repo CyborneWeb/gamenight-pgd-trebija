@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { STRINGS, formatCount, formatNumberSl, pluralWord, PLURALS } from '../strings.sl.js';
-import { getGameRounds, matchKey } from '../logic/tournament.js';
+import { getGameRounds, getGroupColor, matchKey } from '../logic/tournament.js';
 import { computeMatchupSuggestions } from '../logic/scheduler.js';
 import { AnimatedNumber, MOTION_TIMINGS } from '../motion.js';
 import { FlameIcon, StationLogo } from './Header.jsx';
@@ -361,6 +361,13 @@ export function TvModeOverlay({
                                   animated={!reducedMotion}
                                 />
                               )}
+                              {row.color && (
+                                <span
+                                  className="team-color-dot team-color-dot-lg"
+                                  style={{ backgroundColor: row.color }}
+                                  aria-hidden="true"
+                                />
+                              )}
                               <span className="tv-team-name">{row.name}</span>
                               {row.currentStreak >= 2 && (
                                 <span className="tv-streak-pill">
@@ -423,7 +430,16 @@ export function TvModeOverlay({
                             </span>
                           </td>
                           <td className="tv-col-team">
-                            <span className="tv-team-name">{row.name}</span>
+                            <div className="tv-team-cell">
+                              {row.color && (
+                                <span
+                                  className="team-color-dot team-color-dot-lg"
+                                  style={{ backgroundColor: row.color }}
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span className="tv-team-name">{row.name}</span>
+                            </div>
                           </td>
                           {games.map((g) => (
                             <td key={g.id} className="tv-col-game">
@@ -466,8 +482,12 @@ export function TvModeOverlay({
                     {(activeMatches.length > 0 ? activeMatches : suggestions.slice(0, 4)).map(
                       (m) => {
                         const gameObj = games.find((g) => g.id === m.gameId);
-                        const aName = groupsById.get(m.a)?.name || STRINGS.common.unknownGroup;
-                        const bName = groupsById.get(m.b)?.name || STRINGS.common.unknownGroup;
+                        const groupA = groupsById.get(m.a);
+                        const groupB = groupsById.get(m.b);
+                        const aName = groupA?.name || STRINGS.common.unknownGroup;
+                        const bName = groupB?.name || STRINGS.common.unknownGroup;
+                        const aColor = getGroupColor(groupA, 0);
+                        const bColor = getGroupColor(groupB, 1);
                         return (
                           <div
                             key={`${m.gameId}-${matchKey(m.a, m.b)}`}
@@ -479,9 +499,23 @@ export function TvModeOverlay({
                               {gameObj?.name || STRINGS.common.unknownGame}
                             </div>
                             <div className="tv-match-teams">
-                              <strong>{aName}</strong>
+                              <span className="tv-team-inline">
+                                <span
+                                  className="team-color-dot"
+                                  style={{ backgroundColor: aColor }}
+                                  aria-hidden="true"
+                                />
+                                <strong>{aName}</strong>
+                              </span>
                               <span className="tv-match-vs">{STRINGS.tournament.vs}</span>
-                              <strong>{bName}</strong>
+                              <span className="tv-team-inline">
+                                <span
+                                  className="team-color-dot"
+                                  style={{ backgroundColor: bColor }}
+                                  aria-hidden="true"
+                                />
+                                <strong>{bName}</strong>
+                              </span>
                             </div>
                           </div>
                         );
@@ -612,6 +646,13 @@ export function TvModeOverlay({
                       {gameRows.map((row, idx) => (
                         <li key={row.groupId} className="tv-mini-row">
                           <span className="tv-mini-rank">{idx + 1}.</span>
+                          {row.color && (
+                            <span
+                              className="team-color-dot"
+                              style={{ backgroundColor: row.color }}
+                              aria-hidden="true"
+                            />
+                          )}
                           <span className="tv-mini-name">{row.name}</span>
                           <strong className="tv-mini-pts">
                             {formatNumberSl(row.perGame[game.id] ?? 0)}

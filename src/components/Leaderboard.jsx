@@ -132,6 +132,13 @@ export function Leaderboard({
                           className={`leader-flame ${!reducedMotion ? 'leader-pulse' : ''}`}
                         />
                       )}
+                      {row.color && (
+                        <span
+                          className="team-color-dot"
+                          style={{ backgroundColor: row.color }}
+                          aria-hidden="true"
+                        />
+                      )}
                       <span className="lb-group-name">{row.name}</span>
                       {onInspectTeam && (
                         <button
@@ -260,7 +267,18 @@ export function Leaderboard({
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.groupId}>
-                    <td className="col-group">{row.name}</td>
+                    <td className="col-group">
+                      <span className="lb-pergame-team">
+                        {row.color && (
+                          <span
+                            className="team-color-dot"
+                            style={{ backgroundColor: row.color }}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span>{row.name}</span>
+                      </span>
+                    </td>
                     {games.map((g) => (
                       <td key={g.id} className="col-num">
                         {formatNumberSl(row.perGame[g.id] ?? 0)}
