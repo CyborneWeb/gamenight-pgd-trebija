@@ -685,7 +685,7 @@ describe('Hardcoded official games and rules mapping', () => {
 
   it('resolves and sanitizes custom per-game round counts', () => {
     expect(getGameRounds({ id: 'cornhole', name: 'Cornhole' })).toBe(6);
-    expect(getGameRounds({ id: 'kegljanje-s-cevjo', name: 'Gasilsko kegljanje s cevjo' })).toBe(3);
+    expect(getGameRounds({ id: 'kegljanje-s-cevjo', name: 'Kegljanje' })).toBe(3);
     expect(getGameRounds({ id: 'g_custom', name: 'Pikado' })).toBe(1);
 
     const custom = sanitizeGameRounds({

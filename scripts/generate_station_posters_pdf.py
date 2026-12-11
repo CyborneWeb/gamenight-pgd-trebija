@@ -688,7 +688,7 @@ def build_poster_2(logo_arr):
 
 
 # =============================================================================
-# POSTER 3: GASILSKO KEGLJANJE S CEVJO
+# POSTER 3: KEGLJANJE
 # =============================================================================
 def build_poster_3(logo_arr):
     fig, ax = new_a4_page()
@@ -696,7 +696,7 @@ def build_poster_3(logo_arr):
         ax,
         logo_arr,
         "POSTAJA 3",
-        "GASILSKO KEGLJANJE S CEVJO",
+        "KEGLJANJE",
         [("TOČNO 3 RUNDE", True), ("STRIKE = 8 TOČK", False), ("HITRA MENJAVA", False)],
         accent_color=C_GREEN,
     )

@@ -76,7 +76,15 @@ function loadHostState() {
     if (!raw) return createInitialState();
     const parsed = JSON.parse(raw);
     const validated = validateSyncState(parsed);
-    return validated.valid ? validated.state : createInitialState();
+    if (!validated.valid) return createInitialState();
+    return {
+      ...validated.state,
+      games: validated.state.games.map((g) =>
+        g.id === 'kegljanje-s-cevjo' && g.name === 'Gasilsko kegljanje s cevjo'
+          ? { ...g, name: 'Kegljanje' }
+          : g
+      ),
+    };
   } catch {
     return createInitialState();
   }

@@ -229,7 +229,7 @@ export const STRINGS = {
       ],
     },
     'kegljanje-s-cevjo': {
-      name: 'Gasilsko kegljanje s cevjo',
+      name: 'Kegljanje',
       badges: ['3 runde', '8–10 m'],
       points: [
         {

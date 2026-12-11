@@ -12,7 +12,7 @@ export const DEFAULT_SCORING = {
 export const DEFAULT_OFFICIAL_GAMES = [
   { id: 'cornhole', name: 'Cornhole' },
   { id: 'beer-pong', name: 'Beer Pong' },
-  { id: 'kegljanje-s-cevjo', name: 'Gasilsko kegljanje s cevjo' },
+  { id: 'kegljanje-s-cevjo', name: 'Kegljanje' },
   { id: 'metanje-vrvi', name: 'Metanje reševalne vrvi' },
 ];
 

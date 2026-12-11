@@ -353,7 +353,7 @@ def build_page_1(logo_arr):
         ),
         (
             "POSTAJA 3",
-            "GASILSKO KEGLJANJE S CEVJO",
+            "KEGLJANJE",
             ["3 runde (1 met / ekipo)  •  Razdalja: 8–10 m", "6 plastenk (1/4 vode/peska)  •  2× C-cev", "1 plastenka = 1 t.  |  Strike (6/6) = 8 t."],
             C_GREEN,
         ),
@@ -413,7 +413,7 @@ def build_page_1(logo_arr):
         [
             ("1 — Cornhole", "2× deska za cornhole, vrečke v dveh barvah, oznaka razdalje 6–8 m."),
             ("2 — Beer Pong", "Dolga miza, 20–30 kozarcev (10 ali 15 na stran), žogice, pijača za 1/4–1/3."),
-            ("3 — Kegljanje s cevjo", "6× plastenka (do 1/4 vode/peska), 2× dvojno zvita C-cev, štartna črta (8–10 m)."),
+            ("3 — Kegljanje", "6× plastenka (do 1/4 vode/peska), 2× dvojno zvita C-cev, štartna črta (8–10 m)."),
             ("4 — Reševalna vrv", "1–2× gasilska reševalna vrv v vreči (metalka), tarča na tleh Ø cca. 3 m, štartna črta (10–12 m)."),
         ],
         accent_color=C_DARK,
@@ -702,7 +702,7 @@ def build_page_3(logo_arr):
 
 
 # =============================================================================
-# PAGE 4: POSTAJA 3 — GASILSKO KEGLJANJE S CEVJO
+# PAGE 4: POSTAJA 3 — KEGLJANJE
 # =============================================================================
 def build_page_4(logo_arr):
     fig, ax = new_a4_page()
@@ -710,7 +710,7 @@ def build_page_4(logo_arr):
         ax,
         logo_arr,
         "POSTAJA 3  •  URADNA PRAVILA IN SKICA POSTAVITVE",
-        "GASILSKO KEGLJANJE S CEVJO",
+        "KEGLJANJE",
         [("TOČNO 3 RUNDE", True), ("RAZDALJA 8–10 m", False), ("6 PLASTENK", False), ("STRIKE = 8 TOČK", False)],
         page_num=4,
     )
@@ -1020,7 +1020,7 @@ def main():
         meta = pdf.infodict()
         meta["Title"] = "Zaključek operative 2026 — Pravila iger (PGD Trebija)"
         meta["Author"] = "PGD Trebija"
-        meta["Subject"] = "Pravila in skice postavitev za Cornhole, Beer Pong, Gasilsko kegljanje s cevjo in Metanje reševalne vrvi"
+        meta["Subject"] = "Pravila in skice postavitev za Cornhole, Beer Pong, Kegljanje in Metanje reševalne vrvi"
 
     print(f"Generated {OUT_PDF} ({os.path.getsize(OUT_PDF)} bytes)")
 
