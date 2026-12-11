@@ -1033,8 +1033,11 @@ export function WinnerCelebration({
                           }
                           transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
                         >
-                          <span className="podium-rank-label">
-                            {STRINGS.celebration.placeLabel(entry.rank)}
+                          <span
+                            className="podium-rank-label"
+                            aria-label={STRINGS.celebration.placeLabel(entry.rank)}
+                          >
+                            {entry.rank}
                           </span>
                         </m.div>
                       </div>
