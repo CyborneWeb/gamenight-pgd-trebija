@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { STRINGS, formatCount, formatNumberSl, PLURALS } from '../strings.sl.js';
+import { STRINGS, formatCount, formatNumberSl, pluralWord, PLURALS } from '../strings.sl.js';
 import { getGameRounds, matchKey } from '../logic/tournament.js';
 import { computeMatchupSuggestions } from '../logic/scheduler.js';
 import { AnimatedNumber, MOTION_TIMINGS } from '../motion.js';
@@ -288,11 +288,11 @@ export function TvModeOverlay({
               <div className="tv-standby-stats">
                 <div className="tv-stat-box">
                   <strong>{state.members.length}</strong>
-                  <span>{STRINGS.members.title}</span>
+                  <span>{pluralWord(state.members.length, PLURALS.member)}</span>
                 </div>
                 <div className="tv-stat-box">
                   <strong>{games.length}</strong>
-                  <span>{STRINGS.games.title}</span>
+                  <span>{pluralWord(games.length, PLURALS.game)}</span>
                 </div>
               </div>
               {games.length > 0 && (
