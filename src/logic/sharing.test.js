@@ -106,7 +106,10 @@ describe('Snapshot protocol validation and URL encode/decode', () => {
   });
 
   it('round-trips state through compressed URL hash encoding', async () => {
-    const state = sampleState();
+    const state = {
+      ...sampleState(),
+      gameRounds: { cornhole: 4, 'beer-pong': 5, g1: 3 },
+    };
     const ts = 1700001234567;
     const encoded = await encodeSnapshotToHashData(state, ts);
     expect(encoded.startsWith('z.') || encoded.startsWith('r.')).toBe(true);
@@ -118,6 +121,9 @@ describe('Snapshot protocol validation and URL encode/decode', () => {
     expect(decoded.state.games).toEqual(state.games);
     expect(decoded.state.groups).toEqual(state.groups);
     expect(decoded.state.results).toEqual(state.results);
+    expect(decoded.state.gameRounds.cornhole).toBe(4);
+    expect(decoded.state.gameRounds['beer-pong']).toBe(5);
+    expect(decoded.state.gameRounds.g1).toBe(3);
     expect(decoded.state.locked).toBe(true);
   });
 

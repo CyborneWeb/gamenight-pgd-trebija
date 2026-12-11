@@ -1,5 +1,12 @@
 import React, { useRef, useState } from 'react';
 import { STRINGS } from '../strings.sl.js';
+import {
+  DEFAULT_GAME_ROUNDS,
+  MIN_GAME_ROUNDS,
+  MAX_GAME_ROUNDS,
+  getGameRounds,
+  getOfficialGameRuleKey,
+} from '../logic/tournament.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { NumberInput } from './NumberInput.jsx';
 
@@ -8,6 +15,9 @@ export function SettingsDialog({
   onClose,
   scoring,
   onUpdateScoring,
+  games = [],
+  gameRounds = DEFAULT_GAME_ROUNDS,
+  onUpdateGameRounds = null,
   animationsEnabled,
   osReducedMotion,
   onToggleAnimations,
@@ -28,6 +38,21 @@ export function SettingsDialog({
     if (!Number.isFinite(nextValue)) return;
     onUpdateScoring({ ...scoring, [field]: nextValue });
   }
+
+  function handleRoundsChange(game, nextValue) {
+    if (!onUpdateGameRounds || !Number.isFinite(nextValue)) return;
+    const clamped = Math.max(MIN_GAME_ROUNDS, Math.min(MAX_GAME_ROUNDS, Math.round(nextValue)));
+    const nextMap = { ...gameRounds, [game.id]: clamped };
+    const ruleKey = getOfficialGameRuleKey(game);
+    if (ruleKey) nextMap[ruleKey] = clamped;
+    onUpdateGameRounds(nextMap);
+  }
+
+  const hasCustomRounds = games.some((game) => {
+    const ruleKey = getOfficialGameRuleKey(game);
+    const defaultVal = ruleKey ? DEFAULT_GAME_ROUNDS[ruleKey] : 1;
+    return getGameRounds(game, gameRounds) !== defaultVal;
+  });
 
   function handleFileSelected(e) {
     const file = e.target.files?.[0];
@@ -104,6 +129,48 @@ export function SettingsDialog({
             </div>
           </div>
         </div>
+
+        {onUpdateGameRounds && (
+          <div className="settings-section">
+            <div className="settings-section-head">
+              <h4 className="settings-heading">{STRINGS.settings.roundsHeading}</h4>
+              {hasCustomRounds && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-xs"
+                  onClick={() => onUpdateGameRounds({ ...DEFAULT_GAME_ROUNDS })}
+                >
+                  {STRINGS.settings.roundsResetDefault}
+                </button>
+              )}
+            </div>
+            <p className="subtle-hint settings-rounds-hint">{STRINGS.settings.roundsHint}</p>
+            {games.length === 0 ? (
+              <p className="subtle-hint">{STRINGS.settings.roundsEmpty}</p>
+            ) : (
+              <div className="settings-rounds-list">
+                {games.map((game) => {
+                  const inputId = `rounds-game-${game.id}`;
+                  return (
+                    <div key={game.id} className="settings-round-row">
+                      <label htmlFor={inputId} className="settings-round-label">
+                        {game.name}
+                      </label>
+                      <NumberInput
+                        id={inputId}
+                        value={getGameRounds(game, gameRounds)}
+                        min={MIN_GAME_ROUNDS}
+                        max={MAX_GAME_ROUNDS}
+                        step={1}
+                        onChange={(val) => handleRoundsChange(game, val)}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="settings-section">
           <h4 className="settings-heading">{STRINGS.settings.animationsHeading}</h4>

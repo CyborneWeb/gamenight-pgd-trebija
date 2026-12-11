@@ -1234,6 +1234,7 @@ export function App() {
             {activeStep === 'games' && (
               <GamesStep
                 games={activeState.games}
+                gameRounds={activeState.gameRounds}
                 locked={activeState.locked}
                 readOnly={readOnly}
                 onAddGame={handleAddGame}
@@ -1373,6 +1374,7 @@ export function App() {
               ? activeState.games.find((g) => g.id === counterRequest.gameId) || null
               : null
           }
+          gameRounds={activeState.gameRounds}
           groups={activeState.groups}
           initialTeamAId={counterRequest?.teamAId || ''}
           initialTeamBId={counterRequest?.teamBId || ''}
@@ -1441,6 +1443,9 @@ export function App() {
             onClose={() => setSettingsOpen(false)}
             scoring={hostState.scoring}
             onUpdateScoring={(scoring) => setHostState((p) => ({ ...p, scoring }))}
+            games={hostState.games}
+            gameRounds={hostState.gameRounds}
+            onUpdateGameRounds={(gameRounds) => setHostState((p) => ({ ...p, gameRounds }))}
             animationsEnabled={animationsEnabled}
             osReducedMotion={osReducedMotion}
             onToggleAnimations={() => setAnimationsEnabled((v) => !v)}

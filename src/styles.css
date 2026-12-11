@@ -3395,6 +3395,52 @@ body.is-dragging-member {
   gap: 0.6rem;
 }
 
+.settings-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.settings-section-head .settings-heading {
+  margin: 0;
+}
+
+.settings-rounds-hint {
+  margin: 0 0 0.65rem;
+}
+
+.settings-rounds-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.settings-round-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--subtle-bg);
+  border: 1px solid var(--border);
+}
+
+.settings-round-label {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-round-row .number-stepper {
+  flex: 0 0 144px;
+  width: 144px;
+}
+
 .danger-row {
   display: flex;
   flex-wrap: wrap;

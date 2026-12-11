@@ -16,6 +16,16 @@ export const DEFAULT_OFFICIAL_GAMES = [
   { id: 'metanje-vrvi', name: 'Metanje reševalne vrvi' },
 ];
 
+export const DEFAULT_GAME_ROUNDS = {
+  cornhole: 6,
+  'beer-pong': 6,
+  'kegljanje-s-cevjo': 3,
+  'metanje-vrvi': 3,
+};
+
+export const MIN_GAME_ROUNDS = 1;
+export const MAX_GAME_ROUNDS = 50;
+
 const EPS = 1e-9;
 
 /**
@@ -40,7 +50,44 @@ export function getOfficialGameRuleKey(game) {
 }
 
 /**
- * Create a clean initial tournament state preloaded with the 3 official games.
+ * Normalize a raw per-game round count map into valid clamped integers (1..50),
+ * always ensuring defaults exist for the 4 official games.
+ */
+export function sanitizeGameRounds(raw) {
+  const clean = { ...DEFAULT_GAME_ROUNDS };
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const [key, val] of Object.entries(raw)) {
+      const n = Math.round(Number(val));
+      if (typeof key === 'string' && key && Number.isFinite(n) && n >= MIN_GAME_ROUNDS) {
+        clean[key] = Math.min(MAX_GAME_ROUNDS, n);
+      }
+    }
+  }
+  return clean;
+}
+
+/**
+ * Resolve the configured number of regular rounds for a given game.
+ */
+export function getGameRounds(game, gameRoundsMap = null) {
+  if (!game) return 1;
+  const ruleKey = getOfficialGameRuleKey(game);
+  const candidates = [
+    gameRoundsMap && game.id ? gameRoundsMap[game.id] : undefined,
+    gameRoundsMap && ruleKey ? gameRoundsMap[ruleKey] : undefined,
+    ruleKey ? DEFAULT_GAME_ROUNDS[ruleKey] : undefined,
+  ];
+  for (const val of candidates) {
+    const n = Math.round(Number(val));
+    if (Number.isFinite(n) && n >= MIN_GAME_ROUNDS) {
+      return Math.min(MAX_GAME_ROUNDS, n);
+    }
+  }
+  return 1;
+}
+
+/**
+ * Create a clean initial tournament state preloaded with the official games.
  */
 export function createInitialState() {
   return {
@@ -51,6 +98,7 @@ export function createInitialState() {
     groups: [],
     locked: false,
     scoring: { ...DEFAULT_SCORING },
+    gameRounds: { ...DEFAULT_GAME_ROUNDS },
     results: {},
     matchHistory: [],
     activeMatches: [],

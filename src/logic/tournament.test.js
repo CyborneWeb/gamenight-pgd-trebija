@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
+  DEFAULT_GAME_ROUNDS,
   DEFAULT_OFFICIAL_GAMES,
   DEFAULT_SCORING,
   createInitialState,
+  getGameRounds,
   getOfficialGameRuleKey,
+  sanitizeGameRounds,
   splitIntoGroups,
   generateRoundRobinPairs,
   expectedMatchCount,
@@ -678,5 +681,28 @@ describe('Hardcoded official games and rules mapping', () => {
       'metanje-vrvi'
     );
     expect(getOfficialGameRuleKey({ id: 'g_4', name: 'Pikado' })).toBeNull();
+  });
+
+  it('resolves and sanitizes custom per-game round counts', () => {
+    expect(getGameRounds({ id: 'cornhole', name: 'Cornhole' })).toBe(6);
+    expect(getGameRounds({ id: 'kegljanje-s-cevjo', name: 'Gasilsko kegljanje s cevjo' })).toBe(3);
+    expect(getGameRounds({ id: 'g_custom', name: 'Pikado' })).toBe(1);
+
+    const custom = sanitizeGameRounds({
+      cornhole: 4,
+      'beer-pong': 8,
+      g_custom: 5,
+      invalid: -2,
+      huge: 999,
+    });
+    expect(custom.cornhole).toBe(4);
+    expect(custom['beer-pong']).toBe(8);
+    expect(custom['kegljanje-s-cevjo']).toBe(DEFAULT_GAME_ROUNDS['kegljanje-s-cevjo']);
+    expect(custom.g_custom).toBe(5);
+    expect(custom.invalid).toBeUndefined();
+    expect(custom.huge).toBe(50);
+
+    expect(getGameRounds({ id: 'cornhole', name: 'Cornhole' }, custom)).toBe(4);
+    expect(getGameRounds({ id: 'g_custom', name: 'Pikado' }, custom)).toBe(5);
   });
 });

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { STRINGS, formatCount, PLURALS } from '../strings.sl.js';
 import {
   DEFAULT_OFFICIAL_GAMES,
+  getGameRounds,
   getOfficialGameRuleKey,
   normalizeName,
   nameKey,
@@ -28,8 +29,19 @@ export function GameRulesBlock({ ruleKey }) {
   );
 }
 
+function formatGameRuleBadges(game, ruleKey, ruleInfo, gameRounds) {
+  if (!ruleInfo) return [];
+  const rounds = getGameRounds(game, gameRounds);
+  const roundsLabel =
+    ruleKey === 'beer-pong'
+      ? STRINGS.games.maxRoundsBadge(rounds)
+      : STRINGS.games.roundsBadge(rounds);
+  return [roundsLabel, ...ruleInfo.badges.slice(1)];
+}
+
 export function GamesStep({
   games,
+  gameRounds = null,
   locked,
   readOnly,
   onAddGame,
@@ -232,7 +244,12 @@ export function GamesStep({
                               {STRINGS.games.inactiveBadge}
                             </span>
                           )}
-                          {ruleInfo.badges.map((b) => (
+                          {formatGameRuleBadges(
+                            activeGame || officialGame,
+                            officialGame.id,
+                            ruleInfo,
+                            gameRounds
+                          ).map((b) => (
                             <span key={b} className="mini-badge badge-neutral">
                               {b}
                             </span>
@@ -299,7 +316,9 @@ export function GamesStep({
 
           {customGames.length > 0 && (
             <ul className="item-list">
-              {customGames.map((game, index) => (
+              {customGames.map((game, index) => {
+                const customRounds = getGameRounds(game, gameRounds);
+                return (
                 <li
                   key={game.id}
                   className={`list-item item-enter ${removingIds.has(game.id) ? 'item-exit' : ''}`}
@@ -307,6 +326,11 @@ export function GamesStep({
                   <div className="item-main">
                     <span className="item-index">{index + 1}.</span>
                     <span className="item-name">{game.name}</span>
+                    {customRounds > 1 && (
+                      <span className="mini-badge badge-neutral">
+                        {STRINGS.games.roundsBadge(customRounds)}
+                      </span>
+                    )}
                   </div>
                   <div className="item-actions">
                     <button
@@ -318,7 +342,8 @@ export function GamesStep({
                     </button>
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </>
@@ -338,17 +363,23 @@ export function GamesStep({
                   <div className="item-main game-item-main">
                     <span className="item-index">{index + 1}.</span>
                     <span className="item-name">{game.name}</span>
-                    {ruleInfo && (
+                    {ruleInfo ? (
                       <div className="game-rule-badges">
                         <span className="mini-badge badge-gold">
                           {STRINGS.games.officialBadge}
                         </span>
-                        {ruleInfo.badges.map((b) => (
+                        {formatGameRuleBadges(game, ruleKey, ruleInfo, gameRounds).map((b) => (
                           <span key={b} className="mini-badge badge-neutral">
                             {b}
                           </span>
                         ))}
                       </div>
+                    ) : (
+                      getGameRounds(game, gameRounds) > 1 && (
+                        <span className="mini-badge badge-neutral">
+                          {STRINGS.games.roundsBadge(getGameRounds(game, gameRounds))}
+                        </span>
+                      )
                     )}
                   </div>
                   {ruleInfo && (

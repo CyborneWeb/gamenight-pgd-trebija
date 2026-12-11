@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { STRINGS } from '../strings.sl.js';
-import { getOfficialGameRuleKey, matchKey } from '../logic/tournament.js';
+import { getGameRounds, getOfficialGameRuleKey, matchKey } from '../logic/tournament.js';
 import {
   addDecidingRound,
   adjustRoundPoints,
@@ -19,6 +19,7 @@ import {
 export function StationCounterDialog({
   open,
   game,
+  gameRounds = null,
   groups = [],
   initialTeamAId = '',
   initialTeamBId = '',
@@ -27,22 +28,28 @@ export function StationCounterDialog({
   onClose,
 }) {
   const ruleKey = useMemo(() => getOfficialGameRuleKey(game), [game]);
+  const configuredRounds = useMemo(
+    () => getGameRounds(game, gameRounds),
+    [game, gameRounds]
+  );
   const [teamAId, setTeamAId] = useState(initialTeamAId);
   const [teamBId, setTeamBId] = useState(initialTeamBId);
-  const [counter, setCounter] = useState(() => createCounterState(ruleKey));
+  const [counter, setCounter] = useState(() =>
+    createCounterState(ruleKey, { regularRounds: configuredRounds })
+  );
 
   useEffect(() => {
     if (!open) return undefined;
     setTeamAId(initialTeamAId || groups[0]?.id || '');
     setTeamBId(initialTeamBId || groups[1]?.id || '');
-    setCounter(createCounterState(ruleKey));
+    setCounter(createCounterState(ruleKey, { regularRounds: configuredRounds }));
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, game?.id, ruleKey, initialTeamAId, initialTeamBId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, game?.id, ruleKey, configuredRounds, initialTeamAId, initialTeamBId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const summary = useMemo(() => computeCounterSummary(counter), [counter]);
 
@@ -363,7 +370,7 @@ export function StationCounterDialog({
           </div>
         )}
 
-        {counter.mode !== 'generic' && (
+        {(counter.mode !== 'generic' || counter.regularRounds > 1) && (
           <div className="counter-round-bar">
             <button
               type="button"
@@ -454,7 +461,7 @@ export function StationCounterDialog({
         </div>
 
         {/* Round-by-round history pills */}
-        {counter.mode !== 'generic' && (
+        {(counter.mode !== 'generic' || counter.regularRounds > 1) && (
           <div className="counter-history">
             <span className="field-label">{STRINGS.stationCounter.roundsHistoryHeading}</span>
             <div className="counter-history-pills">
@@ -489,7 +496,12 @@ export function StationCounterDialog({
             type="button"
             className="btn btn-ghost btn-sm"
             onClick={() =>
-              setCounter(createCounterState(ruleKey, { cupTarget: counter.cupTarget }))
+              setCounter(
+                createCounterState(ruleKey, {
+                  cupTarget: counter.cupTarget,
+                  regularRounds: configuredRounds,
+                })
+              )
             }
           >
             {STRINGS.stationCounter.resetCounter}

@@ -41,8 +41,8 @@ function makeEmptyRound(mode) {
 
 /**
  * Create a fresh local station counter state.
- * @param {'cornhole' | 'beer-pong' | 'kegljanje-s-cevjo' | 'generic' | null} ruleKey
- * @param {{ cupTarget?: 10 | 15 }} [options]
+ * @param {'cornhole' | 'beer-pong' | 'kegljanje-s-cevjo' | 'metanje-vrvi' | 'generic' | null} ruleKey
+ * @param {{ cupTarget?: 10 | 15, regularRounds?: number }} [options]
  */
 export function createCounterState(ruleKey, options = {}) {
   const mode =
@@ -51,13 +51,18 @@ export function createCounterState(ruleKey, options = {}) {
       : 'generic';
   const cfg = COUNTER_MODES[mode];
   const cupTarget = options.cupTarget === 15 ? 15 : 10;
+  const customRounds = Math.round(Number(options.regularRounds));
+  const regularRounds =
+    Number.isFinite(customRounds) && customRounds >= 1
+      ? Math.min(50, customRounds)
+      : cfg.regularRounds;
 
   return {
     mode,
-    regularRounds: cfg.regularRounds,
+    regularRounds,
     cupTarget,
     currentRoundIndex: 0, // 0-based
-    rounds: Array.from({ length: cfg.regularRounds }, () => makeEmptyRound(mode)),
+    rounds: Array.from({ length: regularRounds }, () => makeEmptyRound(mode)),
   };
 }
 
@@ -134,9 +139,10 @@ export function computeCounterSummary(state) {
   const currentRoundComplete =
     mode === 'kegljanje-s-cevjo' ? lastRound.a !== null && lastRound.b !== null : true;
 
+  const hasRoundLimit = mode !== 'generic' || regularRounds > 1;
   const atFinalScheduledRound = currentRoundIndex === rounds.length - 1;
   const canStartDecidingRound =
-    mode !== 'generic' &&
+    hasRoundLimit &&
     !hasDecidingRound &&
     !sweepWinner &&
     isLastRegularRound &&
@@ -145,7 +151,7 @@ export function computeCounterSummary(state) {
 
   const isMatchFinished =
     Boolean(sweepWinner) ||
-    (mode !== 'generic' &&
+    (hasRoundLimit &&
       atFinalScheduledRound &&
       currentRoundComplete &&
       (totalA !== totalB || hasDecidingRound));

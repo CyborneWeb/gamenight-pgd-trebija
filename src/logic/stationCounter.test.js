@@ -126,4 +126,23 @@ describe('Station round counter logic', () => {
     expect(state.rounds).toHaveLength(4);
     expect(computeCounterSummary(state).isDecidingRound).toBe(true);
   });
+
+  it('supports custom regularRounds overrides for official and generic games', () => {
+    const customCornhole = createCounterState('cornhole', { regularRounds: 4 });
+    expect(customCornhole.regularRounds).toBe(4);
+    expect(customCornhole.rounds).toHaveLength(4);
+
+    let customGeneric = createCounterState(null, { regularRounds: 3 });
+    expect(customGeneric.mode).toBe('generic');
+    expect(customGeneric.regularRounds).toBe(3);
+    expect(customGeneric.rounds).toHaveLength(3);
+
+    customGeneric = adjustRoundPoints(customGeneric, 'a', 2);
+    customGeneric = stepRound(customGeneric, 1);
+    customGeneric = stepRound(customGeneric, 1);
+    customGeneric = adjustRoundPoints(customGeneric, 'b', 2);
+    const summary = computeCounterSummary(customGeneric);
+    expect(summary.currentRoundNumber).toBe(3);
+    expect(summary.canStartDecidingRound).toBe(true);
+  });
 });

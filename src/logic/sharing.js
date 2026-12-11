@@ -4,7 +4,7 @@
  * and hash-based route parsing.
  */
 
-import { DEFAULT_SCORING } from './tournament.js';
+import { DEFAULT_SCORING, sanitizeGameRounds } from './tournament.js';
 
 // 6 uppercase characters, excluding visually ambiguous 0/O and 1/I.
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -70,6 +70,7 @@ export function extractSyncState(state) {
       draw: Number.isFinite(Number(state?.scoring?.draw)) ? Number(state.scoring.draw) : DEFAULT_SCORING.draw,
       loss: Number.isFinite(Number(state?.scoring?.loss)) ? Number(state.scoring.loss) : DEFAULT_SCORING.loss,
     },
+    gameRounds: sanitizeGameRounds(state?.gameRounds),
     results: state?.results && typeof state.results === 'object' ? state.results : {},
     matchHistory: Array.isArray(state?.matchHistory) ? state.matchHistory : [],
     activeMatches: Array.isArray(state?.activeMatches) ? state.activeMatches : [],
