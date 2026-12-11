@@ -19,6 +19,10 @@ export const MOTION_TIMINGS = {
   reelInitialTickMs: 55,
   reelTotalTicks: 24,
   reelHoldAfterLandMs: 1500,
+
+  // TV / projector rotating display mode
+  tvSlideIntervalMs: 12000,
+  tvSlideSpeedOptionsMs: [8000, 12000, 18000],
 };
 
 /**

@@ -49,6 +49,7 @@ import { BonusPointsDialog } from './components/BonusPointsDialog.jsx';
 import { RenameGroupDialog } from './components/RenameGroupDialog.jsx';
 import { TeamInfoDialog } from './components/TeamInfoDialog.jsx';
 import { StationCounterDialog } from './components/StationCounterDialog.jsx';
+import { TvModeOverlay } from './components/TvModeOverlay.jsx';
 import { Toast } from './components/ConfirmDialog.jsx';
 
 const STORAGE_KEY = 'pgd_trebija_gamenight_state_v1';
@@ -155,6 +156,7 @@ export function App() {
   const [renamingGroupId, setRenamingGroupId] = useState(null);
   const [inspectedTeamId, setInspectedTeamId] = useState(null);
   const [counterRequest, setCounterRequest] = useState(null); // { gameId, teamAId, teamBId }
+  const [tvModeOpen, setTvModeOpen] = useState(false);
   const [myTeamId, setMyTeamId] = useState(loadMyTeamPreference);
   const [toast, setToast] = useState(null);
 
@@ -305,18 +307,38 @@ export function App() {
   const hostShare = useHost(hostState);
   const spectator = useSpectator(route.mode === 'watch' ? route.code : null, route.mode === 'watch');
 
-  // Keep the main host device (and especially active peer-to-peer sharing host) awake
-  const shouldKeepAwake = route.mode === 'host' && (keepAwakeEnabled || hostShare.isActive);
+  // Keep the main host device (and active TV display mode) awake
+  const shouldKeepAwake =
+    tvModeOpen || (route.mode === 'host' && (keepAwakeEnabled || hostShare.isActive));
   const wakeLock = useWakeLock(shouldKeepAwake);
 
   // Fullscreen display support (desktop, Android mobile/tablet, iPadOS + iOS fallback)
   const fullscreen = useFullscreen();
+  const tvEnteredFullscreenRef = useRef(false);
   const handleToggleFullscreen = useCallback(async () => {
     const result = await fullscreen.toggleFullscreen();
     if (result === 'fallback' && !fullscreen.isStandalone) {
       showToast(STRINGS.header.fullscreenIosHint, 'info');
     }
   }, [fullscreen, showToast]);
+
+  const handleOpenTvMode = useCallback(async () => {
+    setTvModeOpen(true);
+    if (!fullscreen.isFullscreen) {
+      tvEnteredFullscreenRef.current = true;
+      await fullscreen.enterFullscreen();
+    } else {
+      tvEnteredFullscreenRef.current = false;
+    }
+  }, [fullscreen]);
+
+  const handleCloseTvMode = useCallback(async () => {
+    setTvModeOpen(false);
+    if (tvEnteredFullscreenRef.current) {
+      tvEnteredFullscreenRef.current = false;
+      await fullscreen.exitFullscreen();
+    }
+  }, [fullscreen]);
 
   // Auto-select glanceable tab on first snapshot received as live spectator
   useEffect(() => {
@@ -1117,6 +1139,7 @@ export function App() {
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         isFullscreen={fullscreen.isFullscreen}
         onToggleFullscreen={handleToggleFullscreen}
+        onOpenTvMode={activeState ? handleOpenTvMode : null}
         reducedMotion={reducedMotion}
       />
 
@@ -1363,6 +1386,28 @@ export function App() {
           onToggleMyTeam={setMyTeamId}
           onInspectTeam={setInspectedTeamId}
           onClose={() => setInspectedTeamId(null)}
+        />
+      )}
+
+      {activeState && summary && (
+        <TvModeOverlay
+          open={tvModeOpen}
+          state={activeState}
+          summary={summary}
+          resultsSealed={resultsSealed}
+          mode={route.mode}
+          shareCode={
+            route.mode === 'host'
+              ? hostShare.isActive
+                ? hostShare.code
+                : null
+              : route.mode === 'watch'
+                ? route.code
+                : null
+          }
+          spectatorStatus={spectator.status}
+          reducedMotion={reducedMotion}
+          onClose={handleCloseTvMode}
         />
       )}
 

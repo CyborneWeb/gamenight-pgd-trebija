@@ -53,6 +53,7 @@ export function Header({
   onToggleTheme,
   isFullscreen = false,
   onToggleFullscreen,
+  onOpenTvMode = null,
   reducedMotion,
 }) {
   const isReadOnly = mode !== 'host';
@@ -197,6 +198,21 @@ export function Header({
               </button>
             )}
           </div>
+
+          {onOpenTvMode && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm tv-mode-btn"
+              onClick={onOpenTvMode}
+              title={STRINGS.header.tvModeTitle}
+            >
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="13" rx="2" />
+                <path d="M8 21h8M12 17v4" />
+              </svg>
+              <span>{STRINGS.header.tvMode}</span>
+            </button>
+          )}
 
           {mode === 'host' && (
             <>
