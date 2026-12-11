@@ -736,7 +736,6 @@ export const STRINGS = {
     footerLabel: 'Razporeditev skupin',
     targetSizePill: (size) => `Velikost skupine: ${size}`,
     openSlotsPill: (count) => `${formatCount(count, PLURALS.openSlot)} za dopis`,
-    emptySlotPrompt: 'Prosto mesto — dopiši zamudnika',
     pageNumber: (page, total) => `Stran ${page} / ${total}`,
   },
 

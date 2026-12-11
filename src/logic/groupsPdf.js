@@ -25,7 +25,6 @@ const C_BLUE = '#1D4ED8';
 const C_DARK = '#111827';
 const C_TEXT = '#1F2937';
 const C_MUTED = '#4B5563';
-const C_SUBTLE_TEXT = '#94A3B8';
 const C_BORDER = '#CBD5E1';
 const C_LIGHT_BG = '#F8FAFC';
 
@@ -580,10 +579,10 @@ function drawGroupCard(ctx, entry, xU, yU, wU, hU) {
       ctx.textBaseline = 'middle';
       ctx.fillText(String(slot.index), numCx, cy + u(0.06));
 
-      // Generous handwriting line for pen write-in
+      // Generous handwriting line for pen write-in (left completely blank for writing)
       const lineStartX = x + u(6.4);
       const lineEndX = x + w - u(2.2);
-      const lineY = rowY + rowH - u(1.65);
+      const lineY = rowY + rowH - u(1.85);
 
       ctx.save();
       ctx.beginPath();
@@ -594,13 +593,6 @@ function drawGroupCard(ctx, entry, xU, yU, wU, hU) {
       ctx.strokeStyle = '#94A3B8';
       ctx.stroke();
       ctx.restore();
-
-      // Subtle prompt above line
-      ctx.fillStyle = C_SUBTLE_TEXT;
-      ctx.font = `italic 500 ${u(1.25)}px "Segoe UI", Arial, sans-serif`;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(STRINGS.groupsPdf.emptySlotPrompt, lineStartX, cy - u(0.55));
     } else {
       // Filled member number circle
       ctx.beginPath();
