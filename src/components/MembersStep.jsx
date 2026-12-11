@@ -71,6 +71,7 @@ export function MembersStep({
 }) {
   const [input, setInput] = useState('');
   const [memberSearch, setMemberSearch] = useState('');
+  const [presetFilter, setPresetFilter] = useState('all'); // 'all' | 'checked' | 'unchecked'
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editValue, setEditValue] = useState('');
@@ -79,9 +80,26 @@ export function MembersStep({
 
   const canEdit = !readOnly && !locked;
   const selectedMembers = new Map(members.map((member) => [nameKey(member.name), member]));
-  const filteredPresetMembers = PRESET_MEMBERS.filter((name) =>
-    searchKey(name).includes(searchKey(memberSearch.trim()))
+  const presetCheckedCount = PRESET_MEMBERS.reduce(
+    (acc, name) => acc + (selectedMembers.has(nameKey(name)) ? 1 : 0),
+    0
   );
+  const presetUncheckedCount = PRESET_MEMBERS.length - presetCheckedCount;
+  const searchQuery = searchKey(memberSearch.trim());
+  const filteredPresetMembers = PRESET_MEMBERS.filter((name) => {
+    const isChecked = selectedMembers.has(nameKey(name));
+    if (presetFilter === 'checked' && !isChecked) return false;
+    if (presetFilter === 'unchecked' && isChecked) return false;
+    if (searchQuery && !searchKey(name).includes(searchQuery)) return false;
+    return true;
+  });
+  const emptyPresetMessage = searchQuery
+    ? STRINGS.members.noSearchResults
+    : presetFilter === 'checked'
+      ? STRINGS.members.noCheckedResults
+      : presetFilter === 'unchecked'
+        ? STRINGS.members.noUncheckedResults
+        : STRINGS.members.noSearchResults;
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -196,18 +214,41 @@ export function MembersStep({
       {canEdit && (
         <fieldset className="member-picker">
           <legend className="field-label">{STRINGS.members.presetLegend}</legend>
-          <label className="sr-only" htmlFor="member-search-input">
-            {STRINGS.members.searchLabel}
-          </label>
-          <input
-            id="member-search-input"
-            type="search"
-            className="text-input member-search"
-            placeholder={STRINGS.members.searchPlaceholder}
-            value={memberSearch}
-            onChange={(e) => setMemberSearch(e.target.value)}
-            autoComplete="off"
-          />
+          <div className="member-picker-toolbar">
+            <label className="sr-only" htmlFor="member-search-input">
+              {STRINGS.members.searchLabel}
+            </label>
+            <input
+              id="member-search-input"
+              type="search"
+              className="text-input member-search"
+              placeholder={STRINGS.members.searchPlaceholder}
+              value={memberSearch}
+              onChange={(e) => setMemberSearch(e.target.value)}
+              autoComplete="off"
+            />
+            <div
+              className="member-picker-filters"
+              role="group"
+              aria-label={STRINGS.members.filterLabel}
+            >
+              {[
+                { id: 'all', label: STRINGS.members.filterAll(PRESET_MEMBERS.length) },
+                { id: 'checked', label: STRINGS.members.filterChecked(presetCheckedCount) },
+                { id: 'unchecked', label: STRINGS.members.filterUnchecked(presetUncheckedCount) },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`member-filter-btn ${presetFilter === opt.id ? 'is-active' : ''}`}
+                  aria-pressed={presetFilter === opt.id}
+                  onClick={() => setPresetFilter(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
           {filteredPresetMembers.length > 0 ? (
             <ul className="member-picker-options">
               {filteredPresetMembers.map((name) => {
@@ -233,7 +274,7 @@ export function MembersStep({
               })}
             </ul>
           ) : (
-            <p className="subtle-hint">{STRINGS.members.noSearchResults}</p>
+            <p className="subtle-hint">{emptyPresetMessage}</p>
           )}
         </fieldset>
       )}
